@@ -1,0 +1,28 @@
+#!/bin/sh
+# Enforces: [F.LA][scope] type: imperative description
+#   F  = first letter of first name, LA = first two letters of last name (uppercase)
+# Enable once per clone: git config core.hooksPath .githooks
+
+subject=$(grep -v '^#' "$1" | sed -n '/[^[:space:]]/{p;q;}')
+
+# Let git-generated messages through.
+case "$subject" in
+    "Merge "* | "Revert \""* | "fixup! "* | "squash! "* | "amend! "*) exit 0 ;;
+esac
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+pattern="^\[[A-Z]\.[A-Z]{2}\]\[[^][]+\] ($types): [^[:space:]].*$"
+
+if printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+    exit 0
+fi
+
+cat >&2 <<EOF
+commit-msg: invalid subject
+  got:      $subject
+  expected: [F.LA][scope] type: imperative description
+  example:  [C.NE][server/*] feat: implement Inventory command
+  F  = first-name initial, LA = first two letters of last name (uppercase)
+  type: ${types}
+EOF
+exit 1
