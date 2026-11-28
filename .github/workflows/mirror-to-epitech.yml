@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  TARGET_REPO: EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14
+  TARGET_REPO: /EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14
 
 jobs:
   mirror:
