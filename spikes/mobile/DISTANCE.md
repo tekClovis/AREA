@@ -1,6 +1,8 @@
 # Mobile — distance travelled
 
 ## Definition of "distance travelled" and why
+all you did in the given time 60 min (remove installation time for emulator)
+at least try to call one spike working backend (e.g. `GET /ping` → `status: ok`) and show it in the app (e.g. in a text field)
 
 ## Comparison
 
