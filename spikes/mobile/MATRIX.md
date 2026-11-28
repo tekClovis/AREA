@@ -19,7 +19,7 @@ Weight meaning: 1 = nice to have · 2 = affects delivery speed or quality · 3 =
 
 Copy one table per member. Total = score × weight.
 
-### Member: <name>
+### Member: Clovis Nédélec
 
 <table>
   <thead>
@@ -37,13 +37,13 @@ Copy one table per member. Total = score × weight.
     </tr>
   </thead>
   <tbody>
-    <tr><td>Android build in Docker</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Spike distance / team fluency</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Accessibility</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>i18n</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Reuse with web client</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Typed API client & server URL</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Android build in Docker</td><td>3</td><td></td><td></td><td>5</td><td>15</td><td></td><td></td></tr>
+    <tr><td>Spike distance / team fluency</td><td>3</td><td></td><td></td><td>5</td><td>15</td><td></td><td></td></tr>
+    <tr><td>Accessibility</td><td>2</td><td></td><td></td><td>4</td><td>8</td><td></td><td></td></tr>
+    <tr><td>i18n</td><td>2</td><td></td><td></td><td>4</td><td>8</td><td></td><td></td></tr>
+    <tr><td>Reuse with web client</td><td>2</td><td></td><td></td><td>4</td><td>8</td><td></td><td></td></tr>
+    <tr><td>Typed API client & server URL</td><td>1</td><td></td><td></td><td>3</td><td>3</td><td></td><td></td></tr>
+    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td></td><td></td><td><strong>57</strong></td><td></td><td></td></tr>
   </tbody>
 </table>
 
