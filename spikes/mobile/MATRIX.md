@@ -47,6 +47,34 @@ Copy one table per member. Total = score × weight.
   </tbody>
 </table>
 
+### Member: Paul Dunas
+
+<table>
+  <thead>
+    <tr>
+      <th rowspan="2">Criterion</th>
+      <th rowspan="2">Weight</th>
+      <th colspan="2">Kotlin (Android)</th>
+      <th colspan="2">React Native (Expo)</th>
+      <th colspan="2">Flutter</th>
+    </tr>
+    <tr>
+      <th>Score</th><th>Total</th>
+      <th>Score</th><th>Total</th>
+      <th>Score</th><th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>Android build in Docker</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Spike distance / team fluency</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Accessibility</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>i18n</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Reuse with web client</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Typed API client & server URL</td><td>1</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+  </tbody>
+</table>
+
 ## 3. Divergences (> 2 points between two members)
 
 | Criterion | Option | Members | Scores | Finding |
