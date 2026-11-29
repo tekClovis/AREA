@@ -9,5 +9,5 @@ getting up a database setting up with docker, a migration tool and running a sim
 | Technology | Timebox | Distance | Notes |
 | --- | --- | --- | --- |
 | PostgreSQL | 60 min | Target reached: Compose DB + dbmate migration + insert/read-back via `DATABASE_URL` | PostgreSQL has a mature ecosystem who's widely used in production. and supported by a lot of migrations tools. |
-| MySQL |  |  |  |
+| MySQL | 50 min | MySQL 8.4 via `docker compose up` with healthcheck; schema (foreign keys, unique dedup, JSON config) and `demo.sql` (transaction, upsert, `SKIP LOCKED`, JSON query) written; not run yet | Docker was not available, so nothing was tested against a real container. See `mysql/SPIKE.md` |
 | MongoDB |  |  |  |
