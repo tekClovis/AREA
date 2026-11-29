@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    environment:
+      # Backend URL as seen from the BROWSER (not from the container)
+      API_URL: ${API_URL:-http://localhost:8080}
+    ports:
+      - "8081:8081"
