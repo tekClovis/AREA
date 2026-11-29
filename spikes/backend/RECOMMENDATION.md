@@ -2,7 +2,7 @@
 
 ## Chosen technology
 
-**TypeScript / NestJS**: 66, behind C# / .NET (72) and ahead of Rust / Axum (50). We overrule the 6-point gap because the matrix scores each layer in isolation, while NestJS is the only option that fits the whole stack (React, React Native, PostgreSQL).
+**TypeScript / NestJS**: 72, behind C# / .NET (82) and ahead of Rust / Axum (58). We overrule the 10-point gap because the matrix scores each layer in isolation, while NestJS is the only option that fits the whole stack (React, React Native, PostgreSQL).
 
 ## The two criteria that drove the decision
 
@@ -11,4 +11,4 @@
 
 ## Trade-off knowingly accepted and how we survive it
 
-We give up C#'s lead on hooks (5 vs 4) and OAuth (5 vs 4), and accept a single-threaded runtime. Mitigation: pollers run in a separate worker process (`@nestjs/schedule`) that claims jobs with `FOR UPDATE SKIP LOCKED` on PostgreSQL. OAuth uses Passport with `openid-client`. A short follow-up spike proves `@nestjs/swagger` plus one contract test.
+We give up C#'s lead on hooks (5 vs 4), OAuth (5 vs 4) and security (5 vs 3), and accept a single-threaded runtime. Mitigation: pollers run in a separate worker process (`@nestjs/schedule`) that claims jobs with `FOR UPDATE SKIP LOCKED` on PostgreSQL. OAuth uses Passport with `openid-client`; `npm audit` runs in CI. A short follow-up spike proves `@nestjs/swagger` plus one contract test.

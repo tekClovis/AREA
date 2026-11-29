@@ -12,9 +12,10 @@ Weight meaning: 1 = nice to have · 2 = affects delivery speed or quality · 3 =
 | 2 | Spike distance / team fluency | 3 | How far the spike got within its timebox (from DISTANCE.md); scored here only |
 | 3 | Hooks & background jobs | 3 | Scheduler, long-running workers, dedup of occurrences, running with no client open |
 | 4 | OAuth2 / OIDC libraries | 2 | Maturity of libraries for local auth, OIDC login, delegated-token storage and refresh |
-| 5 | Third-party API ecosystem | 2 | HTTP clients and SDKs available for the services we plan to connect |
-| 6 | Testability | 2 | Unit and integration tooling, ease of mocking outbound HTTP |
-| 7 | Docker build | 1 | Image build time and reproducibility under Docker Compose |
+| 5 | Security | 2 | Memory safety, secure-by-default framework features (input validation, auth guards, security headers, secret encryption), supply-chain exposure and vulnerability-scanning tooling |
+| 6 | Third-party API ecosystem | 2 | HTTP clients and SDKs available for the services we plan to connect |
+| 7 | Testability | 2 | Unit and integration tooling, ease of mocking outbound HTTP |
+| 8 | Docker build | 1 | Image build time and reproducibility under Docker Compose |
 
 ## 2. Team scores (1–5)
 
@@ -40,9 +41,10 @@ Total = score × weight.
     <tr><td>Spike distance / team fluency</td><td>3</td><td>5</td><td>15</td><td>3</td><td>9</td><td>4</td><td>12</td></tr>
     <tr><td>Hooks & background jobs</td><td>3</td><td>5</td><td>15</td><td>4</td><td>12</td><td>4</td><td>12</td></tr>
     <tr><td>OAuth2 / OIDC libraries</td><td>2</td><td>5</td><td>10</td><td>3</td><td>6</td><td>4</td><td>8</td></tr>
+    <tr><td>Security</td><td>2</td><td>5</td><td>10</td><td>4</td><td>8</td><td>3</td><td>6</td></tr>
     <tr><td>Third-party API ecosystem</td><td>2</td><td>4</td><td>8</td><td>2</td><td>4</td><td>5</td><td>10</td></tr>
     <tr><td>Testability</td><td>2</td><td>4</td><td>8</td><td>4</td><td>8</td><td>4</td><td>8</td></tr>
     <tr><td>Docker build</td><td>1</td><td>4</td><td>4</td><td>2</td><td>2</td><td>4</td><td>4</td></tr>
-    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td><strong>72</strong></td><td></td><td><strong>50</strong></td><td></td><td><strong>66</strong></td></tr>
+    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td><strong>82</strong></td><td></td><td><strong>58</strong></td><td></td><td><strong>72</strong></td></tr>
   </tbody>
 </table>
