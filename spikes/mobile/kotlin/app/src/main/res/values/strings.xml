@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AREA Kotlin spike</string>
+    <string name="title">Server ping</string>
+    <string name="server_label">Server address</string>
+    <string name="server_hint">e.g. http://192.168.1.20:8080</string>
+    <string name="ping_button">Ping server</string>
+    <string name="result_idle">Not pinged yet</string>
+    <string name="result_loading">Pinging…</string>
+    <string name="result_error">Error: %1$s</string>
+    <string name="result_time">Answered in %1$d ms</string>
+</resources>

@@ -1,0 +1,18 @@
+{
+  "name": "area-spike-persistence-mongodb",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "migrate": "migrate-mongo up",
+    "start": "node dist/roundtrip.js"
+  },
+  "dependencies": {
+    "migrate-mongo": "^14.0.7",
+    "mongodb": "^7.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^5.9.3"
+  }
+}

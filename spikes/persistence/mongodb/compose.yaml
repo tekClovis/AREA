@@ -1,0 +1,33 @@
+services:
+  db:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: area
+      MONGO_INITDB_ROOT_PASSWORD: area
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-mongodb://area:area@db:27017/area?authSource=admin}
+    command: ["node_modules/.bin/migrate-mongo", "up"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-mongodb://area:area@db:27017/area?authSource=admin}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  mongodata:

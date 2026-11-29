@@ -1,0 +1,14 @@
+services:
+  apk:
+    build: .
+    environment:
+      HOST_UID: ${HOST_UID:-1000}
+      HOST_GID: ${HOST_GID:-1000}
+    volumes:
+      - ./out:/out
+      - gradle-cache:/root/.gradle
+      - pub-cache:/root/.pub-cache
+
+volumes:
+  gradle-cache:
+  pub-cache:

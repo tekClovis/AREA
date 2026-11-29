@@ -1,0 +1,36 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: area
+      POSTGRES_PASSWORD: area
+      POSTGRES_DB: area
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "area", "-d", "area"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  migrate:
+    image: amacneil/dbmate:2
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://area:area@db:5432/area?sslmode=disable}
+    volumes:
+      - ./db:/db
+    command: ["--wait", "--no-dump-schema", "up"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://area:area@db:5432/area?sslmode=disable}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  pgdata:
