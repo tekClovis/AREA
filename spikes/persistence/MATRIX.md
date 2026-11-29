@@ -8,18 +8,14 @@ Weight meaning: 1 = nice to have · 2 = affects delivery speed or quality · 3 =
 
 | # | Criterion | Weight (1–3) | What it measures |
 | --- | --- | --- | --- |
-| 1 | Integrity & transactions | 3 | Foreign keys, constraints and atomic saves for users, linked identities, workflows, tokens |
-| 2 | Hook dedup & job queueing | 3 | Unique constraints, upsert, SKIP LOCKED-style claiming so an occurrence is never handled twice |
-| 3 | Driver / ORM / migrations | 3 | Maturity in the chosen backend language (lock backend first) |
-| 4 | Flexible node config & payloads | 2 | JSONB vs JSON vs documents for node parameters and published keys |
-| 5 | Ops: backup & encryption at rest | 2 | Backup/restore and at-rest encryption options (SYS-BACKUP, SEC-CRYPTO) |
-| 6 | Spike distance / team fluency | 2 | How far the spike got within its timebox (from DISTANCE.md); scored here only |
+| 1 | Driver / ORM / migrations | 3 | Maturity in the chosen backend language (TypeScript / NestJS) |
+| 2 | Flexible node config & payloads | 2 | JSONB vs JSON vs documents for node parameters and published keys |
+| 3 | Spike distance / team fluency | 2 | How far the spike got within its timebox (from DISTANCE.md); scored here only |
+| 4 | Launch with Docker | 2 | `docker compose up` starts the DB, applies migrations and runs the app with one command, reproducibly |
 
-## 2. Individual scores (1–5, fill alone, no discussion)
+## 2. Team scores (1–5)
 
-Copy one table per member. Total = score × weight.
-
-### Member: <name>
+Total = score × weight.
 
 <table>
   <thead>
@@ -37,18 +33,10 @@ Copy one table per member. Total = score × weight.
     </tr>
   </thead>
   <tbody>
-    <tr><td>Integrity & transactions</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Hook dedup & job queueing</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Driver / ORM / migrations</td><td>3</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Flexible node config & payloads</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Ops: backup & encryption at rest</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td>Spike distance / team fluency</td><td>2</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
-    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Driver / ORM / migrations</td><td>3</td><td>5</td><td>15</td><td>4</td><td>12</td><td>4</td><td>12</td></tr>
+    <tr><td>Flexible node config & payloads</td><td>2</td><td>4</td><td>8</td><td>3</td><td>6</td><td>5</td><td>10</td></tr>
+    <tr><td>Spike distance / team fluency</td><td>2</td><td>4</td><td>8</td><td>2</td><td>4</td><td>5</td><td>10</td></tr>
+    <tr><td>Launch with Docker</td><td>2</td><td>5</td><td>10</td><td>2</td><td>4</td><td>5</td><td>10</td></tr>
+    <tr><td colspan="2"><strong>TOTAL</strong></td><td></td><td><strong>41</strong></td><td></td><td><strong>26</strong></td><td></td><td><strong>42</strong></td></tr>
   </tbody>
 </table>
-
-## 3. Divergences (> 2 points between two members)
-
-| Criterion | Option | Members | Scores | Finding |
-| --- | --- | --- | --- | --- |
-|  |  |  |  |  |

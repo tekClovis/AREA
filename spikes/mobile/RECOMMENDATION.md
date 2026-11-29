@@ -1,6 +1,6 @@
 # Mobile — recommendation
 
-<!-- 250–300 words -->
+<!-- ~150 words -->
 
 ## Chosen technology
 
@@ -8,4 +8,3 @@
 
 ## Trade-off knowingly accepted and how we survive it
 
-## One team disagreement and how it was settled
