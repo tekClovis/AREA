@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Spike Kotlin AREA</string>
+    <string name="title">Ping du serveur</string>
+    <string name="server_label">Adresse du serveur</string>
+    <string name="server_hint">ex. http://192.168.1.20:8080</string>
+    <string name="ping_button">Pinger le serveur</string>
+    <string name="result_idle">Pas encore de ping</string>
+    <string name="result_loading">Ping en cours…</string>
+    <string name="result_error">Erreur : %1$s</string>
+    <string name="result_time">Réponse en %1$d ms</string>
+</resources>
