@@ -8,6 +8,6 @@ create a server that can be run via Docker Compose and responds to a simple requ
 
 | Technology | Timebox | Distance | Notes |
 | --- | --- | --- | --- |
-| C# / .NET |  |  |  |
+| C# / .NET 10.0 | 10 min | `/ping` on `PORT` reached (~6 lines, `dotnet new web`) and docker | Env var lookup and docker cost the most time |
 | Rust / Axum |  |  |  |
 | TypeScript / NestJS | 47 min | Target reached: `GET /ping` → `200 {"status":"ok"}`, `PORT` honoured, runs via `docker compose up --build` | NestJS 12 (Express), built with `tsc`. Most time went to install, Dockerfile, project creation and TS config. See `typescript/SPIKE.md` |
