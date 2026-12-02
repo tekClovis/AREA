@@ -1,0 +1,17 @@
+{
+  "name": "area-spike-zod-openapi-orval",
+  "private": true,
+  "workspaces": [
+    "apps/server",
+    "packages/shared"
+  ],
+  "overrides": {
+    "nestjs-zod": {
+      "@nestjs/common": "12.6.3",
+      "@nestjs/swagger": "12.1.3"
+    }
+  },
+  "scripts": {
+    "generate": "npm run openapi -w @area/server && npm run generate -w @area/shared"
+  }
+}
