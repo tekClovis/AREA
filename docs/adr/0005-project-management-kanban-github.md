@@ -30,6 +30,6 @@
 
 - **+** Board, code and CI in one place; blocked work is visible early.
 - **−** No sprint checkpoints. → The weekly sync checks the board against the milestones.
-- **−** No critical-path view. → We compute it by hand in `planning/project-wbs.md`.
+- **−** No critical-path view.
 - **−** Discord decisions are untraceable. → If it is not in an issue or an ADR, it was not decided.
 - **−** Limited free Actions minutes. → CI runs on PRs only.
