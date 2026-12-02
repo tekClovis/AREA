@@ -199,8 +199,8 @@ This settles the "Prisma / TypeORM" item left open in [0004](0004-persistence-po
 | Spike | Pass condition | Fallback |
 | --- | --- | --- |
 | Mobile APK with workspaces — **passed** ([spike](../../spikes/mobile/workspaces/SPIKE.md)) | Docker builds the APK from `apps/mobile` importing a token from `@area/shared` | Separate apps + generated shared files |
-| pg-boss inside a Drizzle transaction | A rollback removes both the `hook_event` row and the `workflow.run` job; a second `hook.poll` with the same `singletonKey` is refused while one is queued or running (queue policy confirmed) | Enqueue after commit + a sweeper for orphaned runs |
-| `nestjs-zod` → OpenAPI → Orval — **passed** ([spike](../../spikes/backend/zod-openapi-orval/SPIKE.md)) | The generated client type-checks against one real endpoint, error response included | Hand-written `@nestjs/swagger` decorators |
+| pg-boss inside a Drizzle transaction — **passed** ([spike](../../spikes/persistence/pgboss-drizzle/SPIKE.md)) | A rollback removes both the `hook_event` row and the `workflow.run` job; a second `hook.poll` with the same `singletonKey` is refused while one is queued or running (queue policy confirmed) | Enqueue after commit + a sweeper for orphaned runs |
+| `nestjs-zod` → OpenAPI → Orval | The generated client type-checks against one real endpoint, error response included | Hand-written `@nestjs/swagger` decorators |
 | Contract test ([0001](0001-backend-typescript-nestjs.md) follow-up) | A deliberately wrong response fails CI | Pick another validator |
 
 ## Evidence

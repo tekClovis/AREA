@@ -1,0 +1,22 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: area
+      POSTGRES_PASSWORD: area
+      POSTGRES_DB: area
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "area", "-d", "area"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  prove:
+    build: .
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://area:area@db:5432/area}
+    depends_on:
+      db:
+        condition: service_healthy
