@@ -13,6 +13,7 @@ erDiagram
     users ||--o{ user_identity : "logs in with"
     users |o--o{ oauth_state : "starts"
     users ||--o| telegram_link_code : "links with"
+    users ||--o{ login_code : "exchanges"
     users ||--o{ service_connection : "connects"
     users ||--o{ workflow : "owns"
     workflow ||--|{ workflow_version : "saved as"
@@ -53,14 +54,14 @@ CREATE UNIQUE INDEX users_email_key ON users (lower(email));
 
 ### Single-use secrets
 
-`email_confirmation`, `refresh_token`, `oauth_state` and `telegram_link_code`:
+`email_confirmation`, `refresh_token`, `oauth_state`, `telegram_link_code` and `login_code`:
 
 - only the SHA-256 of the secret is stored;
 - using it deletes the row in the same statement, so it works once:
   `DELETE FROM email_confirmation WHERE token_hash = $1 AND expires_at > now() RETURNING user_id;`
 - unused rows are removed by `db.purge` (§7).
 
-**Refresh tokens:** a refresh deletes the presented token and inserts its successor, valid 30 more days (sliding). Logout deletes the token. Clients run one refresh at a time; web tabs share the stored token.
+**Refresh tokens:** a refresh deletes the presented token and inserts its successor, valid 30 more days (sliding). Logout deletes the token. Clients run one refresh at a time: on web the token is an httpOnly cookie shared by all tabs, which take turns with `navigator.locks` ([api.md](api.md) §3).
 
 **OAuth return URL:** the client sends `web` or `mobile`, never a URL; the server maps it to one of two configured URLs, so an open redirect is impossible.
 
@@ -97,6 +98,13 @@ CREATE TABLE telegram_link_code (
   user_id     uuid        NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,  -- one live code per user
   expires_at  timestamptz NOT NULL               -- 10 min
 );
+
+CREATE TABLE login_code (                        -- mobile Google login: area://callback carries this, never tokens
+  code_hash   bytea       PRIMARY KEY,
+  user_id     uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at  timestamptz NOT NULL               -- 1 min
+);
+CREATE INDEX login_code_user_idx ON login_code (user_id);
 ```
 
 ### `user_identity`: Google login
@@ -301,7 +309,7 @@ None is ever logged (pino `redact`, #34). Events and runs live as long as their 
 
 ## 7. Cleanup: `db.purge`
 
-Daily pg-boss cron (03:00): `DELETE … WHERE expires_at < now()` on the four single-use tables. Housekeeping only; every lookup already filters on `expires_at`.
+Daily pg-boss cron (03:00): `DELETE … WHERE expires_at < now()` on the five single-use tables. Housekeeping only; every lookup already filters on `expires_at`.
 
 ## 8. Backup and restore (SYS-BACKUP)
 
