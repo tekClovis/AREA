@@ -7,9 +7,14 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule is 
 ## 1. Basics
 
 - The server listens on **8080**. Every route is under **`/api`**, except `GET /about.json`.
-- **Web reaches the API through its own origin:** the web container's nginx proxies `/api/` to `api:8080` and forwards `Host`, `X-Forwarded-For` and `X-Forwarded-Proto`. There is no CORS: the server sends no `Access-Control-*` header.
+- **Web reaches the API through its own origin:** the web container's nginx proxies `/api/` to `api:8080`. There is no CORS: the server sends no `Access-Control-*` header. nginx sets:
+  - `Host $http_host`, which keeps the port (`$host` drops it and would break §3);
+  - `X-Forwarded-Proto $scheme`;
+  - `X-Forwarded-For $remote_addr`, overwritten, never appended.
+
+  It must not serve the web app with `Referrer-Policy: no-referrer`: browsers then send `Origin: null` on same-origin POSTs (§3).
 - **Mobile calls `http://<server address>:8080/api` directly.** The address is the user's setting.
-- The server trusts exactly one proxy hop (`trust proxy` = 1), so `req.ip` is the browser's address, not nginx's. Rate limits (§7) depend on it.
+- The server trusts `X-Forwarded-*` only from the web container: `trust proxy` = `TRUSTED_PROXY`, the address compose pins for `web`. `req.ip` is then the browser's address, and a direct caller on 8080 cannot fake its own (§7).
 
 **Naming**
 
@@ -34,12 +39,9 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule is 
 | 403 | Authenticated but refused (unconfirmed email, foreign `Origin`) |
 | 404 | Not found, **or owned by another user**: we never confirm it exists |
 | 409 | Conflict with current state (email taken) |
-| 415 | A body that is not `application/json` |
 | 429 | Rate limited (§7) |
 | 500 | Unexpected; never details (§4) |
 | 503 | `/api/health` only, a required dependency is down |
-
-Every request with a body must be `Content-Type: application/json`, else 415. A cross-site HTML form can then never reach a handler.
 
 ## 2. Route map (MVP)
 
@@ -50,22 +52,23 @@ Every request with a body must be `Content-Type: application/json`, else 415. A 
 | **auth** |  |  |  |
 | POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail |
 | POST | `/api/auth/confirm` 🔓 | 204 | `{ token }` from the mail |
+| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, so it never reveals whether the account exists; replaces any live token |
 | POST | `/api/auth/login` 🔓 | 200 | §3 |
 | POST | `/api/auth/refresh` 🔓 | 200 | §3, refresh token instead of Bearer |
 | POST | `/api/auth/logout` 🔓 | 204 | §3, revokes the refresh token |
-| GET | `/api/auth/google?client=web\|mobile` 🔓 | 302 | to Google, with `state` + PKCE |
+| GET | `/api/auth/google?client=web\|mobile` 🔓 | 302 | to Google, with `state` + PKCE; mobile adds `codeChallenge` (§3) |
 | GET | `/api/auth/google/callback` 🔓 | 302 | web: sets the cookie, back to the web app; mobile: `area://callback?code=…` |
-| POST | `/api/auth/google/exchange` 🔓 | 200 | mobile only: `{ code }` → tokens |
+| POST | `/api/auth/google/exchange` 🔓 | 200 | mobile only: `{ code, codeVerifier }` → tokens |
 | **connections** |  |  |  |
 | GET | `/api/connections` | 200 | one item per connected provider, `needsReauth` included |
 | POST | `/api/connections/:provider/start` | 200 | `{ url }`: the client navigates to it (a redirect cannot carry the Bearer) |
 | GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user; back to the web app |
 | DELETE | `/api/connections/:provider` | 204 | revokes at the provider, best effort |
-| POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min |
+| POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min; the client polls `GET /connections` until `telegram` appears |
 | **catalogue** |  |  |  |
 | GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys; own `version` field (#83) |
 | **workflows** |  |  |  |
-| GET | `/api/workflows` | 200 | paginated (§6) |
+| GET | `/api/workflows` | 200 | plain array (§6) |
 | POST | `/api/workflows` | 201 | |
 | GET | `/api/workflows/:id` | 200 | the current version |
 | PUT | `/api/workflows/:id` | 200 | saves a new version |
@@ -79,6 +82,8 @@ Every request with a body must be `Content-Type: application/json`, else 415. A 
 | GET | `/api/docs` 🔓 | 200 | Swagger UI |
 
 OAuth return URLs are never sent by clients: `client` is `web` or `mobile`, and the server maps it to a configured URL (`oauth_state.client`, [database.md §3](database.md#3-accounts)).
+
+**Redirect routes never answer with a problem body**, since a browser tab or `area://` cannot show one. On failure they redirect to the same return URL with `?error=<key>`, where the key is the §4 `type` without `/errors/` (`?error=invalid-state`).
 
 ## 3. Authentication
 
@@ -123,17 +128,24 @@ There is no flag and no fallback: a request cannot ask for the other channel. `/
 | `Origin: http://evil.example` + cookie | 403 |
 | no `Origin` + body token | 200, `refreshToken` in the body, no `Set-Cookie` |
 
-**The guarantee rests on:** refresh, login and logout being POST only; one function choosing the channel for all four routes; browsers sending `Origin` on POST (all current ones do).
+**The guarantee rests on:** refresh, login and logout being POST only; one function choosing the channel for all four routes; browsers sending `Origin` on POST (all current ones do, as long as the page is not `no-referrer`, §1). A missing or `null` `Origin` from a browser fails closed: 401 or 403, never a token in the body.
 
-**Limits.** It does not stop a script on the page from acting as the user while the page is open, nor from reading a password as it is typed. On plain-http access other than `localhost` (a LAN demo) the cookie travels unencrypted.
+**Limits.** It does not stop a script on the page from acting as the user while the page is open, nor from reading a password as it is typed. On plain-http access other than `localhost` (a LAN demo) the cookie travels unencrypted, and the cross-tab lock below is unavailable.
 
-**Several tabs.** A refresh rotates the cookie, so two tabs refreshing at once would log the second out. The web client runs refreshes one at a time across tabs with `navigator.locks.request('refresh', …)`.
+**Several tabs.** A refresh rotates the cookie, so two tabs refreshing at once would log the second out. The web client runs refreshes one at a time across tabs with `navigator.locks.request('refresh', …)`. `navigator.locks` exists only on https and `localhost`; elsewhere the client falls back to one refresh in flight per tab.
 
 ### Google login (OIDC)
 
 - **Web:** `/auth/google?client=web` → Google → callback sets the refresh cookie and redirects to the web app, which calls `/auth/refresh` to get an access token.
-- **Mobile:** `expo-web-browser` opens `/auth/google?client=mobile` → Google → callback redirects to `area://callback?code=<one-time code>` → the app posts it to `/auth/google/exchange` and receives both tokens in the body. Tokens never travel in a URL: any app can register the `area://` scheme. The code is single-use and lives 1 min (`login_code`, [database.md §3](database.md#single-use-secrets)).
-- The callback is a browser navigation, so it carries no `Origin`: its channel is `oauth_state.client`, fixed by the `client` query parameter when the flow started. A script that starts a mobile flow from the web page cannot read the `area://` redirect, which is a cross-origin response.
+- **Mobile:** the app makes a PKCE pair of its own, then `expo-web-browser` opens `/auth/google?client=mobile&codeChallenge=<S256>` → Google → callback redirects to `area://callback?code=<one-time code>` → the app posts `{ code, codeVerifier }` to `/auth/google/exchange` and receives both tokens in the body.
+  - Any Android app can register `area://`, so the one-time code alone is not trusted: without the verifier, which never leaves the app, a hijacking app cannot redeem it (RFC 8252 §8.1).
+  - The code is single-use and lives 1 min (`login_code`, [database.md §3](database.md#single-use-secrets)); the challenge travels `oauth_state` → `login_code`.
+- **`state` is bound to the browser.** `/auth/google` also sets `oauth_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`, and the callback refuses (`?error=invalid-state`) when the cookie and the query `state` differ. Otherwise an attacker could send a victim the callback URL of a flow the attacker started, and log the victim into the attacker's account. `Lax` is required: the callback is a top-level navigation coming from Google.
+- The callback is a browser navigation, so it carries no `Origin`: its channel is `oauth_state.client`, fixed when the flow started.
+- **Redirect URIs:** one configured per client and sent to Google with the matching `oauth_state.client`:
+  - `GOOGLE_REDIRECT_URI_WEB`, through nginx (`http://localhost:8081/api/auth/google/callback`);
+  - `GOOGLE_REDIRECT_URI_MOBILE` (`http://localhost:8080/api/auth/google/callback`).
+  - Both are registered at Google, and the same value is sent again at the token exchange.
 - **Known limit (#44, #80):** Google refuses plain-http redirect URIs on an IP address. On a real phone the flow needs `adb reverse tcp:8080 tcp:8080` so the server is reached as `localhost`.
 
 ## 4. Errors: RFC 9457
@@ -181,14 +193,15 @@ Every 4xx and 5xx (except `/api/health`) answers `Content-Type: application/prob
 | `/errors/validation` | 400 | invalid body, query or params |
 | `/errors/unauthorized` | 401 | missing, expired or invalid access token |
 | `/errors/invalid-credentials` | 401 | wrong email or password |
-| `/errors/invalid-token` | 401 | refresh token, confirmation token or one-time code unknown, used or expired |
+| `/errors/invalid-token` | 401 | refresh token, confirmation token or one-time code unknown, used or expired; wrong `codeVerifier` |
 | `/errors/email-not-confirmed` | 403 | login before confirming |
 | `/errors/forbidden-origin` | 403 | §3 |
 | `/errors/not-found` | 404 | §1 |
 | `/errors/email-taken` | 409 | register |
-| `/errors/unsupported-media-type` | 415 | §1 |
 | `/errors/rate-limited` | 429 | §7 |
 | `/errors/internal` | 500 | anything unexpected |
+
+Redirect keys (`?error=`, §2): `invalid-state` (unknown, expired or not this browser's), `access-denied` (the user refused at the provider), `email-not-verified` (Google email not verified, no link), `provider-error` (the provider failed).
 
 An endpoint that needs a new `type` adds its row here, and its en/fr messages to `@area/shared`, in the same PR.
 
@@ -203,7 +216,7 @@ An endpoint that needs a new `type` adds its row here, and its en/fr messages to
 
 ## 6. Lists
 
-Lists that grow with use (`/workflows`, `/workflows/:id/runs`) are paginated with a cursor; short bounded lists (`/connections`) are not.
+Only run history grows without bound, so only `/workflows/:id/runs` is paginated. Other lists (`/workflows`, `/connections`) return a plain array.
 
 ```
 GET /api/workflows/:id/runs?limit=20&cursor=<opaque>
@@ -216,24 +229,17 @@ GET /api/workflows/:id/runs?limit=20&cursor=<opaque>
 
 ## 7. Rate limits
 
-`@nestjs/throttler`, per client IP (§1), fixed windows that expire on their own: a user is never locked out for longer than the window.
+`@nestjs/throttler` on the auth controller's POST routes: **10 requests per minute per client IP** (§1). It is a fixed window that expires on its own, so a user is never locked out for longer than a minute.
 
-| Route | Limit | Key |
-| --- | --- | --- |
-| `POST /api/auth/login` | 5 / min | IP + lower-cased email |
-| `POST /api/auth/register` | 3 / min | IP |
-| `POST /api/auth/refresh` | 30 / min | IP |
-| `POST /api/auth/google/exchange` | 10 / min | IP |
-
-Exceeding a limit answers 429 `/errors/rate-limited` with `Retry-After: <seconds>`. Not graded evidence: SEC-AUTH is not selected (#43).
+Exceeding it answers 429 `/errors/rate-limited` with `Retry-After: <seconds>`. Locally every tester shares one IP, so the limit is kept loose. Not graded evidence: SEC-AUTH is not selected (#43).
 
 ## 8. Logs
 
 pino redacts, on every request and response log line:
 
 - headers `authorization`, `cookie`, `set-cookie`;
-- body fields `password`, `refreshToken`, `token`, `code`;
-- query parameters `code`, `state`, `token` in logged URLs (OAuth and OIDC callbacks).
+- body fields `password`, `refreshToken`, `token`, `code`, `codeVerifier`;
+- query strings: `redact` only masks object paths, not text inside `req.url`, so a custom `req` serializer logs the path without its query (OAuth and OIDC callbacks carry `code` and `state` there).
 
 The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYPTO, SYS-SECRETS).
 

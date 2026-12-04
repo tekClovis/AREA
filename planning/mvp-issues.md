@@ -70,10 +70,10 @@ Most of the work depends on these, so they come first.
 
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#41](https://github.com/tekClovis/AREA/issues/41) | S8 | `server/auth` | Register with email confirmation | `server/41-register` | #90, #96, #35, #36 | `POST /auth/register` (Argon2id), confirmation mail sent through Mailpit, `POST /auth/confirm`. |
+| [#41](https://github.com/tekClovis/AREA/issues/41) | S8 | `server/auth` | Register with email confirmation | `server/41-register` | #90, #96, #35, #36 | `POST /auth/register` (Argon2id), confirmation mail sent through Mailpit, `POST /auth/confirm`, `POST /auth/confirm/resend`. |
 | [#42](https://github.com/tekClovis/AREA/issues/42) | S9 | `server/auth` | Log in with JWT and rotating refresh token | `server/42-login` | #90, #41 | 15-min access JWT, 30-day refresh token stored hashed and rotated on use, logout revokes it. |
-| [#43](https://github.com/tekClovis/AREA/issues/43) | S10 | `server/auth` | Rate-limit the auth routes | `server/43-throttle` | #90, #42 | `@nestjs/throttler` on register, login, refresh and Google exchange; limits, 429 body and `trust proxy` per `api.md` §7. |
-| [#44](https://github.com/tekClovis/AREA/issues/44) | S33 | `server/auth` | Log in with Google OIDC | `server/44-oidc-login` | #90, #42 | `openid-client` authorization code + PKCE; `user_identity (provider, subject)` linked to a local user; returns the same JWT + refresh pair; redirects to the web or to `area://callback`. Document the linking rule (e.g. verified email matches an existing account). |
+| [#43](https://github.com/tekClovis/AREA/issues/43) | S10 | `server/auth` | Rate-limit the auth routes | `server/43-throttle` | #90, #42 | `@nestjs/throttler` on the auth POST routes, 10/min per IP; 429 body and `TRUSTED_PROXY` per `api.md` §1, §7. |
+| [#44](https://github.com/tekClovis/AREA/issues/44) | S33 | `server/auth` | Log in with Google OIDC | `server/44-oidc-login` | #90, #42 | `openid-client` authorization code + PKCE; `user_identity (provider, subject)` linked to a local user; returns the same JWT + refresh pair; redirects to the web or to `area://callback` with a one-time code; `state` bound by cookie, app PKCE on `/exchange`, errors as `?error=` (`api.md` §3). Document the linking rule (e.g. verified email matches an existing account). |
 
 ## 4. Service connections
 
@@ -134,7 +134,7 @@ Most of the work depends on these, so they come first.
 | [#77](https://github.com/tekClovis/AREA/issues/77) | M2 | `mobile/auth` | Add register and login | `mobile/77-auth-screens` | #90, #76, #42 | Tokens in `expo-secure-store`; refresh on 401. |
 | [#78](https://github.com/tekClovis/AREA/issues/78) | M3 | `mobile/workflows` | List workflows with an enable switch | `mobile/78-workflow-list` | #90, #77, #60 | List and enable/disable; no building. |
 | [#79](https://github.com/tekClovis/AREA/issues/79) | M4 | `mobile/workflows` | Show run history | `mobile/79-run-history` | #90, #78, #65 | Runs per workflow with per-node status. |
-| [#80](https://github.com/tekClovis/AREA/issues/80) | M5 | `mobile/auth` | Add "Sign in with Google" | `mobile/80-oidc-login` | #90, #77, #44 | `expo-web-browser` `openAuthSessionAsync`; the server runs the flow and returns through `area://callback`; no secrets on the phone. |
+| [#80](https://github.com/tekClovis/AREA/issues/80) | M5 | `mobile/auth` | Add "Sign in with Google" | `mobile/80-oidc-login` | #90, #77, #44 | `expo-web-browser` `openAuthSessionAsync`; the server runs the flow and returns through `area://callback`; the app sends a PKCE challenge and redeems the code with its verifier; no secrets on the phone. |
 
 ## 9. Documentation and milestone delivery
 
