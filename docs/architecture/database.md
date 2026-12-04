@@ -127,10 +127,11 @@ CREATE TABLE user_identity (
 **Linking rule** (#44), on a Google callback:
 
 1. `(provider, sub)` known → log in as that user.
-2. Else, `email_verified = true` and the email matches a user → link and log in. If that account was **unconfirmed**, the same transaction confirms it, sets `password_hash = NULL` and deletes its `email_confirmation` rows, so someone who pre-registered the address keeps no working password. The account is then Google-only.
-3. Else → create a Google-only, confirmed user and its identity.
+2. Else, `email_verified = false` → refuse with `?error=email-not-verified` (api.md §4): no user created, none linked.
+3. Else, the email matches a user → link and log in. If that account was **unconfirmed**, the same transaction confirms it, sets `password_hash = NULL` and deletes its `email_confirmation` rows, so someone who pre-registered the address keeps no working password. The account is then Google-only.
+4. Else → create a Google-only, confirmed user and its identity.
 
-An unverified Google email never links. Matching is on `sub`, so an email change at Google keeps the link.
+Matching is on `sub`, so an email change at Google keeps the link.
 
 ## 4. Service connections
 
