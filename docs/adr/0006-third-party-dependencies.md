@@ -67,7 +67,7 @@ One definition gives the TS type (`z.infer`), runtime validation (`safeParse`, w
 | Database sessions only | Cookie on web vs header on mobile, and one database query per request. |
 | Long-lived JWT | Cannot be revoked. |
 
-The session is independent of service OAuth tokens: hooks never use it. On `invalid_grant`, a service connection is marked `needs_reauth` and its subscriptions are disabled.
+The session is independent of service OAuth tokens: hooks never use it. On `invalid_grant`, a service connection is marked `needs_reauth` and its subscriptions are skipped until it is reconnected ([database.md](../architecture/database.md) §4).
 
 ## Server (`apps/server`)
 
