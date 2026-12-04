@@ -39,7 +39,7 @@ apps/server   apps/web   apps/mobile   packages/shared
 | --- | --- |
 | A: class-validator DTOs → `@nestjs/swagger` → Orval | Two validation systems, because node params would still need JSON Schema. |
 | **A+Z: Zod schemas → `nestjs-zod` + `@nestjs/swagger` → `openapi.json` (committed) → Orval** | **Chosen.** One schema language. The file is the only bridge between server and clients, as the subject requires. |
-| B: shared Zod package imported by all apps | Couples the server to the clients. Node params reach the builder at runtime through `/catalog` anyway. |
+| B: shared Zod package imported by all apps | Couples the server to the clients. Node params reach the builder at runtime through `/about.json` anyway. |
 | C: hand-written `openapi.yaml` | The most hand-writing and the slowest to change. |
 
 - `GET /api/openapi.json` serves the file and `GET /api/docs` serves Swagger UI.
@@ -47,7 +47,7 @@ apps/server   apps/web   apps/mobile   packages/shared
 
 ### Schema library: Zod
 
-One definition gives the TS type (`z.infer`), runtime validation (`safeParse`, with error paths) and JSON Schema (`z.toJSONSchema`) for OpenAPI and `/catalog`.
+One definition gives the TS type (`z.infer`), runtime validation (`safeParse`, with error paths) and JSON Schema (`z.toJSONSchema`) for OpenAPI and `/about.json`.
 
 | Option | Verdict |
 | --- | --- |
@@ -84,7 +84,7 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 | Confirmation email | `nodemailer`; **Mailpit** container in development |
 | Token encryption (SEC-CRYPTO) | Node `crypto`, AES-256-GCM, key from env (no dependency) |
 | Config + env validation (SYS-SECRETS) | `@nestjs/config` + a Zod env schema (the same list as `.env.example`) |
-| Logs | `nestjs-pino` with `redact` on `authorization`, `*token*` and `password` |
+| Logs | `nestjs-pino` with `redact`; fields listed in [api.md §8](../architecture/api.md#8-logs) |
 | Health (SYS-HEALTH) | `@nestjs/terminus`, one check per dependency, each with a timeout (< 1 s total) |
 | Connector HTTP | Node `fetch` + `AbortSignal.timeout()` (no dependency) |
 | Brute-force limit | `@nestjs/throttler` |
@@ -136,7 +136,7 @@ This settles the "Prisma / TypeORM" item left open in [0004](0004-persistence-po
 - **Links are not stored.** Drawing a link sets `next` / `then` / `else` on the source node, and the canvas redraws links from those fields.
 - **`isValidConnection` rejects** an output that already has a link, a merge and a cycle. The server re-validates on save.
 - **Keyboard path for WCAG AA:** a side panel shows the selected node's settings form and "Next step" dropdowns, which edit the same fields.
-- **Node forms** are drawn by **our own renderer** (JSON Schema from `/catalog` → Mantine inputs + react-hook-form, with a `{{ }}` variable picker), not `@rjsf/core`.
+- **Node forms** are drawn by **our own renderer** (JSON Schema from `/about.json` → Mantine inputs + react-hook-form, with a `{{ }}` variable picker), not `@rjsf/core`.
 - **Positions** are stored as an optional `ui: { x, y }` per node and ignored by the engine and by mobile.
 
 | Builder option | Verdict |
@@ -188,7 +188,7 @@ This settles the "Prisma / TypeORM" item left open in [0004](0004-persistence-po
 ## Consequences
 
 - **+** No new container besides Mailpit (development only). The queue, migrations and backups all live in PostgreSQL.
-- **+** One schema source per concept: Zod → OpenAPI → generated clients; Zod → JSON Schema → `/catalog` → builder forms.
+- **+** One schema source per concept: Zod → OpenAPI → generated clients; Zod → JSON Schema → `/about.json` → builder forms.
 - **+** Every selected feature has a named tool: SEC-CRYPTO (`crypto`, pino `redact`), SEC-DEPS (Trivy), SYS-SECRETS (gitleaks, Trivy, Zod env), SYS-HEALTH (terminus), SYS-BACKUP (`pg_dump`), ENG-EXT (registry + Zod params).
 - **−** Workspaces force one React version on web and mobile, and Docker builds start from the repository root.
 - **−** Our own node-form renderer and mobile components are code we write and test.
