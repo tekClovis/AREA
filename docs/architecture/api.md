@@ -2,169 +2,143 @@
 
 **Status:** accepted · **Issue:** #96 · **Related:** [ADR 0006](../adr/0006-third-party-dependencies.md), [database.md](database.md), [file-architecture.md](file-architecture.md)
 
-The HTTP contract every endpoint follows. A new endpoint, error type or rule is added here in the same PR as its code.
+The HTTP contract every endpoint follows. A new endpoint, error type or rule lands here in the same PR as its code.
 
 ## 1. Basics
 
-- Port **8080**. Every route is under **`/api`**, except `GET /about.json`.
-- **Web** calls its own origin; the web container's nginx proxies `/api/` to `api:8080`. No CORS: the server sends no `Access-Control-*` header.
-- **Mobile** calls `http://<server address>:8080/api` directly; the address is a user setting.
-- `trust proxy` = `TRUSTED_PROXY`, the address compose pins for `web`: only that container's `X-Forwarded-*` is trusted, so `req.ip` is the browser's and a direct caller on 8080 cannot fake its own (§7).
+- Port **8080**; every route under **`/api`**, except `GET /about.json`.
+- **Web** calls its own origin; its nginx proxies `/api/` to `api:8080`. No CORS headers.
+- **Mobile** calls `http://<server address>:8080/api`; the address is a user setting.
+- `trust proxy` = `TRUSTED_PROXY` (the `web` container's pinned address): only its `X-Forwarded-*` is trusted, so a direct caller cannot fake `req.ip` (§7).
 
 | nginx rule | Why |
 | --- | --- |
-| `Host $http_host` | keeps the port; `$host` drops it and breaks the `Origin` check (§3) |
+| `Host $http_host` | keeps the port (`$host` drops it and breaks the `Origin` check, §3) |
 | `X-Forwarded-Proto $scheme` | own origin and `Secure` (§3) |
-| `X-Forwarded-For $remote_addr`, overwritten, never appended | client IP (§7) |
-| never `Referrer-Policy: no-referrer` on the web app | browsers then send `Origin: null` on same-origin POSTs (§3) |
+| `X-Forwarded-For $remote_addr`, overwritten | client IP (§7) |
+| no `Referrer-Policy: no-referrer` | else browsers send `Origin: null` (§3) |
 
-**Naming**
-
-| Kind | Rule | Example |
+| Naming | Rule | Example |
 | --- | --- | --- |
-| Paths | plural nouns, kebab-case, no verbs except actions on a resource | `/workflows/:id/runs`, `/connections/:provider/start` |
-| JSON fields and query params | camelCase | `nextCursor`, `needsReauth` |
+| Paths | plural kebab-case nouns; verbs only as actions on a resource | `/workflows/:id/runs`, `/connections/:provider/start` |
+| JSON fields, query params | camelCase | `nextCursor` |
 | Ids | UUID strings | `"3f2a…"` |
-| Times | ISO 8601, UTC | `"2026-12-03T10:00:00Z"` |
-| Enums | snake_case strings, as stored | `"needs_reauth"`, `"github.new_issue"` |
+| Times | ISO 8601 UTC | `"2026-12-03T10:00:00Z"` |
+| Enums | snake_case, as stored | `"needs_reauth"`, `"github.new_issue"` |
 
-**Status codes**
-
-| Code | When |
+| Status | When |
 | --- | --- |
-| 200 | Read, or an action that returns a body |
-| 201 | Created; the body is the new resource |
-| 204 | Success, no body |
-| 302 | Browser redirects (OAuth and OIDC only) |
-| 400 | Any invalid input: body, query, params, `{{ }}` references |
-| 401 | Missing, expired or invalid credentials |
-| 403 | Authenticated but refused (unconfirmed email, foreign `Origin`) |
-| 404 | Not found, **or owned by another user**: we never confirm it exists |
-| 409 | Conflict with current state (email taken) |
-| 429 | Rate limited (§7) |
-| 500 | Unexpected; never details (§4) |
-| 503 | `/api/health` only, a required dependency is down |
+| 200 / 201 / 204 | body / created resource / no body |
+| 302 | OAuth and OIDC redirects only |
+| 400 | invalid body, query, params or `{{ }}` reference |
+| 401 | missing, expired or invalid credentials |
+| 403 | authenticated but refused (unconfirmed email, foreign `Origin`) |
+| 404 | not found **or another user's**: existence is never confirmed |
+| 409 | conflict with current state |
+| 429 | rate limited (§7) |
+| 500 | unexpected, no details (§4) |
+| 503 | `/api/health` only |
 
 ## 2. Route map (MVP)
 
-🔓 = public; every other route needs `Authorization: Bearer <access token>`.
+🔓 = public; all others need `Authorization: Bearer <access token>`.
 
-| Method | Path | Success | Notes |
+| Method | Path | OK | Notes |
 | --- | --- | --- | --- |
-| **auth** |  |  |  |
-| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail |
-| POST | `/api/auth/confirm` 🔓 | 204 | `{ token }` from the mail |
-| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, so it never reveals whether the account exists; replaces any live token |
+| **auth** | | | |
+| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` does reveal that an account exists (accepted: clearer for users, and rate-limited, §7) |
+| POST | `/api/auth/confirm` 🔓 | 204 | `{ token }` |
+| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; replaces any live token |
 | POST | `/api/auth/login` 🔓 | 200 | §3 |
-| POST | `/api/auth/refresh` 🔓 | 200 | §3; refresh token instead of Bearer |
+| POST | `/api/auth/refresh` 🔓 | 200 | §3 |
 | POST | `/api/auth/logout` 🔓 | 204 | §3; revokes the refresh token |
-| GET | `/api/auth/google?client=web\|mobile` 🔓 | 302 | to Google with `state` + PKCE; mobile adds `codeChallenge` (§3) |
+| GET | `/api/auth/google?client=web\|mobile` 🔓 | 302 | `state` + PKCE; mobile adds `codeChallenge` |
 | GET | `/api/auth/google/callback` 🔓 | 302 | §3 |
-| POST | `/api/auth/google/exchange` 🔓 | 200 | mobile only: `{ code, codeVerifier }` → tokens (§3) |
-| **connections** |  |  |  |
-| GET | `/api/connections` | 200 | one item per connected provider, `needsReauth` included |
-| POST | `/api/connections/:provider/start` | 200 | `{ url }`: the client navigates to it (a redirect cannot carry the Bearer) |
-| GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user; back to the web app (connecting is web only in the MVP) |
-| DELETE | `/api/connections/:provider` | 204 | revokes at the provider, best effort |
-| POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min; the client polls `GET /connections` until `telegram` appears |
-| **catalogue** |  |  |  |
-| GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys; own `version` (§9) |
-| **workflows** |  |  |  |
+| POST | `/api/auth/google/exchange` 🔓 | 200 | mobile: `{ code, codeVerifier }` → tokens |
+| **connections** | | | |
+| GET | `/api/connections` | 200 | one per provider, with `needsReauth` |
+|  |  |  | unknown `:provider` on any route below → 404 `not-found`; `telegram` has no `/start` or `/callback` (404) |
+| POST | `/api/connections/:provider/start` | 200 | `{ url }` to navigate to (a redirect cannot carry the Bearer) |
+| GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user, checked against the `connect_state` cookie (§3); back to the web app (web only in MVP) |
+| DELETE | `/api/connections/:provider` | 204 | revokes at the provider, best effort; not connected → 404 |
+| POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min; client polls `GET /connections`; already linked → 409 `already-connected` |
+| **catalogue** | | | |
+| GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys, `version` (§9) |
+| **workflows** | | | |
 | GET | `/api/workflows` | 200 | plain array (§6) |
 | POST | `/api/workflows` | 201 | |
-| GET | `/api/workflows/:id` | 200 | the current version |
+| GET | `/api/workflows/:id` | 200 | current version |
 | PUT | `/api/workflows/:id` | 200 | saves a new version |
 | PATCH | `/api/workflows/:id` | 200 | `{ enabled }` only |
 | DELETE | `/api/workflows/:id` | 204 | |
 | GET | `/api/workflows/:id/runs` | 200 | paginated (§6) |
 | GET | `/api/workflows/:id/runs/:runId` | 200 | with per-node status |
-| **infra** |  |  |  |
-| GET | `/api/health` 🔓 | 200 / 503 | SYS-HEALTH; body is terminus's, not §4 |
-| GET | `/api/openapi.json` 🔓 | 200 | the committed contract |
+| **infra** | | | |
+| GET | `/api/health` 🔓 | 200 / 503 | terminus body, not §4 |
+| GET | `/api/openapi.json` 🔓 | 200 | committed contract |
 | GET | `/api/docs` 🔓 | 200 | Swagger UI |
 
-**Redirect routes (302):**
-
-- Clients never send a return URL: `client` is `web` or `mobile`, and the server maps it to a configured URL (`oauth_state.client`, [database.md §3](database.md#3-accounts)).
-- They never answer with a problem body (a browser tab or `area://` cannot show one). On failure they redirect to the same return URL with `?error=<key>` (`?error=invalid-state`), a key from the redirect-key table in §4.
+**302 routes:** the client sends `client=web|mobile`, never a URL; the server maps it to a configured return URL (`oauth_state.client`, [database.md §3](database.md#3-accounts)). Failures redirect there with `?error=<key>` (§4), never a problem body.
 
 ## 3. Authentication
 
 | Token | Format | Lifetime | Kept |
 | --- | --- | --- | --- |
-| Access | JWT, `sub` = user id, sent as `Authorization: Bearer` | 15 min | in memory only, web and mobile; mobile restores it by a refresh at start |
-| Refresh | opaque, rotated on every use ([database.md §3](database.md#single-use-secrets)) | 30 days, sliding | by channel, below |
+| Access | JWT, `sub` = user id, `Authorization: Bearer` | 15 min | memory only; mobile refreshes at start |
+| Refresh | opaque, rotated on use ([database.md](database.md#single-use-secrets)) | 30 days, sliding | per channel |
 
-### Channel: from `Origin`, never from the body
+### Channel from `Origin`, never from the body
 
-Browsers add `Origin` to every POST and page scripts cannot set or remove it; the mobile app's `fetch` sends none. `/auth/login`, `/auth/refresh`, `/auth/logout` and `/auth/google/exchange` pick the channel with one shared function:
+Browsers send `Origin` on every POST and scripts cannot change it; the mobile app sends none. The web client also sends `X-Area-Client: web` on every request. Login, refresh, logout and `google/exchange` share one function:
 
-| `Origin` | Channel | Refresh token stored in | Read from | Returned by login, refresh, Google |
-| --- | --- | --- | --- | --- |
-| absent | mobile | `expo-secure-store` | body `{ "refreshToken": "…" }` only; a cookie is ignored | the body |
-| own origin (`X-Forwarded-Proto` + `Host`) | web | httpOnly cookie, unreadable by JavaScript | the cookie only; a body token is ignored | `Set-Cookie` only, never the body |
-| anything else | — | — | 403 `/errors/forbidden-origin` | — |
+| `Origin` | Channel | Refresh token read from | Returned in |
+| --- | --- | --- | --- |
+| absent, no `X-Area-Client: web` | mobile (`expo-secure-store`) | body `refreshToken` only | body |
+| absent, with `X-Area-Client: web` | 403 `/errors/forbidden-origin` | — | — |
+| own (`X-Forwarded-Proto` + `Host`) | web | httpOnly cookie only | `Set-Cookie` only |
+| other | 403 `/errors/forbidden-origin` | — | — |
 
 ```
 Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=2592000[; Secure]
 ```
 
-- `Secure` only when the request came over https (`X-Forwarded-Proto`). Logout answers with the same cookie and `Max-Age=0`.
-- After a page reload the web app calls `/auth/refresh` once.
-- No flag and no fallback: a request cannot ask for the other channel. `/auth/google/exchange` is mobile only, so any `Origin` gets 403.
+- `Secure` only over https; logout sends `Max-Age=0`. The web app calls `/auth/refresh` once after a reload.
+- No override flag. `google/exchange` is mobile only: any `Origin` → 403.
+- **Why:** an injected script can call `/auth/refresh`, but the token lands in a cookie it cannot read.
+- **Rests on:** these routes being POST only, one shared function, browsers sending `Origin` on POST (all current ones do; §1 forbids `no-referrer`). A `null` `Origin` gets 403. A browser that omits `Origin` (Firefox < 70) still sends the marker, so it gets 403, never a token in the body.
+- **Supported browsers:** current Chrome, Firefox, Safari and Edge. Older ones fail closed.
+- **Limits:** does not stop a script acting as the user while the page is open, nor keylogging. No reuse detection: a stolen refresh token keeps working until it expires or is used, and then the legitimate holder is the one logged out (accepted for the MVP). On plain http off `localhost` the cookie is unencrypted and there is no cross-tab lock.
+- **Tabs:** rotation means concurrent refreshes log a tab out; the web client serialises them with `navigator.locks.request('refresh', …)`, else one in flight per tab.
 
-**Why:** a script injected into the web page (compromised dependency, unescaped field) can call `/auth/refresh`, but the new token lands in a cookie it cannot read, so it cannot steal a 30-day session.
-
-**Required test** (`apps/server/test/`), the evidence for that claim:
+**Required test** (`apps/server/test/`):
 
 | Request | Expected |
 | --- | --- |
-| `Origin` = own + cookie | 200, `Set-Cookie` present, body has no `refreshToken` |
-| `Origin` = own + body token, no cookie | 401 |
-| no `Origin` + cookie, no body token | 401 |
+| own `Origin` + cookie | 200, `Set-Cookie`, no `refreshToken` in body |
+| own `Origin` + body token | 401 |
+| no `Origin` + cookie | 401 |
 | `Origin: http://evil.example` + cookie | 403 |
-| no `Origin` + body token | 200, `refreshToken` in the body, no `Set-Cookie` |
-
-**The guarantee rests on:** refresh, login and logout being POST only; one function choosing the channel for all four routes; browsers sending `Origin` on POST (all current ones do, unless the page is `no-referrer`, §1). A missing or `null` `Origin` from a browser fails closed: 401 or 403, never a token in the body.
-
-**Limits:** it does not stop a script on the page from acting as the user while the page is open, nor from reading a password as it is typed. On plain http other than `localhost` (a LAN demo) the cookie travels unencrypted and there is no cross-tab lock (below).
-
-**Several tabs:** a refresh rotates the cookie, so two tabs refreshing at once would log the second out. The web client serialises refreshes across tabs with `navigator.locks.request('refresh', …)`; where `navigator.locks` is missing (not https, not `localhost`) it falls back to one refresh in flight per tab.
+| no `Origin` + body token | 200, `refreshToken` in body, no `Set-Cookie` |
+| no `Origin` + `X-Area-Client: web` + body token | 403 |
 
 ### Google login (OIDC)
 
-| Client | Flow |
-| --- | --- |
-| Web | `/auth/google?client=web` → Google → callback sets the refresh cookie and redirects to the web app → the app calls `/auth/refresh` for an access token |
-| Mobile | the app makes its own PKCE pair → `expo-web-browser` opens `/auth/google?client=mobile&codeChallenge=<S256>` → Google → callback redirects to `area://callback?code=<one-time code>` → the app posts `{ code, codeVerifier }` to `/auth/google/exchange` and gets both tokens in the body |
+- **Web:** `/auth/google?client=web` → Google → callback sets the refresh cookie, redirects to the app → app calls `/auth/refresh`.
+- **Mobile:** app makes a PKCE pair → `expo-web-browser` opens `/auth/google?client=mobile&codeChallenge=<S256>` → callback redirects to `area://callback?code=<one-time code>` → app posts `{ code, codeVerifier }` to `/auth/google/exchange`.
+- **Why mobile PKCE:** any Android app can claim `area://`; without the verifier the code is useless (RFC 8252 §8.1). Code is single-use, 1 min (`login_code`); the challenge goes `oauth_state` → `login_code`.
+- **`state` bound to the browser:** `/auth/google` sets `oauth_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
+- **Callback channel** = `oauth_state.client` (navigations carry no `Origin`).
 
-- **Mobile PKCE:** any Android app can register `area://`, so the one-time code alone is not trusted; without the verifier, which never leaves the app, a hijacking app cannot redeem it (RFC 8252 §8.1). The code is single-use and lives 1 min (`login_code`, [database.md §3](database.md#single-use-secrets)); the challenge travels `oauth_state` → `login_code`.
-- **`state` is bound to the browser:** `/auth/google` sets `oauth_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`, and the callback refuses (`?error=invalid-state`) when cookie and query `state` differ. Otherwise an attacker could send a victim the callback URL of a flow the attacker started and log them into the attacker's account. `Lax`, because the callback is a top-level navigation from Google.
-- **Callback channel:** a navigation carries no `Origin`, so the channel is `oauth_state.client`, fixed when the flow started.
-- **Redirect URIs:** one per client, both registered at Google, chosen by `oauth_state.client` and sent again at the token exchange:
-  - `GOOGLE_REDIRECT_URI_WEB`, through nginx (`http://localhost:8081/api/auth/google/callback`);
-  - `GOOGLE_REDIRECT_URI_MOBILE` (`http://localhost:8080/api/auth/google/callback`).
-- **Known limit (#44, #80):** Google refuses plain-http redirect URIs on an IP address, so a real phone needs `adb reverse tcp:8080 tcp:8080` to reach the server as `localhost`.
+### Service connections
+
+`POST /connections/:provider/start` also sets `connect_state=<state>; HttpOnly; SameSite=Lax; Path=/api/connections; Max-Age=600`; the callback refuses (`?error=invalid-state`) when cookie and query `state` differ. Otherwise an attacker could send a victim the provider URL of a flow the attacker started: if the victim already authorised the app, the provider skips consent and the victim's tokens land on the attacker's account.
+- **Redirect URIs**, one per client, both registered at Google, chosen by `oauth_state.client` and sent again at the token exchange: `GOOGLE_REDIRECT_URI_WEB` (`http://localhost:8081/api/auth/google/callback`, via nginx), `GOOGLE_REDIRECT_URI_MOBILE` (`http://localhost:8080/api/auth/google/callback`).
+- **Unverified Google email:** `?error=email-not-verified`; no user is created or linked.
+- **Known limit (#44, #80):** Google refuses http redirect URIs on an IP, and the `oauth_state` cookie only comes back to the host that set it. So for Google login the app's server address must be `http://localhost:8080`; a real phone or emulator gets there with `adb reverse tcp:8080 tcp:8080`. Any other address ends in `?error=invalid-state`.
 
 ## 4. Errors: RFC 9457
 
-Every 4xx and 5xx (except `/api/health`) answers `Content-Type: application/problem+json`:
-
-```json
-{
-  "type": "/errors/email-taken",
-  "title": "Email already registered",
-  "status": 409
-}
-```
-
-| Field | Rule |
-| --- | --- |
-| `type` | Stable error key, relative URI `/errors/<kebab-case>`; clients translate from it. |
-| `title` | English, for developers; the same for every occurrence of a `type`. |
-| `status` | Equals the HTTP status; declared as a literal per response so the generated client can narrow the error union. |
-| `detail` | Optional, English, for developers. Never shown to users, never on a 500. |
-| `errors` | 400 validation only: one item per invalid field. |
+Every 4xx/5xx the API sends (except `/api/health`) is `application/problem+json`. nginx's own 502/504, when `api` is down or slow, are not.
 
 ```json
 {
@@ -178,73 +152,79 @@ Every 4xx and 5xx (except `/api/health`) answers `Content-Type: application/prob
 }
 ```
 
-- `pointer`: JSON Pointer into the request body; the builder uses it to put the error on the right node and field (#73).
-- `code`: Zod's issue code, or ours for rules Zod does not express; clients translate it. The item carries that issue's parameters (`minimum`, `format`, `reference`…).
+| Field | Rule |
+| --- | --- |
+| `type` | stable key `/errors/<kebab-case>`; clients translate from it |
+| `title` | English, fixed per `type` |
+| `status` | the HTTP status, a literal per response so the client can narrow the union |
+| `detail` | optional, English, for developers; never shown to users, never on a 500 |
+| `errors` | 400 only: `pointer` (JSON Pointer into the body, used by the builder, #73), `code` (Zod's or ours), that issue's params, optional `detail` |
 
-**One global exception filter** turns every error into this shape: `nestjs-zod` validation errors, Nest `HttpException`s and anything unexpected. Unexpected → `/errors/internal` (500), no `detail`; the full error goes to the log only.
+One global exception filter maps `nestjs-zod` errors, `HttpException`s and anything else; unexpected → `/errors/internal`, full error in the log only.
 
-| `type` | Status | When |
+| `type` (`/errors/…`) | Status | When |
 | --- | --- | --- |
-| `/errors/validation` | 400 | invalid body, query or params |
-| `/errors/unauthorized` | 401 | missing, expired or invalid access token |
-| `/errors/invalid-credentials` | 401 | wrong email or password |
-| `/errors/invalid-token` | 401 | refresh token, confirmation token or one-time code unknown, used or expired; wrong `codeVerifier` |
-| `/errors/email-not-confirmed` | 403 | login before confirming |
-| `/errors/forbidden-origin` | 403 | §3 |
-| `/errors/not-found` | 404 | §1 |
-| `/errors/email-taken` | 409 | register |
-| `/errors/rate-limited` | 429 | §7 |
-| `/errors/internal` | 500 | anything unexpected |
+| `validation` | 400 | invalid body, query or params |
+| `unauthorized` | 401 | missing, expired or invalid access token |
+| `invalid-credentials` | 401 | wrong email or password |
+| `invalid-token` | 401 | refresh/confirmation token or one-time code unknown, used, expired; wrong `codeVerifier` |
+| `email-not-confirmed` | 403 | login before confirming |
+| `forbidden-origin` | 403 | §3 |
+| `not-found` | 404 | §1 |
+| `email-taken` | 409 | register |
+| `already-connected` | 409 | Telegram already linked |
+| `rate-limited` | 429 | §7 |
+| `internal` | 500 | unexpected |
 
-| Redirect key (`?error=`, §2) | When |
+| `?error=` key (§2) | When |
 | --- | --- |
 | `invalid-state` | `state` unknown, expired or not this browser's |
-| `access-denied` | the user refused at the provider |
-| `email-not-verified` | Google email not verified, no link |
-| `provider-error` | the provider failed |
+| `access-denied` | user refused at the provider |
+| `email-not-verified` | Google email not verified: no user created, none linked |
+| `provider-error` | provider failed |
 
-A new `type` = its row here + its en/fr messages in `@area/shared`, in the same PR.
+A new `type` = its row here + en/fr messages in `@area/shared`, same PR.
 
 ## 5. OpenAPI
 
-- `nestjs-zod` + `@nestjs/swagger`, `cleanupOpenApiDoc`; committed as `openapi.json`; CI regenerates the Orval client and fails on any diff ([ADR 0006](../adr/0006-third-party-dependencies.md)).
-- **`operationId`** = the controller method name (`operationIdFactory: (_, method) => method`), unique across the API. Name methods for the client: `register`, `listWorkflows`, `getRun`.
-- **Tags:** one per server module (`auth`, `connections`, `catalog`, `workflows`, `health`).
-- **Every response is declared**, errors included: each route lists its §4 types with a literal `status`; protected routes declare 401, rate-limited routes 429; redirect routes declare 302 with a `Location` header; `/about.json` too.
-- **Security schemes:** `bearer` (HTTP, JWT) on protected routes; `refreshCookie` (API key in cookie `refresh_token`) on refresh and logout.
-- To check when #36 lands: does Orval type `application/problem+json` responses? If not, declare them as `application/json` with the same schema; the wire format stays RFC 9457.
+- `nestjs-zod` + `@nestjs/swagger` + `cleanupOpenApiDoc`, committed as `openapi.json`; CI regenerates the Orval client and fails on diff ([ADR 0006](../adr/0006-third-party-dependencies.md)).
+- `operationId` = controller method name (`operationIdFactory: (_, method) => method`), unique: `register`, `listWorkflows`, `getRun`.
+- One tag per module: `auth`, `connections`, `catalog`, `workflows`, `health`.
+- **Every response declared:** §4 types with literal `status`; 401 on protected routes, 429 on throttled ones, 302 + `Location` on redirects; `/about.json` included.
+- Security schemes: `bearer` (JWT) on protected routes; `refreshCookie` (cookie `refresh_token`) on refresh and logout.
+- Check at #36: if Orval does not type `application/problem+json`, declare errors as `application/json`; the wire stays RFC 9457.
 
 ## 6. Lists
 
-Only `/workflows/:id/runs` is paginated, since only run history grows without bound. Other lists (`/workflows`, `/connections`) return a plain array.
+Only `/workflows/:id/runs` is paginated (unbounded growth); other lists are plain arrays.
 
 ```
 GET /api/workflows/:id/runs?limit=20&cursor=<opaque>
 → { "items": [ … ], "nextCursor": "<opaque>" | null }
 ```
 
-- Newest first, `(created_at, id)` descending; the cursor encodes the last item's pair, so new runs never shift a page.
-- `limit` defaults to 20, max 100. A malformed cursor is a 400.
-- No filters in the MVP. A future filter is a query parameter named after the field (`?status=failed`).
+- Newest first by `(created_at, id)` desc; the cursor encodes the last pair, so new runs never shift a page.
+- `limit` default 20, max 100; malformed cursor → 400. No filters in MVP; a future one is a query param named after the field (`?status=failed`).
 
 ## 7. Rate limits
 
-- `@nestjs/throttler` on the auth controller's POST routes: **10 requests per minute per client IP** (§1). Fixed window, so nobody is locked out for more than a minute.
-- Over the limit: 429 `/errors/rate-limited` with `Retry-After: <seconds>`.
-- 10/min is deliberately generous: locally every tester shares one IP. Not graded evidence: SEC-AUTH is not selected (#43).
+- `@nestjs/throttler` on auth POST routes: **10/min per client IP** (§1), fixed window.
+- Over: 429 `/errors/rate-limited` + `Retry-After`.
+- Generous on purpose (testers share one IP locally). Not graded: SEC-AUTH not selected (#43).
 
 ## 8. Logs
 
-pino redacts on every request and response log line:
+pino redacts:
 
 - headers `authorization`, `cookie`, `set-cookie`;
-- body fields `password`, `refreshToken`, `token`, `code`, `codeVerifier`;
-- query strings: `redact` only masks object paths, not text in `req.url`, so a custom `req` serializer logs the path without its query (OAuth and OIDC callbacks carry `code` and `state` there).
+- body fields `password`, `accessToken`, `refreshToken`, `token`, `code`, `codeVerifier`;
+- response header `location` (302s carry `code` and `state`);
+- query strings: a custom `req` serializer drops the query from `req.url` (`redact` cannot; OAuth callbacks carry `code` and `state` there).
 
 The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYPTO, SYS-SECRETS).
 
 ## 9. Versioning
 
-- No version in the URL. Web and server ship together from the same compose; the defense always uses a freshly built APK, so **an older APK against a newer server is not supported**.
-- A field is never removed or renamed without regenerating the client in the same PR.
-- `/about.json` carries its own `version`, so a client can detect a catalogue it does not understand (#83).
+- No URL version. Web and server ship together; the defense uses a fresh APK, so **an older APK against a newer server is unsupported**.
+- Never remove or rename a field without regenerating the client in the same PR.
+- `/about.json` has its own `version` so clients detect an unknown catalogue (#83).

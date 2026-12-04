@@ -84,7 +84,7 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 | Confirmation email | `nodemailer`; **Mailpit** container in development |
 | Token encryption (SEC-CRYPTO) | Node `crypto`, AES-256-GCM, key from env (no dependency) |
 | Config + env validation (SYS-SECRETS) | `@nestjs/config` + a Zod env schema (the same list as `.env.example`) |
-| Logs | `nestjs-pino` with `redact` on `authorization`, `*token*` and `password` |
+| Logs | `nestjs-pino` with `redact`; fields listed in [api.md §8](../architecture/api.md#8-logs) |
 | Health (SYS-HEALTH) | `@nestjs/terminus`, one check per dependency, each with a timeout (< 1 s total) |
 | Connector HTTP | Node `fetch` + `AbortSignal.timeout()` (no dependency) |
 | Brute-force limit | `@nestjs/throttler` |
