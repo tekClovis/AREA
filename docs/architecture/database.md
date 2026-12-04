@@ -87,9 +87,11 @@ CREATE TABLE oauth_state (                       -- one row per redirect: Google
   purpose        text        NOT NULL CHECK (purpose IN ('login', 'connect')),
   provider       text        NOT NULL,
   client         text        NOT NULL CHECK (client IN ('web', 'mobile')),
-  code_verifier  text        NOT NULL,           -- PKCE
+  code_verifier  text        NOT NULL,           -- PKCE, server ↔ provider
+  app_code_challenge text,                       -- PKCE S256, mobile app ↔ server; mobile login only
   expires_at     timestamptz NOT NULL,           -- 10 min
-  CHECK ((purpose = 'login') = (user_id IS NULL))
+  CHECK ((purpose = 'login') = (user_id IS NULL)),
+  CHECK ((purpose = 'login' AND client = 'mobile') = (app_code_challenge IS NOT NULL))
 );
 CREATE INDEX oauth_state_user_idx ON oauth_state (user_id);
 
@@ -102,6 +104,7 @@ CREATE TABLE telegram_link_code (
 CREATE TABLE login_code (                        -- mobile Google login: area://callback carries this, never tokens
   code_hash   bytea       PRIMARY KEY,
   user_id     uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  code_challenge text      NOT NULL,              -- from oauth_state.app_code_challenge; /exchange needs the verifier
   expires_at  timestamptz NOT NULL               -- 1 min
 );
 CREATE INDEX login_code_user_idx ON login_code (user_id);
