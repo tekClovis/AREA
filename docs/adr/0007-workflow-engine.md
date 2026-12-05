@@ -68,7 +68,7 @@ One `node_run` row per node, keyed `(run_id, node_id)`, `status` ∈ `running` /
 | Success | `succeeded` + `output` (published keys). |
 | **Transient:** network error before any answer, 5xx, 408, 429, 403 with rate-limit headers | `failed`; the job throws, pg-boss retries. `Retry-After` ignored: the backoff is ours. |
 | **Permanent:** `missing_value`, `invalid_params`, other 4xx; nodes throw `PermanentNodeError` | `failed`; run `failed` at once, no retry. Any other error is transient, except after a 2xx (below). |
-| 401 (token revoked / expired) | Permanent + connection marked `needs_reauth`, its subscriptions disabled; clients show "reconnect". |
+| 401 (token revoked / expired) | Permanent + connection marked `needs_reauth`: the tick skips its hooks and clients show "reconnect" ([database.md](../architecture/database.md) §4). |
 | Timeout, or error after a 2xx | **Permanent for a reaction** (it may have taken effect); **transient for a poll** (read-only). |
 | Retry | Walk the same version from `trigger`, skip `succeeded` / `skipped` nodes reloading their output, resume at the first unfinished node. A condition is re-evaluated from stored outputs: same branch. |
 | Reaction fails for good | **The path stops.** Later nodes get no row and show "not reached", distinct from `skipped` (branch not taken). |

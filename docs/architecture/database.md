@@ -294,7 +294,7 @@ CREATE TABLE node_run (
 
 - `hook_event_dedup`: an item is stored once.
 - `UNIQUE (hook_event_id)`: an event starts one run.
-- `PRIMARY KEY (run_id, node_id)` (**resume rule**): a retried run skips nodes already `succeeded` or `skipped` and reloads their `output`. Only a node left `running` by a crash runs again (at-least-once). Branches not taken are stored as `skipped`.
+- `PRIMARY KEY (run_id, node_id)` (**resume rule**): a retried run skips nodes already `succeeded` or `skipped` and reloads their `output`. A node left `running` by a crash, or `failed` with a transient error, runs again; the retry upserts its row back to `running` (at-least-once, [ADR 0007](../adr/0007-workflow-engine.md#failures)). Branches not taken are stored as `skipped`.
 
 ## 6. Secret and personal columns
 
