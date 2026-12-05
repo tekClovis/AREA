@@ -152,7 +152,6 @@ Two constraints carry the "never twice" guarantee:
 
 **Still open:**
 
-- **`node_run`**, a table of per-node results (`run_id, node_id, status, output, error, started_at, finished_at`). It would let a retried run resume from the first unfinished node.
 - **A retention policy** for `hook_event.payload`, which may contain personal data.
 - **A rule for `consecutive_failures`**, e.g. disable the subscription after N failed polls.
 
@@ -317,7 +316,7 @@ stateDiagram-v2
 | Gmail is down during `hook.poll` | The handler throws and the job retries with backoff. The cursor was not moved, so no mail is lost. |
 | Token expired | Refresh with `refresh_token`, re-encrypt, save. If the refresh fails, disable the subscription and mark the connection "needs re-auth" for the clients. |
 | Worker killed mid-job | The job stays `active` until its expiry, then goes back to `retry` and another worker takes it. |
-| Discord down during `workflow.run` | Retrying re-runs the nodes, so a reaction already done could happen twice. **Rule:** record each node's result and resume from the first unfinished node (to decide and document). |
+| Discord down during `workflow.run` | Each node's result is recorded in `node_run`; the retry resumes from the first unfinished node, so a reaction already done is not repeated ([ADR 0007](../adr/0007-workflow-engine.md#failures)). |
 | Database down | Everything stops. The health check reports `database: down`, and `hook runner: down` because the worker heartbeat is stale (SYS-HEALTH). |
 
 ## 8. Why pg-boss and not the alternatives
