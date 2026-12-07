@@ -12,6 +12,7 @@ export default defineConfig(
     '!*.config.js',
     '**/dist/',
     '**/build/',
+    '**/coverage/',
     '**/.expo/',
     'apps/server/drizzle/',
     'packages/shared/src/api/generated.ts',
