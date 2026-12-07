@@ -210,7 +210,7 @@ stateDiagram-v2
 | Gmail is down during `hook.poll` | The handler throws and the job retries with backoff. The cursor was not moved, so no mail is lost. |
 | Token expired | Refresh with `refresh_token`, re-encrypt, save. If the refresh fails, set `needs_reauth`; the tick skips its hooks until the user reconnects ([database.md](database.md) §4). |
 | Worker killed mid-job | The job stays `active` until its expiry, then goes back to `retry` and another worker takes it. |
-| Discord down during `workflow.run` | The job retries. Nodes already `succeeded` in `node_run` are not run again; only the node that was mid-flight can happen twice ([database.md](database.md) §5). |
+| Discord down during `workflow.run` | The job retries. Nodes already `succeeded` in `node_run` are not run again; only the node that was mid-flight can happen twice ([database.md](database.md) §5, [ADR 0007](../adr/0007-workflow-engine.md#failures)). |
 | Database down | Everything stops. The health check reports `database: down`, and `hook runner: down` because the worker heartbeat is stale (SYS-HEALTH). |
 
 ## 8. Why pg-boss and not the alternatives
