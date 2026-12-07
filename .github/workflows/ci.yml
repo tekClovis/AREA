@@ -1,6 +1,8 @@
-name: mirror-to-epitech
+name: ci
 
 on:
+  pull_request:
+    branches: [dev, main]
   push:
     branches: ['**']
     tags: ['**']
@@ -10,17 +12,43 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: mirror
-  cancel-in-progress: false
-
 env:
   TARGET_REPO: /EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14
 
 jobs:
-  mirror:
-    if: github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
+  checks:
+    if: github.event_name != 'delete'
     runs-on: ubuntu-latest
+    concurrency:
+      group: checks-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Mirrors only once the checks pass; a branch delete has nothing to check.
+  mirror:
+    needs: checks
+    if: >-
+      !cancelled()
+      && github.event_name != 'pull_request'
+      && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
+      && (needs.checks.result == 'success' || github.event_name == 'delete')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: mirror
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
