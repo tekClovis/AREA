@@ -8,6 +8,7 @@
 /package-lock.json
 **/dist/
 **/build/
+**/coverage/
 **/.expo/
 apps/server/drizzle/
 packages/shared/src/api/generated.ts
