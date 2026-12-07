@@ -26,6 +26,7 @@ docs/  planning/  spikes/ (never imported)
 ```
 src/
   main.ts  app.module.ts         api: HTTP, only sends jobs
+  app.ts                         HTTP setup (helmet, proxy, prefix), shared with tests
   worker.ts  worker.module.ts    worker: pg-boss handlers, no HTTP
   config/  db/schema/  crypto/  health/  openapi/
   auth/          register, login, refresh, Google OIDC
