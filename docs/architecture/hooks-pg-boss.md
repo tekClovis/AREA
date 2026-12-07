@@ -32,129 +32,22 @@ flowchart LR
 - **worker** is the same codebase and image with a different entry point. It runs every job. We can start 1..N of them.
 - **pg-boss** creates its own schema `pgboss` in the same database. Its jobs are rows there. There is no Redis.
 
-## 2. Three job types
+## 2. Four job types
 
 | Queue | Who sends it | When | What the handler does |
 | --- | --- | --- | --- |
 | `hook.tick` | `boss.schedule('hook.tick', '* * * * *')` | every minute (cron) | Finds due subscriptions and sends one `hook.poll` per subscription |
 | `hook.poll` | `hook.tick`, and the api right after a workflow is saved (baseline) | per due subscription, `singletonKey = subscription id` | Calls the service, dedups, creates runs |
-| `workflow.run` | `hook.poll` | per new event | Walks the workflow's nodes |
+| `telegram.poll` | `boss.schedule('telegram.poll', '* * * * *')` | every minute (cron), `singletonKey = 'telegram'` | Long-polls `getUpdates` from `service_poller.cursor`; handles `/start <code>` links and routes messages by `chat_id`. Events, runs, link-code deletes and the new offset are written in one transaction. |
+| `workflow.run` | `hook.poll`, `telegram.poll` | per new event | Walks the workflow's nodes |
 
-`singletonKey` stops a second `hook.poll` for the same subscription from being queued while one is still waiting. This covers the case where polling takes longer than a minute.
+`hook.poll` and `telegram.poll` use the **`exclusive`** queue policy: a second job with the same `singletonKey` is refused while one is queued **or running** (proven in [spike #23](../../spikes/persistence/pgboss-drizzle/SPIKE.md)). This covers a poll that takes longer than a minute, and for Telegram it matters more: concurrent `getUpdates` calls get a `409`.
 
 ## 3. Our tables
 
-Exact DDL, as Drizzle generates it. `users` and `service_connection` are left out.
+`workflow` + `workflow_version` (what to run), `hook_subscription` (what to watch), `hook_event` (what we saw), `workflow_run` + `node_run` (what we did). The diagram, DDL, the tick's selection query and the "never twice" constraints are in [database.md](database.md) §1 and §5.
 
-```mermaid
-erDiagram
-    workflow ||--|{ workflow_version : "saved as"
-    workflow ||--|| hook_subscription : "watched by"
-    service_connection |o--o{ hook_subscription : "authorises"
-    hook_subscription ||--o{ hook_event : "detects"
-    hook_event |o--o| workflow_run : "starts"
-    workflow_version ||--o{ workflow_run : "executed as"
-```
-
-### `workflow` + `workflow_version`: what to run
-
-A saved version is never modified. Each save inserts a new version, and a run executes the exact version it was created with, so the history always matches what ran.
-
-```sql
-CREATE TABLE workflow (
-  id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id          uuid        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  name             text        NOT NULL,
-  enabled          boolean     NOT NULL DEFAULT true,
-  current_version  integer     NOT NULL,                 -- the live version
-  created_at       timestamptz NOT NULL DEFAULT now(),
-  updated_at       timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE workflow_version (
-  workflow_id  uuid        NOT NULL REFERENCES workflow(id) ON DELETE CASCADE,
-  version      integer     NOT NULL,
-  definition   jsonb       NOT NULL,                     -- node graph, validated by Zod on save
-  created_at   timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (workflow_id, version)                     -- insert only, never updated
-);
-```
-
-### `hook_subscription`: what to watch
-
-There is one per workflow, derived from its trigger node.
-
-```sql
-CREATE TABLE hook_subscription (
-  id                    uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-  workflow_id           uuid        NOT NULL UNIQUE      -- 1 trigger per workflow
-                                    REFERENCES workflow(id) ON DELETE CASCADE,
-  connection_id         uuid        REFERENCES service_connection(id) ON DELETE SET NULL,
-                                    -- NULL for actions needing no account (e.g. a timer)
-  trigger_type          text        NOT NULL,            -- trigger node type, e.g. 'gmail.new_mail'
-  params                jsonb       NOT NULL DEFAULT '{}', -- copy of the trigger node's params
-  cursor                jsonb,                           -- NULL = baseline not taken yet
-  interval_s            integer     NOT NULL DEFAULT 60 CHECK (interval_s >= 60),
-  next_run_at           timestamptz NOT NULL DEFAULT now(),
-  enabled               boolean     NOT NULL DEFAULT true,
-  last_polled_at        timestamptz,
-  last_error            text,                            -- message only, never a token
-  consecutive_failures  integer     NOT NULL DEFAULT 0,
-  created_at            timestamptz NOT NULL DEFAULT now(),
-  updated_at            timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX hook_subscription_due_idx ON hook_subscription (next_run_at) WHERE enabled;
-```
-
-`trigger_type` is checked on save, because the node registry is code and not a table: exactly one node of kind `trigger` must exist, and its `type` must be registered.
-
-### `hook_event`: what we saw
-
-```sql
-CREATE TABLE hook_event (
-  id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-  subscription_id  uuid        NOT NULL REFERENCES hook_subscription(id) ON DELETE CASCADE,
-  external_id      text        NOT NULL,                 -- provider id: 'msg_8f2', issue number...
-  payload          jsonb       NOT NULL,                 -- values published as {{ trigger.* }}
-  occurred_at      timestamptz,
-  received_at      timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT hook_event_dedup UNIQUE (subscription_id, external_id)
-);
-```
-
-### `workflow_run`: what we did
-
-```sql
-CREATE TABLE workflow_run (
-  id                uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
-  workflow_id       uuid        NOT NULL,
-  workflow_version  integer     NOT NULL,
-  hook_event_id     uuid        UNIQUE REFERENCES hook_event(id) ON DELETE SET NULL,
-                                -- NULL for a manual "Test" run
-  status            text        NOT NULL DEFAULT 'queued'
-                                CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
-  error             text,
-  created_at        timestamptz NOT NULL DEFAULT now(),
-  started_at        timestamptz,
-  finished_at       timestamptz,
-  FOREIGN KEY (workflow_id, workflow_version)
-    REFERENCES workflow_version (workflow_id, version) ON DELETE CASCADE
-);
-
-CREATE INDEX workflow_run_history_idx ON workflow_run (workflow_id, created_at DESC);
-```
-
-Two constraints carry the "never twice" guarantee:
-
-- `hook_event_dedup UNIQUE (subscription_id, external_id)`: the same mail cannot be stored twice.
-- `UNIQUE (hook_event_id)` on `workflow_run`: one event cannot start two runs.
-
-**Still open:**
-
-- **`node_run`**, a table of per-node results (`run_id, node_id, status, output, error, started_at, finished_at`). It would let a retried run resume from the first unfinished node.
-- **A retention policy** for `hook_event.payload`, which may contain personal data.
-- **A rule for `consecutive_failures`**, e.g. disable the subscription after N failed polls.
+**No auto-disable (#26):** a failing poll is retried by pg-boss and its message kept in `last_error` for the clients; an auth failure goes through `needs_reauth`. Nothing disables a workflow but its user.
 
 ### Saving a workflow
 
@@ -162,10 +55,10 @@ One transaction for `POST` / `PUT /workflows`:
 
 1. Validate the definition: Zod, structure, references.
 2. `INSERT workflow_version (id, n, definition)` and set `workflow.current_version = n`.
-3. Upsert `hook_subscription` from the trigger node. If `trigger_type` or `params` changed, set `cursor = NULL` so a new baseline is taken.
+3. If the trigger changed (`trigger_type` or `params`), delete the `hook_subscription` and insert a new one with `cursor = NULL`; otherwise leave it ([database.md](database.md) §5 explains why a new row and not an update).
 4. **Baseline right away:** after commit, the api calls `boss.send('hook.poll', { subscriptionId }, { singletonKey })`. A worker takes the baseline within about a second, instead of waiting up to a minute for the next tick. Any mail that arrives after Save then counts.
 
-Enabling, disabling or deleting a workflow only changes `hook_subscription.enabled` or deletes the row. The next tick does not find it, so there is no job to cancel.
+Enabling or disabling a workflow only changes `workflow.enabled`; deleting it deletes the row. The next tick does not select it, so there is no job to cancel.
 
 ## 4. One cycle, end to end
 
@@ -180,7 +73,7 @@ sequenceDiagram
 
     Cron->>DB: insert job hook.tick (every minute)
     WK->>DB: fetch hook.tick (FOR UPDATE SKIP LOCKED)
-    WK->>DB: SELECT hook_subscription WHERE enabled AND next_run_at <= now()
+    WK->>DB: SELECT due hooks (database.md §5)
     WK->>DB: send hook.poll {subscriptionId} (singletonKey)
     WK->>DB: complete hook.tick
 
@@ -206,7 +99,7 @@ sequenceDiagram
 
 The grey block is a single transaction. If anything inside it fails, the events, the runs, the jobs and the cursor all roll back together. The next poll then sees the same mails again and retries cleanly. This is the main reason the queue lives in the database: with Redis, step 12 would sit outside the transaction.
 
-> To check in a spike: pg-boss `send()` can join our transaction through its `db` option, backed by our Drizzle connection.
+`send()` joins our transaction through pg-boss's Drizzle adapter: `boss.send(name, data, { db: fromDrizzle(tx, sql) })`, verified in [spike #23](../../spikes/persistence/pgboss-drizzle/SPIKE.md).
 
 ## 5. Worked example
 
@@ -218,9 +111,9 @@ The grey block is a single transaction. If anything inside it fails, the events,
 
 `hook_subscription`
 
-| id | workflow_id | trigger_type | cursor | interval_s | next_run_at | enabled |
-| --- | --- | --- | --- | --- | --- | --- |
-| `sub_A` | `wf_inv` | `gmail.new_mail` | `null` | 60 | 10:00:00 | true |
+| id | workflow_id | provider | trigger_type | cursor | next_run_at |
+| --- | --- | --- | --- | --- | --- |
+| `sub_A` | `wf_inv` | `gmail` | `gmail.new_mail` | `null` | 10:00:00 |
 
 After commit, the api sends `hook.poll { subscriptionId: "sub_A" }`.
 
@@ -315,17 +208,11 @@ stateDiagram-v2
 | Failure | What happens |
 | --- | --- |
 | Gmail is down during `hook.poll` | The handler throws and the job retries with backoff. The cursor was not moved, so no mail is lost. |
-| Token expired | Refresh with `refresh_token`, re-encrypt, save. If the refresh fails, disable the subscription and mark the connection "needs re-auth" for the clients. |
+| Token expired | Refresh with `refresh_token`, re-encrypt, save. If the refresh fails, set `needs_reauth`; the tick skips its hooks until the user reconnects ([database.md](database.md) §4). |
 | Worker killed mid-job | The job stays `active` until its expiry, then goes back to `retry` and another worker takes it. |
-| Discord down during `workflow.run` | Retrying re-runs the nodes, so a reaction already done could happen twice. **Rule:** record each node's result and resume from the first unfinished node (to decide and document). |
+| Discord down during `workflow.run` | The job retries. Nodes already `succeeded` in `node_run` are not run again; only the node that was mid-flight can happen twice ([database.md](database.md) §5, [ADR 0007](../adr/0007-workflow-engine.md#failures)). |
 | Database down | Everything stops. The health check reports `database: down`, and `hook runner: down` because the worker heartbeat is stale (SYS-HEALTH). |
 
 ## 8. Why pg-boss and not the alternatives
 
-| Option | Verdict |
-| --- | --- |
-| **pg-boss** | `SKIP LOCKED`, retries, backoff, cron and expiry built in, with no new container. Enqueues in the same transaction as our data. |
-| BullMQ + Redis | Mature and the NestJS default, but adds a container to back up and health-check, and enqueueing falls outside our database transaction. |
-| Hand-rolled SQL loop | Same mechanism, but we would rewrite retries, backoff, expiry and cron ourselves. |
-
-**Limit we accept:** a database queue handles hundreds to a few thousand jobs per second, and we expect a few per minute. Latency is polling-based (about 1 s), which is fine for a 60 s hook interval.
+The comparison (pg-boss vs BullMQ + Redis) and the accepted limits are in [ADR 0006](../adr/0006-third-party-dependencies.md) §"Job queue". Also rejected here: a hand-rolled SQL loop, the same mechanism but with retries, backoff, expiry and cron to rewrite ourselves.

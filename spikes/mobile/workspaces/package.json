@@ -1,0 +1,8 @@
+{
+  "name": "area-workspaces-spike",
+  "private": true,
+  "workspaces": [
+    "apps/mobile",
+    "packages/shared"
+  ]
+}
