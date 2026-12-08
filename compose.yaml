@@ -1,0 +1,67 @@
+# The whole stack: docker compose up --build
+# Secrets come from .env only (copy .env.example); nothing secret is in this file
+# or in an image.
+name: area
+
+x-server: &server
+  build:
+    context: .
+    dockerfile: apps/server/Dockerfile
+  image: area-server
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgres://${POSTGRES_USER:-area}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-area}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-area}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-area}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [area]
+
+  # Runs the migrations at startup; the mobile app calls it directly on 8080.
+  api:
+    <<: *server
+    ports: ['8080:8080']
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [area]
+
+  # Same image, other entry point. Behind a profile until worker.ts exists (#40):
+  # docker compose --profile worker up
+  worker:
+    <<: *server
+    profiles: [worker]
+    command: ['node', 'dist/worker.js']
+    depends_on:
+      db:
+        condition: service_healthy
+      api:
+        condition: service_started
+    networks: [area]
+
+  # Catches outgoing mail in development; inbox at http://localhost:8025.
+  # Development only: docker compose --profile dev up (or COMPOSE_PROFILES=dev).
+  mailpit:
+    image: axllent/mailpit:v1.31
+    profiles: [dev]
+    ports: ['127.0.0.1:8025:8025']
+    networks: [area]
+
+networks:
+  area:
+
+volumes:
+  db-data:
