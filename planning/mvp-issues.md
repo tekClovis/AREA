@@ -36,7 +36,6 @@ Most of the work depends on these, so they come first.
 | [#22](https://github.com/tekClovis/AREA/issues/22) | A2 | `spikes` | Prove the APK builds from npm workspaces | `spike/22-apk-workspaces` | — | ADR 0006 "To prove": Docker builds the Expo APK from `apps/mobile` importing a token from `@area/shared`. If it fails, switch to the fallback and update ADR 0006. |
 | [#23](https://github.com/tekClovis/AREA/issues/23) | A3 | `spikes` | Prove pg-boss inside a Drizzle transaction | `spike/23-pgboss-drizzle` | — | A rollback removes both the `hook_event` row and the `workflow.run` job; a second `hook.poll` with the same `singletonKey` is refused. |
 | [#24](https://github.com/tekClovis/AREA/issues/24) | A4 | `spikes` | Prove nestjs-zod → OpenAPI → Orval | `spike/24-zod-openapi-orval` | — | The generated client type-checks against one real endpoint, error response included. |
-| [#25](https://github.com/tekClovis/AREA/issues/25) | A5 | `spikes` | Prove a contract test fails CI | `spike/25-contract-test` | #24 | A deliberately wrong response fails the test. |
 | [#26](https://github.com/tekClovis/AREA/issues/26) | A6 | `docs/architecture` | Close the open points of the hook design | `docs/26-hooks-open-points` | #23 | Decide `node_run` (resume from the first unfinished node), when repeated poll failures disable a subscription, and how long `hook_event.payload` is kept. |
 | [#27](https://github.com/tekClovis/AREA/issues/27) | A7 | `docs/adr` | ADR 0007: workflow engine | `docs/27-adr-workflow-engine` | #26 | ENG-ADR needs one ADR on the engine: definition model, `{{ }}` substitution, missing values, failure semantics, empty branch rule, alternatives considered. |
 | [#90](https://github.com/tekClovis/AREA/issues/90) | A8 | `docs/architecture` | Document the file architecture | `docs/90-file-architecture` | — | Repo tree and the folder layout inside each app: server modules, `nodes/` registry, `api` vs `worker` entry points, web/mobile routes and features, where tests, migrations, Dockerfiles and generated code live, naming rules. |
@@ -48,7 +47,7 @@ Most of the work depends on these, so they come first.
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | [#28](https://github.com/tekClovis/AREA/issues/28) | R1 | `repo` | Set up npm workspaces | `repo/28-workspaces` | #90, #22 | Root `package.json` with `apps/server`, `apps/web`, `apps/mobile`, `packages/shared`; shared `tsconfig`, ESLint + Prettier. |
-| [#29](https://github.com/tekClovis/AREA/issues/29) | R2 | `repo` | Write docker-compose for the stack | `repo/29-compose` | #90, #28, #34 | Services `db`, `api`, `worker`, `web`, `mailpit`; Dockerfiles build from the repo root; secrets come from the environment only. |
+| [#29](https://github.com/tekClovis/AREA/issues/29) | R2 | `repo` | Write docker-compose for the stack | `repo/29-compose` | #90, #28, #34 | Services `db`, `api`, `worker`, `web`, `mailpit`; Dockerfiles build from the repo root; secrets come from the environment only; the `web` nginx proxies `/api/` to `api` (same origin, no CORS, see `api.md`). |
 | [#30](https://github.com/tekClovis/AREA/issues/30) | R3 | `ci` | Run lint, test and build on every PR | `ci/30-pr-checks` | #90, #28 | GitHub Actions on PRs: `prettier --check`, ESLint, tests and build per workspace; a failure shows on the PR. |
 | [#31](https://github.com/tekClovis/AREA/issues/31) | R4 | `ci` | Block PRs on HIGH/CRITICAL dependency findings | `ci/31-trivy` | #90, #28 | SEC-DEPS: Trivy on lockfiles (and images once R2 lands), threshold `HIGH,CRITICAL`, SARIF uploaded to the Security tab. |
 | [#32](https://github.com/tekClovis/AREA/issues/32) | R5 | `ci` | Scan git history for secrets | `ci/32-gitleaks` | #90 | SYS-SECRETS: gitleaks on the full history in CI; document any historical finding as revoked. |
@@ -62,7 +61,7 @@ Most of the work depends on these, so they come first.
 | [#35](https://github.com/tekClovis/AREA/issues/35) | S2 | `server/db` | Set up Drizzle and migrations | `server/35-drizzle` | #90, #34 | Drizzle on `pg`, `drizzle-kit generate` committed SQL, `migrate()` at startup, `users` table. |
 | [#36](https://github.com/tekClovis/AREA/issues/36) | S3 | `server/openapi` | Serve the OpenAPI description | `server/36-openapi` | #90, #96, #34, #24 | `nestjs-zod` + `@nestjs/swagger`; `GET /api/openapi.json` and Swagger UI at `/api/docs`; `openapi.json` committed. |
 | [#37](https://github.com/tekClovis/AREA/issues/37) | S4 | `shared` | Generate the API client with Orval | `shared/37-orval-client` | #90, #36 | Orval output in `packages/shared`; CI regenerates it and fails on any diff. |
-| [#38](https://github.com/tekClovis/AREA/issues/38) | S5 | `server/openapi` | Add the contract test | `server/38-contract-test` | #90, #36, #25 | Every response in the test suite is validated against `openapi.json`; a mismatch fails CI. |
+| [#38](https://github.com/tekClovis/AREA/issues/38) | S5 | `server/openapi` | Add the contract test | `server/38-contract-test` | #90, #36 | Every response in the test suite is validated against `openapi.json`; a mismatch fails CI. |
 | [#39](https://github.com/tekClovis/AREA/issues/39) | S6 | `server/health` | Add the health endpoint | `server/39-health` | #90, #35, #40 | SYS-HEALTH: `@nestjs/terminus` reports database, worker heartbeat and OAuth providers separately, each bounded so the answer comes in < 1 s; no secrets or stack traces. |
 | [#40](https://github.com/tekClovis/AREA/issues/40) | S7 | `server/worker` | Add the worker entry point | `server/40-worker` | #90, #35, #23 | `worker.ts` with the same image, pg-boss started on the same database, a heartbeat the health check reads. |
 
@@ -70,10 +69,10 @@ Most of the work depends on these, so they come first.
 
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#41](https://github.com/tekClovis/AREA/issues/41) | S8 | `server/auth` | Register with email confirmation | `server/41-register` | #90, #96, #35, #36 | `POST /auth/register` (Argon2id), confirmation mail sent through Mailpit, `POST /auth/confirm`. |
+| [#41](https://github.com/tekClovis/AREA/issues/41) | S8 | `server/auth` | Register with email confirmation | `server/41-register` | #90, #96, #35, #36 | `POST /auth/register` (Argon2id), confirmation mail sent through Mailpit, `POST /auth/confirm`, `POST /auth/confirm/resend`. |
 | [#42](https://github.com/tekClovis/AREA/issues/42) | S9 | `server/auth` | Log in with JWT and rotating refresh token | `server/42-login` | #90, #41 | 15-min access JWT, 30-day refresh token stored hashed and rotated on use, logout revokes it. |
-| [#43](https://github.com/tekClovis/AREA/issues/43) | S10 | `server/auth` | Rate-limit the auth routes | `server/43-throttle` | #90, #42 | `@nestjs/throttler` on register, login and refresh. |
-| [#44](https://github.com/tekClovis/AREA/issues/44) | S33 | `server/auth` | Log in with Google OIDC | `server/44-oidc-login` | #90, #42 | `openid-client` authorization code + PKCE; `user_identity (provider, subject)` linked to a local user; returns the same JWT + refresh pair; redirects to the web or to `area://callback`. Document the linking rule (e.g. verified email matches an existing account). |
+| [#43](https://github.com/tekClovis/AREA/issues/43) | S10 | `server/auth` | Rate-limit the auth routes | `server/43-throttle` | #90, #42 | `@nestjs/throttler` on the auth POST routes, 10/min per IP; 429 body and `TRUSTED_PROXY` per `api.md` §1, §7. |
+| [#44](https://github.com/tekClovis/AREA/issues/44) | S33 | `server/auth` | Log in with Google OIDC | `server/44-oidc-login` | #90, #42 | `openid-client` authorization code + PKCE; `user_identity (provider, subject)` linked to a local user; returns the same JWT + refresh pair; redirects to the web or to `area://callback` with a one-time code; `state` bound by cookie, app PKCE on `/exchange`, errors as `?error=` (`api.md` §3). Document the linking rule (e.g. verified email matches an existing account). |
 
 ## 4. Service connections
 
@@ -91,7 +90,7 @@ Most of the work depends on these, so they come first.
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
 | [#51](https://github.com/tekClovis/AREA/issues/51) | S17 | `server/nodes` | Define the node interface and registry | `server/51-node-registry` | #90, #34, #27 | Kind, `params` Zod schema, declared published keys, `poll()` for triggers, `run()` for reactions; a registry lookup by type. |
-| [#52](https://github.com/tekClovis/AREA/issues/52) | S18 | `server/catalog` | Serve the catalogue | `server/52-catalog` | #90, #51, #36 | `GET /catalog`: services, actions, reactions, params as JSON Schema, published keys; documented and versioned. |
+| [#52](https://github.com/tekClovis/AREA/issues/52) | S18 | `server/catalog` | Serve the catalogue | `server/52-catalog` | #90, #51, #36 | `GET /about.json` (root, outside `/api`): services, actions, reactions, params as JSON Schema, published keys; documented and versioned. |
 | [#53](https://github.com/tekClovis/AREA/issues/53) | S19 | `server/nodes` | Add trigger `github.new_issue` | `server/53-github-new-issue` | #90, #51, #47 | Poll with `since`/`ETag`, `external_id` = issue id, publishes `title`, `labels`, `url`, `author`. |
 | [#54](https://github.com/tekClovis/AREA/issues/54) | S20 | `server/nodes` | Add reaction `todoist.create_task` | `server/54-todoist-create-task` | #90, #51, #48 | Create a task from `content`, `due`; publishes `task_id`, `url`. |
 | [#55](https://github.com/tekClovis/AREA/issues/55) | S21 | `server/nodes` | Add reaction `telegram.send_message` | `server/55-telegram-send` | #90, #51, #49 | Send `text` to the linked chat; publishes `message_id`. |
@@ -116,11 +115,11 @@ Most of the work depends on these, so they come first.
 
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client. |
+| [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client with the relative base `/api`; refresh cookie and cross-tab lock per `api.md` §3. |
 | [#68](https://github.com/tekClovis/AREA/issues/68) | W2 | `web/auth` | Add register, confirm, login and logout | `web/68-auth-pages` | #90, #67, #42 | Forms with react-hook-form + Zod; token refresh on 401. |
 | [#69](https://github.com/tekClovis/AREA/issues/69) | W3 | `web/services` | Add the services page | `web/69-services-page` | #90, #68, #47, #48, #49 | Connect GitHub and Todoist, show the Telegram link code, show `needs_reauth`. |
 | [#70](https://github.com/tekClovis/AREA/issues/70) | W4 | `web/workflows` | List workflows | `web/70-workflow-list` | #90, #68, #60 | List, enable/disable, delete. |
-| [#71](https://github.com/tekClovis/AREA/issues/71) | W5 | `web/builder` | Add the builder canvas | `web/71-builder-canvas` | #90, #70, #52 | React Flow; nodes from `/catalog`; drawing a link sets `next`/`then`/`else`; `isValidConnection` blocks merges and cycles. |
+| [#71](https://github.com/tekClovis/AREA/issues/71) | W5 | `web/builder` | Add the builder canvas | `web/71-builder-canvas` | #90, #70, #52 | React Flow; nodes from `/about.json`; drawing a link sets `next`/`then`/`else`; `isValidConnection` blocks merges and cycles. |
 | [#72](https://github.com/tekClovis/AREA/issues/72) | W6 | `web/builder` | Add the node settings panel | `web/72-node-panel` | #90, #71 | Our JSON Schema → Mantine form renderer, a `{{ }}` variable picker, "Next step" dropdowns as the keyboard path. |
 | [#73](https://github.com/tekClovis/AREA/issues/73) | W7 | `web/builder` | Save workflows and show errors | `web/73-builder-save` | #90, #72, #60 | Save/update; server validation errors shown on the right node and field. |
 | [#74](https://github.com/tekClovis/AREA/issues/74) | W8 | `web/workflows` | Show run history | `web/74-run-history` | #90, #70, #65 | Runs per workflow with per-node status. |
@@ -134,7 +133,7 @@ Most of the work depends on these, so they come first.
 | [#77](https://github.com/tekClovis/AREA/issues/77) | M2 | `mobile/auth` | Add register and login | `mobile/77-auth-screens` | #90, #76, #42 | Tokens in `expo-secure-store`; refresh on 401. |
 | [#78](https://github.com/tekClovis/AREA/issues/78) | M3 | `mobile/workflows` | List workflows with an enable switch | `mobile/78-workflow-list` | #90, #77, #60 | List and enable/disable; no building. |
 | [#79](https://github.com/tekClovis/AREA/issues/79) | M4 | `mobile/workflows` | Show run history | `mobile/79-run-history` | #90, #78, #65 | Runs per workflow with per-node status. |
-| [#80](https://github.com/tekClovis/AREA/issues/80) | M5 | `mobile/auth` | Add "Sign in with Google" | `mobile/80-oidc-login` | #90, #77, #44 | `expo-web-browser` `openAuthSessionAsync`; the server runs the flow and returns through `area://callback`; no secrets on the phone. |
+| [#80](https://github.com/tekClovis/AREA/issues/80) | M5 | `mobile/auth` | Add "Sign in with Google" | `mobile/80-oidc-login` | #90, #77, #44 | `expo-web-browser` `openAuthSessionAsync`; the server runs the flow and returns through `area://callback`; the app sends a PKCE challenge and redeems the code with its verifier; no secrets on the phone. |
 
 ## 9. Documentation and milestone delivery
 
@@ -142,7 +141,7 @@ Most of the work depends on these, so they come first.
 | --- | --- | --- | --- | --- | --- | --- |
 | [#81](https://github.com/tekClovis/AREA/issues/81) | D1 | `docs` | Write the README | `docs/81-readme` | #29, #33 | Setup from `.env.example`, compose commands, endpoints, where the APK lands, public API pointer. |
 | [#82](https://github.com/tekClovis/AREA/issues/82) | D2 | `docs/architecture` | Document the core architecture | `docs/82-core-architecture` | #64 | Components, persistence model, workflow model and failure semantics; promotes `hooks-pg-boss.md` from proposal. |
-| [#83](https://github.com/tekClovis/AREA/issues/83) | D3 | `docs/architecture` | Document the catalogue schema | `docs/83-catalog-schema` | #52 | The `/catalog` schema, its versioning, and how it matches what the clients offer. |
+| [#83](https://github.com/tekClovis/AREA/issues/83) | D3 | `docs/architecture` | Document the catalogue schema | `docs/83-catalog-schema` | #52 | The `/about.json` schema, its versioning, and how it matches what the clients offer. |
 | [#84](https://github.com/tekClovis/AREA/issues/84) | D4 | `docs/security` | Write the SEC-CRYPTO evidence | `docs/84-sec-crypto-evidence` | #45, #66 | Following `area-security_evidence.pdf`: dump before/after, tamper test, key provisioning and rotation. |
 | [#85](https://github.com/tekClovis/AREA/issues/85) | D5 | `docs/security` | Write the SEC-DEPS evidence | `docs/85-sec-deps-evidence` | #31 | Threshold, report location, most severe open finding, accepted findings with rationale, how new CVEs reach us. |
 | [#86](https://github.com/tekClovis/AREA/issues/86) | P1 | `planning` | Run the MVP from a fresh clone | `planning/86-fresh-clone-run` | #81, #73, #75, #79, #80 | Follow the README on a clean clone, run W1, grep all logs for secrets; record the result and a fallback demo recording. |

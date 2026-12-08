@@ -1,0 +1,14 @@
+# Check only the workspaces, CI and root configs; everything else is skipped.
+/*
+!/apps/
+!/packages/
+!/.github/
+!/*.json
+!/*.js
+/package-lock.json
+**/dist/
+**/build/
+**/coverage/
+**/.expo/
+apps/server/drizzle/
+packages/shared/src/api/generated.ts

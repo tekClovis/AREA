@@ -1,2 +1,23 @@
-resources
+resources/
+node_modules/
 .env
+.env.*
+!.env.example
+*.log
+
+# Build output
+dist/
+build/
+out/
+*.tsbuildinfo
+*.apk
+
+# Expo
+.expo/
+android/
+ios/
+
+# Tests
+coverage/
+playwright-report/
+test-results/
