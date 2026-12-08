@@ -1,0 +1,14 @@
+# Every image builds from the repo root: keep the context small and secrets out.
+**/node_modules
+**/dist
+**/coverage
+.git
+.env
+.env.*
+!.env.example
+.claude
+docs
+mock
+planning
+resources
+spikes
