@@ -195,8 +195,8 @@ A new `type` = its row here + en/fr messages in `@area/shared`, same PR.
 - One tag per module: `auth`, `connections`, `catalog`, `workflows`, `health`.
 - **Every response declared:** §4 types with literal `status`; 401 on protected routes, 429 on throttled ones, 302 + `Location` on redirects; `/about.json` included.
 - Security schemes: `bearer` (JWT) on protected routes; `refreshCookie` (cookie `refresh_token`) on refresh and logout.
-- Errors are declared as `application/problem+json` with `@ApiProblem(...types)` (`src/openapi/problem.schemas.ts`). Checked at #36: Orval 8.51 generates the same client as for `application/json`, error types included.
-- `npm run openapi -w @area/server` writes `openapi.json`; CI reruns it and fails on diff.
+- Errors are declared as `application/problem+json` with `@ApiProblem(...types)` (`src/openapi/problem.schemas.ts`). Checked at #37: Orval 8.52.0 types them like `application/json` (hooks throw `ErrorType<ValidationProblem | EmailTakenProblem>`), so the wire stays RFC 9457.
+- `npm run generate` writes `openapi.json` then the Orval client (`packages/shared/src/api/generated.ts`); CI reruns it and fails on diff of both.
 
 ## 6. Lists
 
