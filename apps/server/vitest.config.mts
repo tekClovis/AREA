@@ -9,7 +9,8 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       // main.ts only binds port 8080; app.ts holds the setup it runs and is covered.
-      exclude: ['src/**/*.spec.ts', 'src/main.ts'],
+      // openapi/emit.ts only writes the document; CI runs it and diffs openapi.json.
+      exclude: ['src/**/*.spec.ts', 'src/main.ts', 'src/openapi/emit.ts'],
       // Below these, `npm test` exits non-zero and CI fails.
       thresholds: {
         branches: 90,
