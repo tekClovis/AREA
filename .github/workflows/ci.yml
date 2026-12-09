@@ -38,6 +38,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # openapi.json is the contract the clients are generated from: it must match the code.
+      - run: npm run openapi -w @area/server && git diff --exit-code openapi.json
 
   secrets:
     if: github.event_name != 'delete'

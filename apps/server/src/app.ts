@@ -3,6 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env';
+import { setupOpenApi } from './openapi/openapi';
 
 // Shared by main.ts and the tests, so both run the same HTTP setup.
 export function configureApp(app: NestExpressApplication): void {
@@ -14,4 +15,5 @@ export function configureApp(app: NestExpressApplication): void {
     .get('TRUSTED_PROXY', { infer: true });
   app.set('trust proxy', proxy ?? false);
   app.setGlobalPrefix('api');
+  setupOpenApi(app);
 }

@@ -21,5 +21,11 @@
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "nestjs-zod": {
+      "@nestjs/common": "12.6.3",
+      "@nestjs/swagger": "12.1.3"
+    }
   }
 }
