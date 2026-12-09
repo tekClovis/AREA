@@ -4,10 +4,12 @@ import { LoggerModule } from 'nestjs-pino';
 import { ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { httpLoggerOptions } from './config/logger';
+import { DbModule } from './db/db.module';
 
 @Module({
   imports: [
     ConfigModule,
+    DbModule,
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({
