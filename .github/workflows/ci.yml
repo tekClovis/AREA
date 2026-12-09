@@ -82,6 +82,68 @@ jobs:
           echo "Scanning $range"
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
 
+  trivy:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: trivy-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      TRIVY_SEVERITY: HIGH,CRITICAL
+      TRIVY_EXIT_CODE: 1
+      TRIVY_IGNOREFILE: .trivyignore.yaml
+      TRIVY_SHOW_SUPPRESSED: true
+      TRIVY_SKIP_DIRS: spikes
+      TRIVY_INCLUDE_DEV_DEPS: true
+      TRIVY_NO_PROGRESS: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Trivy
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: 0.77.0
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          archive="trivy_${VERSION}_Linux-64bit.tar.gz"
+          curl -fsSLO "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/${archive}"
+          echo "${SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" trivy
+      - name: Scan the lockfiles and Dockerfiles
+        run: |
+          "$RUNNER_TEMP/trivy" fs --scanners vuln,misconfig .
+      - name: Scan the Docker images
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          failed=0
+          scan() { "$RUNNER_TEMP/trivy" image --scanners vuln "$1" || failed=1; }
+
+          n=0
+          while IFS= read -r -d '' dockerfile; do
+            n=$((n + 1))
+            echo "::group::Build $dockerfile"
+            if docker build --file "$dockerfile" --tag "area-scan:$n" .; then
+              echo "::endgroup::"
+              scan "area-scan:$n"
+            else
+              echo "::endgroup::"
+              echo "::error file=$dockerfile::This Dockerfile does not build from the repo root."
+              failed=1
+            fi
+          done < <(git ls-files -z -- ':(glob)**/Dockerfile' ':(glob)**/Dockerfile.*' \
+            ':(glob)**/*.Dockerfile' ':(glob)**/Containerfile' ':(exclude)spikes/**')
+
+          # An invalid compose file fails the step here (pipefail).
+          images=$(git ls-files -z -- ':(glob)**/compose.y*ml' ':(glob)**/docker-compose.y*ml' \
+              ':(exclude)spikes/**' |
+            xargs -0 -I{} docker compose -f {} --profile '*' config --no-interpolate --format json |
+            jq -r '.services[] | select(.build == null) | .image // empty' | sort -u)
+          for image in $images; do
+            scan "$image"
+          done
+
+          exit "$failed"
+
   mirror:
     needs: [checks, secrets]
     if: >-

@@ -1,0 +1,45 @@
+vulnerabilities:
+  - id: CVE-2025-68121
+    paths: &gosu [usr/local/bin/gosu]
+    statement: &gosu-why >-
+      gosu only runs at container start to drop root, then execs postgres;
+      no postgres image ships a fixed gosu yet; the database is not exposed
+      outside the compose network
+    expired_at: &review 2027-03-09
+  - { id: CVE-2025-61726, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2025-61729, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-111943, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-25679, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-27145, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-32280, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-32281, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-32283, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-33811, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-33814, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-33818, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-39820, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-39821, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-39822, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-39836, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-42499, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-42504, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-56853, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-56858, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-56859, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-56860, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-56862, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-78667, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-78669, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-97031, paths: *gosu, statement: *gosu-why, expired_at: *review }
+
+  - id: CVE-2026-107494
+    paths: &mailpit ['axllent/mailpit:*', mailpit]
+    statement: &mailpit-why >-
+      development-only mail catcher behind the compose dev profile, bound to
+      127.0.0.1 and never deployed; the latest release has the same findings
+    expired_at: *review
+  - { id: CVE-2026-107891, paths: *mailpit, statement: *mailpit-why, expired_at: *review }
+  - { id: CVE-2026-124709, paths: *mailpit, statement: *mailpit-why, expired_at: *review }
+  - { id: CVE-2026-140044, paths: *mailpit, statement: *mailpit-why, expired_at: *review }
+  - { id: CVE-2026-111943, paths: *mailpit, statement: *mailpit-why, expired_at: *review }
+  - { id: CVE-2026-78661, paths: *mailpit, statement: *mailpit-why, expired_at: *review }
