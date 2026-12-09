@@ -61,14 +61,14 @@ describe('TokenCipher', () => {
   });
   it('rejects malformed key entries', () => {
     const bad = [
-      '', // entrée vide
-      'v1', // pas de clé
-      'v1:', // clé vide
-      ':abc', // pas d'id
-      `v1:${k()}:extra`, // trop de segments
-      `bad.id:${k()}`, // caractère interdit dans l'id
-      `${'a'.repeat(33)}:${k()}`, // id trop long
-      `v1:${k()},`, // virgule finale
+      '', // empty data
+      'v1', // no key
+      'v1:',
+      ':abc', // no id
+      `v1:${k()}:extra`, // too much segments
+      `bad.id:${k()}`, // bad char in id
+      `${'a'.repeat(33)}:${k()}`, // id too long
+      `v1:${k()},`, // , at end
     ];
     for (const raw of bad) {
       expect(() => parseKeyring(raw, 'v1'), raw).toThrow();
@@ -77,11 +77,11 @@ describe('TokenCipher', () => {
   it('refuses a blob shorter than header + IV + tag', () => {
     const c = new TokenCipher(parseKeyring(raw(), 'v1'));
     const header = Buffer.concat([Buffer.from([2]), Buffer.from('v1')]);
-    // 27 octets après l'en-tête (minimum : 12 + 16 = 28) : refusé par la garde de longueur
+    // 27 bytes after header (minimum : 12 + 16 = 28) : blocked by lenght guard
     expect(() => c.decrypt(Buffer.concat([header, randomBytes(27)]))).toThrow(
       TokenCipherError,
     );
-    // 28 octets : passe la garde, échoue à l'authentification
+    // 28 bytes : bad auth
     expect(() => c.decrypt(Buffer.concat([header, randomBytes(28)]))).toThrow(
       TokenCipherError,
     );
