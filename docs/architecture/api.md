@@ -168,11 +168,14 @@ One global exception filter maps `nestjs-zod` errors, `HttpException`s and anyth
 | `unauthorized` | 401 | missing, expired or invalid access token |
 | `invalid-credentials` | 401 | wrong email or password |
 | `invalid-token` | 401 | refresh/confirmation token or one-time code unknown, used, expired; wrong `codeVerifier` |
+| `forbidden` | 403 | refused by a guard, no more specific type |
 | `email-not-confirmed` | 403 | login before confirming |
 | `forbidden-origin` | 403 | §3 |
 | `not-found` | 404 | §1 |
 | `email-taken` | 409 | register |
 | `already-connected` | 409 | Telegram already linked |
+| `payload-too-large` | 413 | body over the 100 kB parser limit |
+| `unsupported-media-type` | 415 | body encoding or charset the parser does not support |
 | `rate-limited` | 429 | §7 |
 | `internal` | 500 | unexpected |
 
@@ -192,7 +195,8 @@ A new `type` = its row here + en/fr messages in `@area/shared`, same PR.
 - One tag per module: `auth`, `connections`, `catalog`, `workflows`, `health`.
 - **Every response declared:** §4 types with literal `status`; 401 on protected routes, 429 on throttled ones, 302 + `Location` on redirects; `/about.json` included.
 - Security schemes: `bearer` (JWT) on protected routes; `refreshCookie` (cookie `refresh_token`) on refresh and logout.
-- Check at #36: if Orval does not type `application/problem+json`, declare errors as `application/json`; the wire stays RFC 9457.
+- Errors are declared as `application/problem+json` with `@ApiProblem(...types)` (`src/openapi/problem.schemas.ts`). Checked at #36: Orval 8.51 generates the same client as for `application/json`, error types included.
+- `npm run openapi -w @area/server` writes `openapi.json`; CI reruns it and fails on diff.
 
 ## 6. Lists
 
