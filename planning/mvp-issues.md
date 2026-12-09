@@ -115,7 +115,7 @@ Most of the work depends on these, so they come first.
 
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client with the relative base `/api`; refresh cookie and cross-tab lock per `api.md` §3. |
+| [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client with an empty base URL (same origin; generated paths already start with `/api`), plus `allowImportingTsExtensions` and `moduleDetection: "force"` in the web tsconfig to type-check `@area/shared`; refresh cookie and cross-tab lock per `api.md` §3. |
 | [#68](https://github.com/tekClovis/AREA/issues/68) | W2 | `web/auth` | Add register, confirm, login and logout | `web/68-auth-pages` | #90, #67, #42 | Forms with react-hook-form + Zod; token refresh on 401. |
 | [#69](https://github.com/tekClovis/AREA/issues/69) | W3 | `web/services` | Add the services page | `web/69-services-page` | #90, #68, #47, #48, #49 | Connect GitHub and Todoist, show the Telegram link code, show `needs_reauth`. |
 | [#70](https://github.com/tekClovis/AREA/issues/70) | W4 | `web/workflows` | List workflows | `web/70-workflow-list` | #90, #68, #60 | List, enable/disable, delete. |
