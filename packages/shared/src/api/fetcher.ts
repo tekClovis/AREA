@@ -1,5 +1,6 @@
 // Orval mutator: platform-neutral fetch (global `fetch` exists in browsers, React Native and Node).
 // The base URL is set at runtime because mobile reads the server address from storage.
+// Base URL is the server origin only (e.g. `https://area.example`); generated paths already start with `/api`.
 let baseUrl = '';
 
 export function setBaseUrl(url: string): void {
