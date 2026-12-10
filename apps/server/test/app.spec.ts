@@ -3,11 +3,18 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+// No database in unit tests: the pool never connects and the migrator is a stub.
+const migrate = vi.hoisted(() => vi.fn());
+vi.mock('drizzle-orm/node-postgres/migrator', () => ({ migrate }));
+
 // ConfigModule.forRoot validates when app.module is evaluated: stub first, then import
 // fresh, with app.ts from the same module graph.
 async function start(
-  env: Record<string, string>,
+  env: Record<string, string | undefined>,
 ): Promise<NestExpressApplication> {
+  if (!('DATABASE_URL' in env)) {
+    vi.stubEnv('DATABASE_URL', 'postgres://area:pw@localhost:5432/area');
+  }
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
   vi.resetModules();
   const { AppModule } = await import('../src/app.module.js');
@@ -49,7 +56,23 @@ describe('app', () => {
     expect(trust('10.0.0.2', 0)).toBe(false);
   });
 
+  it('runs the migrations before the app is ready', async () => {
+    migrate.mockClear();
+    app = await start({ LOG_LEVEL: 'silent' });
+
+    expect(migrate).toHaveBeenCalledOnce();
+    expect(migrate).toHaveBeenCalledWith(expect.anything(), {
+      migrationsFolder: expect.stringMatching(/apps[\\/]server[\\/]drizzle$/),
+    });
+  });
+
   it('refuses to start on an invalid environment', async () => {
     await expect(start({ LOG_LEVEL: 'loud' })).rejects.toThrow(/LOG_LEVEL/);
+  });
+
+  it('refuses to start without DATABASE_URL', async () => {
+    await expect(start({ DATABASE_URL: undefined })).rejects.toThrow(
+      /DATABASE_URL/,
+    );
   });
 });

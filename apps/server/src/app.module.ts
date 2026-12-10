@@ -6,11 +6,15 @@ import { LoggerModule } from 'nestjs-pino';
 import { ConfigModule } from './config/config.module';
 import type { Env } from './config/env';
 import { httpLoggerOptions } from './config/logger';
+import { DbMigrationModule } from './db/db-migration.module';
+import { DbModule } from './db/db.module';
 import { ProblemFilter } from './openapi/problem.filter';
 
 @Module({
   imports: [
     ConfigModule,
+    DbModule,
+    DbMigrationModule,
     LoggerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({

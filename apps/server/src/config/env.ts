@@ -18,6 +18,7 @@ const envSchema = z.object({
     .default('development'),
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
+  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
 });
 
 export type Env = z.infer<typeof envSchema>;
