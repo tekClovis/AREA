@@ -10,9 +10,11 @@ vi.mock('drizzle-orm/node-postgres/migrator', () => ({ migrate }));
 // ConfigModule.forRoot validates when app.module is evaluated: stub first, then import
 // fresh, with app.ts from the same module graph.
 async function start(
-  env: Record<string, string>,
+  env: Record<string, string | undefined>,
 ): Promise<NestExpressApplication> {
-  vi.stubEnv('DATABASE_URL', 'postgres://area:pw@localhost:5432/area');
+  if (!('DATABASE_URL' in env)) {
+    vi.stubEnv('DATABASE_URL', 'postgres://area:pw@localhost:5432/area');
+  }
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
   vi.resetModules();
   const { AppModule } = await import('../src/app.module.js');
@@ -66,5 +68,11 @@ describe('app', () => {
 
   it('refuses to start on an invalid environment', async () => {
     await expect(start({ LOG_LEVEL: 'loud' })).rejects.toThrow(/LOG_LEVEL/);
+  });
+
+  it('refuses to start without DATABASE_URL', async () => {
+    await expect(start({ DATABASE_URL: undefined })).rejects.toThrow(
+      /DATABASE_URL/,
+    );
   });
 });

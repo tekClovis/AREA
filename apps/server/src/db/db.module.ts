@@ -1,6 +1,7 @@
 import {
   Global,
   Inject,
+  Logger,
   Module,
   type OnApplicationShutdown,
 } from '@nestjs/common';
@@ -19,10 +20,17 @@ export type Database = NodePgDatabase<typeof schema>;
     {
       provide: PG_POOL,
       inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) =>
-        new Pool({
+      useFactory: (config: ConfigService<Env, true>) => {
+        const logger = new Logger(DbModule.name);
+        const pool = new Pool({
           connectionString: config.get('DATABASE_URL', { infer: true }),
-        }),
+        });
+        // Prevent an unhandled 'error' event from crashing the process when Postgres drops an idle client.
+        pool.on('error', (err) => {
+          logger.error(err, 'Unexpected PostgreSQL pool error');
+        });
+        return pool;
+      },
     },
     {
       provide: DRIZZLE_DB,
