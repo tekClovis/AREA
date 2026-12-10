@@ -4,4 +4,3 @@
  * AREA
  * OpenAPI spec version: 0.0.0
  */
-
