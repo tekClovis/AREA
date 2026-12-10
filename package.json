@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "generate": "npm run openapi -w @area/server && npm run generate -w @area/shared",
     "build": "npm run build --workspaces --if-present"
   },
   "devDependencies": {
@@ -21,5 +22,11 @@
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0"
+  },
+  "overrides": {
+    "nestjs-zod": {
+      "@nestjs/common": "12.6.3",
+      "@nestjs/swagger": "12.1.3"
+    }
   }
 }

@@ -14,6 +14,8 @@ permissions:
 
 env:
   TARGET_REPO: /EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
 
 jobs:
   checks:
@@ -36,15 +38,58 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # openapi.json and the Orval client generated from it must match the code.
+      - run: npm run generate && git diff --exit-code openapi.json packages/shared/src/api/generated.ts
 
-  # Mirrors only once the checks pass; a branch delete has nothing to check.
+  secrets:
+    if: github.event_name != 'delete'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: secrets-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive"
+
+      - name: Scan the new commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) range="$BASE_SHA..$HEAD_SHA" ;;
+            workflow_dispatch) range="--all" ;;
+            *)
+              # A new branch or tag, or a force push, has no known previous head:
+              # scan what dev does not have yet.
+              if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+                range="$BEFORE_SHA..$GITHUB_SHA"
+              else
+                range="origin/dev..$GITHUB_SHA"
+              fi
+              ;;
+          esac
+          echo "Scanning $range"
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
+
   mirror:
-    needs: checks
+    needs: [checks, secrets]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
       && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
-      && (needs.checks.result == 'success' || github.event_name == 'delete')
+      && ((needs.checks.result == 'success' && needs.secrets.result == 'success')
+      || github.event_name == 'delete')
     runs-on: ubuntu-latest
     concurrency:
       group: mirror
@@ -53,6 +98,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive"
 
       - name: Set up SSH key
         env:
@@ -77,6 +130,17 @@ jobs:
             echo "::error::No branches found on the mirror, aborting."
             exit 1
           fi
+
+          # Scan exactly the refs pushed below, full history, with nothing fetched
+          # in between. Accepted findings: the .gitleaksignore of every branch.
+          git for-each-ref --format='%(refname)' refs/remotes/origin |
+            while read -r ref; do
+              git show "$ref:.gitleaksignore" 2>/dev/null || true
+              echo
+            done > "$RUNNER_TEMP/gitleaksignore"
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose \
+            --gitleaks-ignore-path "$RUNNER_TEMP/gitleaksignore" \
+            --log-opts="--remotes=origin --tags" .
 
           # --force: same history rewrites as the mirror
           # --prune: delete on the target what no longer exists on the mirror
