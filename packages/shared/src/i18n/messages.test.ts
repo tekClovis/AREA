@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
+import { languageNames, type Language } from './languages.ts';
 
 // Read from disk: Node's test runner cannot import JSON the way Vite and Metro do.
-const load = (lang: string): unknown =>
+const load = (lang: Language): unknown =>
   JSON.parse(readFileSync(new URL(`./${lang}.json`, import.meta.url), 'utf8'));
 
 // Every leaf as `a.b.c`, so a missing or extra key shows by name.
@@ -15,12 +16,16 @@ function keys(node: unknown, prefix = ''): string[] {
 }
 
 describe('messages', () => {
-  it('fr has exactly the keys of en', () => {
-    assert.deepEqual(keys(load('fr')).sort(), keys(load('en')).sort());
+  const languages = Object.keys(languageNames) as Language[];
+
+  it('every language has exactly the keys of en', () => {
+    for (const lang of languages) {
+      assert.deepEqual(keys(load(lang)).sort(), keys(load('en')).sort(), lang);
+    }
   });
 
   it('every message is a non-empty string', () => {
-    for (const lang of ['en', 'fr']) {
+    for (const lang of languages) {
       const json = load(lang);
       for (const key of keys(json)) {
         const value = key
