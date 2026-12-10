@@ -1,0 +1,9 @@
+{
+  "app": { "name": "AREA" },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist or was moved.",
+    "home": "Back to home"
+  },
+  "language": { "label": "Language" }
+}
