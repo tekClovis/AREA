@@ -38,8 +38,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      # openapi.json is the contract the clients are generated from: it must match the code.
-      - run: npm run openapi -w @area/server && git diff --exit-code openapi.json
+      # openapi.json and the Orval client generated from it must match the code.
+      - run: npm run generate && git diff --exit-code openapi.json packages/shared/src/api/generated.ts
 
   secrets:
     if: github.event_name != 'delete'
