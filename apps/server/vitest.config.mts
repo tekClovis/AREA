@@ -5,6 +5,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [swc.vite()],
   test: {
+    env: {
+      TOKEN_ENCRYPTION_KEYS: `test:${Buffer.alloc(32, 7).toString('base64')}`,
+      TOKEN_ENCRYPTION_ACTIVE_KEY_ID: 'test',
+    },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
