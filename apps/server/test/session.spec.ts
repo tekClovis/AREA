@@ -221,6 +221,19 @@ describe('session api', () => {
       expect(await refreshRows(id)).toHaveLength(0);
     });
 
+    it('never marks the cookie Secure on a forged X-Forwarded-Proto', async () => {
+      await createUser('forged-secure@example.org');
+
+      const res = await login('forged-secure@example.org', PASSWORD, {
+        Host: HOST,
+        Origin: OWN_ORIGIN,
+        'X-Forwarded-Proto': 'https',
+      });
+
+      expect(res.status).toBe(200);
+      expect(res.headers['set-cookie']?.[0]).not.toContain('Secure');
+    });
+
     it('takes as long for an unknown email as for a wrong password', async () => {
       await createUser('timing@example.org');
       const median = async (email: string) => {
