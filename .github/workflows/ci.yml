@@ -42,7 +42,8 @@ jobs:
       - run: npm run generate && git diff --exit-code openapi.json packages/shared/src/api/generated.ts
 
   secrets:
-    if: github.event_name != 'delete'
+    # Push and manual runs are scanned in the mirror job, against what the mirror lacks.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
       group: secrets-${{ github.event_name }}-${{ github.ref }}
@@ -64,36 +65,27 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          case "$GITHUB_EVENT_NAME" in
-            pull_request) range="$BASE_SHA..$HEAD_SHA" ;;
-            workflow_dispatch) range="--all" ;;
-            *)
-              # A new branch or tag, or a force push, has no known previous head:
-              # scan what dev does not have yet.
-              if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
-                range="$BEFORE_SHA..$GITHUB_SHA"
-              else
-                range="origin/dev..$GITHUB_SHA"
-              fi
-              ;;
-          esac
-          echo "Scanning $range"
-          "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$BASE_SHA..$HEAD_SHA" .
 
+  # A push mirrors only its own branch or tag, after scanning only the commits
+  # the mirror does not have yet: a leak on another branch never blocks it.
   mirror:
-    needs: [checks, secrets]
+    needs: [checks]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
       && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
-      && ((needs.checks.result == 'success' && needs.secrets.result == 'success')
-      || github.event_name == 'delete')
+      && (needs.checks.result == 'success' || github.event_name == 'delete')
     runs-on: ubuntu-latest
+    # One queue per ref, so a push to another branch never cancels this one.
     concurrency:
-      group: mirror
+      group: >-
+        mirror-${{ github.event_name != 'delete' && github.ref
+        || format(github.event.ref_type == 'tag' && 'refs/tags/{0}' || 'refs/heads/{0}', github.event.ref) }}
       cancel-in-progress: false
+    env:
+      GIT_SSH_COMMAND: ssh -i ~/.ssh/id_mirror -o IdentitiesOnly=yes
     steps:
       - uses: actions/checkout@v4
         with:
@@ -116,7 +108,48 @@ jobs:
           chmod 600 ~/.ssh/id_mirror
           ssh-keyscan github.com >> ~/.ssh/known_hosts
 
+      - name: Mirror the pushed branch or tag
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          TARGET="git@github.com:${TARGET_REPO}.git"
+
+          # What the mirror already has; nothing else is scanned.
+          git fetch --no-tags "$TARGET" \
+            '+refs/heads/*:refs/mirror/heads/*' '+refs/tags/*:refs/mirror/tags/*'
+
+          # The commits of this push the mirror lacks: usually just the new ones,
+          # every commit of the branch when the mirror missed earlier pushes.
+          # Accepted findings: the .gitleaksignore of this commit.
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose \
+            --log-opts="$GITHUB_SHA --not --glob=refs/mirror/*" .
+
+          # A tag is pushed as itself, so an annotated tag keeps its message.
+          # --force: same history rewrites as the source.
+          case "$GITHUB_REF" in
+            refs/tags/*) src=$GITHUB_REF ;;
+            *) src=$GITHUB_SHA ;;
+          esac
+          git push "$TARGET" --force "$src:$GITHUB_REF"
+
+      - name: Delete the branch or tag on the mirror
+        if: github.event_name == 'delete'
+        env:
+          REF: ${{ github.event.ref_type == 'tag' && 'refs/tags/' || 'refs/heads/' }}${{ github.event.ref }}
+        run: |
+          set -euo pipefail
+          TARGET="git@github.com:${TARGET_REPO}.git"
+          found=0
+          git ls-remote --exit-code "$TARGET" "$REF" > /dev/null || found=$?
+          case "$found" in
+            0) git push "$TARGET" --delete "$REF" ;;
+            2) echo "$REF is not on the mirror." ;;
+            *) exit "$found" ;;
+          esac
+
+      # Manual run only: a full resync, for a mirror that drifted.
       - name: Sync all branches and tags
+        if: github.event_name == 'workflow_dispatch'
         run: |
           set -euo pipefail
           TARGET="git@github.com:${TARGET_REPO}.git"
@@ -144,7 +177,6 @@ jobs:
 
           # --force: same history rewrites as the mirror
           # --prune: delete on the target what no longer exists on the mirror
-          GIT_SSH_COMMAND="ssh -i ~/.ssh/id_mirror -o IdentitiesOnly=yes" \
           git push "$TARGET" --force --prune \
             'refs/remotes/origin/*:refs/heads/*' \
             'refs/tags/*:refs/tags/*'
