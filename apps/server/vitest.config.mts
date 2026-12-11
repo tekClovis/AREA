@@ -5,6 +5,10 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [swc.vite()],
   test: {
+    env: {
+      TOKEN_ENCRYPTION_KEYS: `test:${Buffer.alloc(32, 7).toString('base64')}`,
+      TOKEN_ENCRYPTION_ACTIVE_KEY_ID: 'test',
+    },
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
@@ -16,6 +20,7 @@ export default defineConfig({
         'src/main.ts',
         'src/worker.ts',
         'src/openapi/emit.ts',
+        'src/openapi/emit-env.ts',
       ],
       // Below these, `npm test` exits non-zero and CI fails.
       thresholds: {

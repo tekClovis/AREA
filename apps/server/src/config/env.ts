@@ -1,5 +1,6 @@
 import type { LevelWithSilent } from 'pino';
 import { z } from 'zod';
+import { parseKeyring } from '../crypto/token-cipher';
 
 const LOG_LEVELS = [
   'fatal',
@@ -37,9 +38,25 @@ const envSchema = z
     WEB_URL: z
       .url({ protocol: /^https?$/ })
       .transform((u) => u.replace(/\/+$/, '')),
+    TOKEN_ENCRYPTION_KEYS: z.string().min(1),
+    TOKEN_ENCRYPTION_ACTIVE_KEY_ID: z.string().min(1),
   })
-  // Messages name the variable, never its value: the URL carries the SMTP password.
+  // Messages name the variable, never its value: the keyring holds key material and
+  // the SMTP URL carries a password. parseKeyring's messages name only the key id.
   .superRefine((env, ctx) => {
+    try {
+      parseKeyring(
+        env.TOKEN_ENCRYPTION_KEYS,
+        env.TOKEN_ENCRYPTION_ACTIVE_KEY_ID,
+      );
+    } catch (e) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['TOKEN_ENCRYPTION_KEYS'],
+        message: (e as Error).message,
+      });
+    }
+
     if (env.NODE_ENV !== 'production') return;
     const smtp = new URL(env.SMTP_URL);
     const host = smtp.hostname.toLowerCase().replace(/\.$/, '');

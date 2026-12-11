@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { TokenCipher, TokenCipherError, parseKeyring } from '../token-cipher';
+import { TokenCipher, TokenCipherError, parseKeyring } from './token-cipher';
 
 const k = () => randomBytes(32).toString('base64');
 const raw = () => `v1:${k()},v2:${k()}`;
@@ -65,23 +65,38 @@ describe('TokenCipher', () => {
       'v1', // no key
       'v1:',
       ':abc', // no id
-      `v1:${k()}:extra`, // too much segments
+      `v1:${k()}:extra`, // too many segments
       `bad.id:${k()}`, // bad char in id
       `${'a'.repeat(33)}:${k()}`, // id too long
       `v1:${k()},`, // , at end
     ];
-    for (const raw of bad) {
-      expect(() => parseKeyring(raw, 'v1'), raw).toThrow();
+    for (const entry of bad) {
+      expect(() => parseKeyring(entry, 'v1'), entry).toThrow();
     }
+  });
+  it('rejects keys that are not canonical base64', () => {
+    const good = k();
+    // invalid character inserted: Buffer would skip it and still decode 32 bytes
+    expect(() =>
+      parseKeyring(`v1:${good.slice(0, 10)}!${good.slice(10)}`, 'v1'),
+    ).toThrow('canonical base64');
+    // padding removed
+    expect(() => parseKeyring(`v1:${good.replace(/=+$/, '')}`, 'v1')).toThrow(
+      'canonical base64',
+    );
+    // whitespace inside the key
+    expect(() =>
+      parseKeyring(`v1:${good.slice(0, 10)} ${good.slice(10)}`, 'v1'),
+    ).toThrow('canonical base64');
   });
   it('refuses a blob shorter than header + IV + tag', () => {
     const c = new TokenCipher(parseKeyring(raw(), 'v1'));
     const header = Buffer.concat([Buffer.from([2]), Buffer.from('v1')]);
-    // 27 bytes after header (minimum : 12 + 16 = 28) : blocked by lenght guard
+    // 27 bytes after header (minimum: 12 + 16 = 28) : blocked by length guard
     expect(() => c.decrypt(Buffer.concat([header, randomBytes(27)]))).toThrow(
       TokenCipherError,
     );
-    // 28 bytes : bad auth
+    // 28 bytes: passes the guard, fails authentication
     expect(() => c.decrypt(Buffer.concat([header, randomBytes(28)]))).toThrow(
       TokenCipherError,
     );
