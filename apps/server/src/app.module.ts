@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
+import { AuthModule } from './auth/auth.module';
 import { BossModule } from './boss/boss.module';
 import { ConfigModule } from './config/config.module';
 import { loggerModule } from './config/logger';
@@ -14,6 +15,7 @@ import { ProblemFilter } from './openapi/problem.filter';
     DbModule,
     DbMigrationModule,
     loggerModule,
+    AuthModule,
     // The worker supervises and schedules; the api only sends and creates queues.
     BossModule.forRoot({ supervise: false, schedule: false }),
   ],

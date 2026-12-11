@@ -4,4 +4,194 @@
  * AREA
  * OpenAPI spec version: 0.0.0
  */
+import {
+  useMutation
+} from '@tanstack/react-query';
+import type {
+  MutationFunction,
+  QueryClient,
+  UseMutationOptions,
+  UseMutationResult
+} from '@tanstack/react-query';
 
+import { apiFetch } from './fetcher.ts';
+import type { ErrorType } from './fetcher.ts';
+export type ValidationProblemType = typeof ValidationProblemType[keyof typeof ValidationProblemType];
+
+
+export const ValidationProblemType = {
+  '/errors/validation': '/errors/validation',
+} as const;
+
+export type ValidationProblemStatus = typeof ValidationProblemStatus[keyof typeof ValidationProblemStatus];
+
+
+export const ValidationProblemStatus = {
+  NUMBER_400: 400,
+} as const;
+
+export type ValidationProblemErrorsItem = {
+  pointer: string;
+  code: string;
+  detail?: string;
+  [key: string]: unknown;
+};
+
+export interface ValidationProblem {
+  type: ValidationProblemType;
+  title: string;
+  status: ValidationProblemStatus;
+  detail?: string;
+  errors: ValidationProblemErrorsItem[];
+}
+
+export type EmailTakenProblemType = typeof EmailTakenProblemType[keyof typeof EmailTakenProblemType];
+
+
+export const EmailTakenProblemType = {
+  '/errors/email-taken': '/errors/email-taken',
+} as const;
+
+export type EmailTakenProblemStatus = typeof EmailTakenProblemStatus[keyof typeof EmailTakenProblemStatus];
+
+
+export const EmailTakenProblemStatus = {
+  NUMBER_409: 409,
+} as const;
+
+export interface EmailTakenProblem {
+  type: EmailTakenProblemType;
+  title: string;
+  status: EmailTakenProblemStatus;
+  detail?: string;
+}
+
+export interface RegisterDto {
+  /** @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ */
+  email: string;
+  /**
+     * @minLength 12
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface RegisterResponseDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  email: string;
+}
+
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
+
+export type registerResponse201 = {
+  data: RegisterResponseDtoOutput
+  status: 201
+}
+
+export type registerResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type registerResponse409 = {
+  data: EmailTakenProblem
+  status: 409
+}
+
+export type registerResponseSuccess = (registerResponse201) & {
+  headers: Headers;
+};
+export type registerResponseError = (registerResponse400 | registerResponse409) & {
+  headers: Headers;
+};
+
+export const getRegisterUrl = () => {
+
+
+
+
+  return `/api/auth/register`
+}
+
+export const register = async (registerDto: RegisterDto, options?: Parameters<typeof apiFetch>[1]): Promise<registerResponseSuccess> => {
+
+  return apiFetch<registerResponseSuccess>(getRegisterUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(registerDto)
+  }
+);}
+
+
+
+
+
+export const getRegisterMutationKey = () => ['register'] as const;
+
+export const getRegisterMutationOptions = <TError = ErrorType<ValidationProblem | EmailTakenProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext> => {
+
+const mutationKey = getRegisterMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof register>>, RegisterMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  register(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RegisterMutationResult = NonNullable<Awaited<ReturnType<typeof register>>>
+    export type RegisterMutationBody = RegisterDto
+    export type RegisterMutationError = ErrorType<ValidationProblem | EmailTakenProblem>
+    export type RegisterMutationVariables = {data: RegisterDto}
+
+    export const useRegister = <TError = ErrorType<ValidationProblem | EmailTakenProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof register>>,
+        TError,
+        RegisterMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRegisterMutationOptions(options), queryClient);
+    }
