@@ -13,15 +13,16 @@ const LOG_LEVELS = [
 ] as const satisfies readonly LevelWithSilent[];
 
 // Every variable here is described in the root .env.example; keep both in step.
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'production', 'test'])
-    .default('development'),
-  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
-  TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  TOKEN_ENCRYPTION_KEYS: z.string().min(1),
-  TOKEN_ENCRYPTION_ACTIVE_KEY_ID: z.string().min(1),
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'production', 'test'])
+      .default('development'),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    TOKEN_ENCRYPTION_KEYS: z.string().min(1),
+    TOKEN_ENCRYPTION_ACTIVE_KEY_ID: z.string().min(1),
   })
   // parseKeyring's messages name the key id, never the key material.
   .superRefine((env, ctx) => {
