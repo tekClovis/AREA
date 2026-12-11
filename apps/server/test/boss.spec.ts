@@ -24,7 +24,10 @@ describe('BossModule', () => {
     const { BossModule } = await import('../src/boss/boss.module.js');
     const { PG_BOSS } = await import('../src/boss/boss.constants.js');
     const moduleRef = await Test.createTestingModule({
-      imports: [ConfigModule, BossModule],
+      imports: [
+        ConfigModule,
+        BossModule.forRoot({ supervise: true, schedule: true }),
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -56,5 +59,22 @@ describe('BossModule', () => {
     closed = true;
 
     await expect(boss.send('x', {})).rejects.toThrow();
+  });
+
+  it('does not connect before init', async () => {
+    // A closed port: any connection attempt would fail the test.
+    vi.stubEnv('DATABASE_URL', 'postgres://x:x@127.0.0.1:1/x');
+    vi.resetModules();
+    const { ConfigModule } = await import('../src/config/config.module.js');
+    const { BossModule } = await import('../src/boss/boss.module.js');
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ConfigModule,
+        BossModule.forRoot({ supervise: false, schedule: false }),
+      ],
+    }).compile();
+    const idle = moduleRef.createNestApplication();
+
+    await expect(idle.close()).resolves.toBeUndefined();
   });
 });

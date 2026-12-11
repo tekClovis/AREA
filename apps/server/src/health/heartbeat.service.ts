@@ -1,4 +1,9 @@
-import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Logger,
+  type OnApplicationBootstrap,
+} from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { PgBoss } from 'pg-boss';
 import { PG_BOSS } from '../boss/boss.constants';
@@ -10,7 +15,7 @@ export const HEARTBEAT_QUEUE = 'worker.heartbeat';
 export const HEARTBEAT_CRON = '* * * * *';
 
 @Injectable()
-export class HeartbeatService implements OnModuleInit {
+export class HeartbeatService implements OnApplicationBootstrap {
   private readonly logger = new Logger(HeartbeatService.name);
 
   constructor(
@@ -18,7 +23,8 @@ export class HeartbeatService implements OnModuleInit {
     @Inject(DRIZZLE_DB) private readonly db: Database,
   ) {}
 
-  async onModuleInit(): Promise<void> {
+  // Not onModuleInit: BossModule starts pg-boss there, and sibling order is not guaranteed.
+  async onApplicationBootstrap(): Promise<void> {
     // Idempotent in pg-boss 12, so workers racing to start are safe.
     await this.boss.createQueue(HEARTBEAT_QUEUE, {
       policy: 'exclusive',
