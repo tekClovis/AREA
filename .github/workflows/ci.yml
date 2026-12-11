@@ -38,7 +38,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      # openapi.json is the contract the clients are generated from: it must match the code.
       - run: npm run openapi -w @area/server && git diff --exit-code openapi.json
 
   secrets:
@@ -83,8 +82,15 @@ jobs:
           "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
 
   trivy:
-    if: github.event_name == 'pull_request'
+    if: >-
+      github.event_name == 'pull_request'
+      || (github.event_name == 'push'
+      && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev')
+      && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     concurrency:
       group: trivy-${{ github.ref }}
       cancel-in-progress: true
@@ -108,15 +114,24 @@ jobs:
           curl -fsSLO "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/${archive}"
           echo "${SHA256}  ${archive}" | sha256sum --check --strict
           tar -xzf "$archive" trivy
-      - name: Scan the lockfiles and Dockerfiles
-        run: |
-          "$RUNNER_TEMP/trivy" fs --scanners vuln,misconfig .
-      - name: Scan the Docker images
-        if: ${{ !cancelled() }}
+      - name: Scan the lockfiles, Dockerfiles and images
+        id: scan
         run: |
           set -o pipefail
+          mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/sarif"
           failed=0
-          scan() { "$RUNNER_TEMP/trivy" image --scanners vuln "$1" || failed=1; }
+          report() {
+            local name="${1//[^A-Za-z0-9._-]/-}"
+            shift
+            local json="$RUNNER_TEMP/reports/$name.json" sarif="$RUNNER_TEMP/sarif/$name.sarif"
+            "$RUNNER_TEMP/trivy" "$@" --exit-code 0 --format json --output "$json" || { failed=1; return; }
+            "$RUNNER_TEMP/trivy" convert --format table "$json" || failed=1
+            "$RUNNER_TEMP/trivy" convert --exit-code 0 --format sarif --output "$json.sarif" "$json" &&
+              jq --arg id "trivy/$name/" '.runs[].automationDetails.id = $id' "$json.sarif" > "$sarif" ||
+              { rm -f "$sarif"; failed=1; }
+          }
+
+          report fs fs --scanners vuln,misconfig .
 
           n=0
           while IFS= read -r -d '' dockerfile; do
@@ -124,7 +139,7 @@ jobs:
             echo "::group::Build $dockerfile"
             if docker build --file "$dockerfile" --tag "area-scan:$n" .; then
               echo "::endgroup::"
-              scan "area-scan:$n"
+              report "$dockerfile" image --scanners vuln "area-scan:$n"
             else
               echo "::endgroup::"
               echo "::error file=$dockerfile::This Dockerfile does not build from the repo root."
@@ -139,10 +154,21 @@ jobs:
             xargs -0 -I{} docker compose -f {} --profile '*' config --no-interpolate --format json |
             jq -r '.services[] | select(.build == null) | .image // empty' | sort -u)
           for image in $images; do
-            scan "$image"
+            # The category is the image name without its tag or digest.
+            name=$(sed -E 's/@.*//; s/:[^:/]*$//' <<< "$image")
+            if [ -e "$RUNNER_TEMP/sarif/${name//[^A-Za-z0-9._-]/-}.sarif" ]; then
+              name=$image
+            fi
+            report "$name" image --scanners vuln "$image"
           done
 
           exit "$failed"
+
+      - name: Upload the reports to the Security tab
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/sarif
 
   mirror:
     needs: [checks, secrets]
