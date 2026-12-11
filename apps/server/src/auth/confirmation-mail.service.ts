@@ -10,6 +10,7 @@ import type { Transporter } from 'nodemailer';
 import type { PgBoss } from 'pg-boss';
 import { PG_BOSS } from '../boss/boss.constants';
 import type { Env } from '../config/env';
+import { type SafeError, safeError } from '../config/safe-error';
 import { DRIZZLE_DB } from '../db/db.constants';
 import type { Database } from '../db/db.module';
 import { emailConfirmation, users } from '../db/schema';
@@ -36,15 +37,25 @@ export class ConfirmationMailService implements OnApplicationBootstrap {
   // Not onModuleInit: BossModule starts pg-boss there, and sibling order is not guaranteed.
   async onApplicationBootstrap(): Promise<void> {
     await createConfirmationQueue(this.boss);
-    // A failure must propagate so pg-boss retries with backoff; log it first, without the job data.
+    // A failure must propagate so pg-boss retries with backoff. The error carries the recipient and
+    // pg-boss stores what is thrown in pgboss.job.output: log and rethrow only its codes.
     await this.boss.work<ConfirmationJob>(CONFIRMATION_QUEUE, async (jobs) => {
       for (const job of jobs) {
+        let failure: SafeError | undefined;
         try {
           await this.send(job.data);
         } catch (err) {
-          this.logger.warn(err, 'Confirmation mail failed');
-          throw err;
+          failure = safeError(err);
+          this.logger.warn(
+            { jobId: job.id, ...failure },
+            'Confirmation mail failed',
+          );
         }
+        // Thrown outside the catch and without a `cause`: that would put the recipient back in the job output.
+        if (failure)
+          throw new Error(
+            `Confirmation mail failed: ${failure.code ?? failure.name}`,
+          );
       }
     });
   }

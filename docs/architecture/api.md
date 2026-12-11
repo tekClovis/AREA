@@ -224,6 +224,7 @@ pino redacts:
 - body fields `password`, `accessToken`, `refreshToken`, `token`, `code`, `codeVerifier`;
 - response header `location` (302s carry `code` and `state`);
 - query strings: a custom `req` serializer drops the query from `req.url` (`redact` cannot; OAuth callbacks carry `code` and `state` there).
+- errors: a failed query (`DrizzleQueryError`) or a mail error is logged as name + codes only (`safeError`), never its message, parameters or recipient; the worker rethrows a bare error so `pgboss.job.output` holds no personal data either.
 
 The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYPTO, SYS-SECRETS).
 

@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import type { INestApplicationContext } from '@nestjs/common';
+import { Logger, type INestApplicationContext } from '@nestjs/common';
 import { verify } from '@node-rs/argon2';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -297,6 +297,7 @@ describe('confirmation mail', () => {
   let pool: Pool;
   let app: NestExpressApplication;
   let worker: INestApplicationContext;
+  let transport: { sendMail: (options: { to: string }) => Promise<unknown> };
   let modules: {
     hashToken: (token: string) => Buffer;
     confirmationMail: (
@@ -329,6 +330,7 @@ describe('confirmation mail', () => {
     const { WorkerModule } = await import('../src/worker.module.js');
     const { ConfirmationMailService } =
       await import('../src/auth/confirmation-mail.service.js');
+    const { MAIL_TRANSPORT } = await import('../src/mail/mail.constants.js');
     const { hashToken } = await import('../src/auth/confirmation-token.js');
     const { confirmationMail } =
       await import('../src/auth/confirmation-mail.js');
@@ -344,6 +346,7 @@ describe('confirmation mail', () => {
       logger: false,
     });
     const service = worker.get(ConfirmationMailService);
+    transport = worker.get(MAIL_TRANSPORT);
     modules = {
       hashToken,
       confirmationMail,
@@ -550,4 +553,78 @@ describe('confirmation mail', () => {
     await new Promise((r) => setTimeout(r, 3_000));
     expect(await mailpit.messages('nobody@example.org')).toHaveLength(0);
   }, 20_000);
+
+  // Spies on the worker's own transport, so the real `work` handler and pg-boss retry run.
+  it('never stores or logs the recipient when sending fails', async () => {
+    const address = 'fails@example.org';
+    const smtpError = Object.assign(
+      new Error(`Can't send mail to ${address}`),
+      {
+        code: 'EENVELOPE',
+        responseCode: 550,
+        rejected: [address],
+        response: `550 ${address} unknown`,
+        command: 'RCPT TO',
+      },
+    );
+    const sendMail = transport.sendMail.bind(transport);
+    vi.spyOn(transport, 'sendMail').mockImplementation((options) =>
+      options.to === address ? Promise.reject(smtpError) : sendMail(options),
+    );
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+
+    try {
+      const res = await register(address);
+      const output = await until(async () => {
+        const { rows } = await pool.query<{ output: unknown }>(
+          `SELECT output FROM pgboss.job
+           WHERE name = 'mail.send_confirmation' AND data->>'userId' = $1
+             AND state IN ('retry', 'failed')`,
+          [res.body.id],
+        );
+        return rows[0]?.output;
+      });
+
+      const stored = JSON.stringify(output);
+      expect(stored).toContain('EENVELOPE');
+      expect(stored).not.toContain(address);
+      expect(warn).toHaveBeenCalled();
+      for (const call of warn.mock.calls) {
+        const logged = JSON.stringify(call);
+        expect(logged).not.toContain(address);
+        expect(logged).not.toContain('550 ');
+      }
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 30_000);
+
+  it('names a send failure without a code by its error name', async () => {
+    const address = 'nocode@example.org';
+    const sendMail = transport.sendMail.bind(transport);
+    vi.spyOn(transport, 'sendMail').mockImplementation((options) =>
+      options.to === address
+        ? Promise.reject(new Error(`Cannot reach the server for ${address}`))
+        : sendMail(options),
+    );
+
+    try {
+      const res = await register(address);
+      const output = await until(async () => {
+        const { rows } = await pool.query<{ output: unknown }>(
+          `SELECT output FROM pgboss.job
+           WHERE name = 'mail.send_confirmation' AND data->>'userId' = $1
+             AND state IN ('retry', 'failed')`,
+          [res.body.id],
+        );
+        return rows[0]?.output;
+      });
+
+      const stored = JSON.stringify(output);
+      expect(stored).toContain('Confirmation mail failed: Error');
+      expect(stored).not.toContain(address);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  }, 30_000);
 });
