@@ -1,2 +1,5 @@
 // @area/shared: Orval client, i18n and design tokens (see docs/architecture/file-architecture.md).
-export {};
+export * from './api/generated.ts';
+export * from './api/fetcher.ts';
+export * from './i18n/messages.ts';
+export * from './tokens/tokens.ts';

@@ -6,7 +6,7 @@ const TAG_LENGTH = 16;
 const KEY_LENGTH = 32;
 const KEY_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
 
-//** Generic error */
+/** Generic error: never reveals why a value was refused. */
 export class TokenCipherError extends Error {
   constructor() {
     super('Invalid encrypted token');
@@ -28,8 +28,10 @@ export function parseKeyring(raw: string, activeKeyId: string): Keyring {
       throw new Error('Invalid key entry');
     }
     const key = Buffer.from(b64, 'base64');
-    if (key.length !== KEY_LENGTH)
-      throw new Error(`Key "${kid}" must be 32 bytes`);
+    // Buffer.from() silently skips invalid characters: re-encode and compare
+    // so only canonical base64 of exactly 32 bytes is accepted.
+    if (key.length !== KEY_LENGTH || key.toString('base64') !== b64)
+      throw new Error(`Key "${kid}" must be 32 bytes of canonical base64`);
     if (keys.has(kid)) throw new Error(`Duplicate key id "${kid}"`);
     keys.set(kid, key);
   }

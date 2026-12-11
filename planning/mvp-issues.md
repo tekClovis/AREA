@@ -61,6 +61,7 @@ Most of the work depends on these, so they come first.
 | [#35](https://github.com/tekClovis/AREA/issues/35) | S2 | `server/db` | Set up Drizzle and migrations | `server/35-drizzle` | #90, #34 | Drizzle on `pg`, `drizzle-kit generate` committed SQL, `migrate()` at startup, `users` table. |
 | [#36](https://github.com/tekClovis/AREA/issues/36) | S3 | `server/openapi` | Serve the OpenAPI description | `server/36-openapi` | #90, #96, #34, #24 | `nestjs-zod` + `@nestjs/swagger`; `GET /api/openapi.json` and Swagger UI at `/api/docs`; `openapi.json` committed. Also the contract plumbing (`api.md` §4–5): global Zod pipe and serializer, one exception filter sending RFC 9457 problem details, problem schemas with a literal `status`, the Orval `application/problem+json` check. |
 | [#37](https://github.com/tekClovis/AREA/issues/37) | S4 | `shared` | Generate the API client with Orval | `shared/37-orval-client` | #90, #36 | Orval output in `packages/shared`; CI regenerates it and fails on any diff. |
+| [#118](https://github.com/tekClovis/AREA/issues/118) | S34 | `shared` | Prepare the shared package for the clients | `shared/118-client-setup` | #90, #37 | Fetcher gets fixed headers (`X-Area-Client: web`) and an access-token getter (`api.md` §3); `src/i18n/{en,fr}.json` with first keys; `src/tokens/` from the Wire style. Refresh and the cross-tab lock stay in web. |
 | [#38](https://github.com/tekClovis/AREA/issues/38) | S5 | `server/openapi` | Add the contract test | `server/38-contract-test` | #90, #36 | Every response in the test suite is validated against `openapi.json`; a mismatch fails CI. |
 | [#39](https://github.com/tekClovis/AREA/issues/39) | S6 | `server/health` | Add the health endpoint | `server/39-health` | #90, #35, #40 | SYS-HEALTH: `@nestjs/terminus` reports database, worker heartbeat and OAuth providers separately, each bounded so the answer comes in < 1 s; no secrets or stack traces. |
 | [#40](https://github.com/tekClovis/AREA/issues/40) | S7 | `server/worker` | Add the worker entry point | `server/40-worker` | #90, #35, #23 | `worker.ts` with the same image, pg-boss started on the same database, a heartbeat the health check reads. |
@@ -115,7 +116,7 @@ Most of the work depends on these, so they come first.
 
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client with the relative base `/api`; refresh cookie and cross-tab lock per `api.md` §3. |
+| [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37, #118 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client with an empty base URL (same origin; generated paths already start with `/api`), plus `allowImportingTsExtensions` and `moduleDetection: "force"` in the web tsconfig to type-check `@area/shared`; refresh cookie and cross-tab lock per `api.md` §3. |
 | [#68](https://github.com/tekClovis/AREA/issues/68) | W2 | `web/auth` | Add register, confirm, login and logout | `web/68-auth-pages` | #90, #67, #42 | Forms with react-hook-form + Zod; token refresh on 401. |
 | [#69](https://github.com/tekClovis/AREA/issues/69) | W3 | `web/services` | Add the services page | `web/69-services-page` | #90, #68, #47, #48, #49 | Connect GitHub and Todoist, show the Telegram link code, show `needs_reauth`. |
 | [#70](https://github.com/tekClovis/AREA/issues/70) | W4 | `web/workflows` | List workflows | `web/70-workflow-list` | #90, #68, #60 | List, enable/disable, delete. |
@@ -129,7 +130,7 @@ Most of the work depends on these, so they come first.
 
 | # | ID | Scope | Title | Branch | Blocked by | Description |
 | --- | --- | --- | --- | --- | --- | --- |
-| [#76](https://github.com/tekClovis/AREA/issues/76) | M1 | `mobile` | Scaffold the mobile app | `mobile/76-scaffold` | #90, #28, #37 | expo-router, i18next + expo-localization (en/fr), shared client, server address setting in AsyncStorage. |
+| [#76](https://github.com/tekClovis/AREA/issues/76) | M1 | `mobile` | Scaffold the mobile app | `mobile/76-scaffold` | #90, #28, #37, #118 | expo-router, i18next + expo-localization (en/fr), shared client, server address setting in AsyncStorage. |
 | [#77](https://github.com/tekClovis/AREA/issues/77) | M2 | `mobile/auth` | Add register and login | `mobile/77-auth-screens` | #90, #76, #42 | Tokens in `expo-secure-store`; refresh on 401. |
 | [#78](https://github.com/tekClovis/AREA/issues/78) | M3 | `mobile/workflows` | List workflows with an enable switch | `mobile/78-workflow-list` | #90, #77, #60 | List and enable/disable; no building. |
 | [#79](https://github.com/tekClovis/AREA/issues/79) | M4 | `mobile/workflows` | Show run history | `mobile/79-run-history` | #90, #78, #65 | Runs per workflow with per-node status. |
