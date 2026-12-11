@@ -13,6 +13,7 @@
 - **No Mailpit in production:** startup refuses a local/`mailpit` host or a URL without credentials; transport sets `requireTLS`.
 - **Queued:** register (in its transaction) and resend queue `mail.send_confirmation { userId, locale }`, `singletonKey: userId`, policy `exclusive`, retried with backoff. The api never talks SMTP.
 - **Resend always queues:** unknown or confirmed email → a job with `userId: null` and a random key, discarded by the worker. Same work either way; no email address in the queue.
+- **Resend cooldown:** about one confirmation mail per account per minute (`singletonSeconds: 60`, a fixed time slot, so at most two across a slot boundary); register is never throttled, since it replaces the links. Per-IP limits: #43.
 - **Worker makes the token:** per attempt, replace the user's `email_confirmation` row with `sha256` of a fresh token (24 h), then send. No usable token in the db, queue or dumps.
 - **Link:** `${WEB_URL}/confirm#token=…`; the fragment stays out of server logs and `Referer`.
 - **Content:** plain text, `en`/`fr` from `Accept-Language`.

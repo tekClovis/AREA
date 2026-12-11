@@ -16,6 +16,7 @@ import {
   CONFIRMATION_QUEUE,
   type ConfirmationJob,
   createConfirmationQueue,
+  RESEND_COOLDOWN_SECONDS,
 } from './confirmation.queue';
 import { hashToken } from './confirmation-token';
 import type { Locale } from './locale';
@@ -120,9 +121,18 @@ export class AuthService implements OnApplicationBootstrap {
       .where(sql`lower(${users.email}) = lower(${email})`);
     const pending = user && !user.emailVerifiedAt ? user.id : null;
     const job: ConfirmationJob = { userId: pending, locale };
-    // Same key per user: a mail already waiting absorbs the repeat. Others get a fresh key.
-    await this.boss.send(CONFIRMATION_QUEUE, job, {
-      singletonKey: pending ?? randomUUID(),
-    });
+    // Same key per user: a mail already waiting absorbs the repeat, and the cooldown caps one mail per
+    // window so resends cannot be used to spam an address. Only resend: register replaces the links,
+    // so its mail must always go out. Others get a fresh key, no cooldown (they mail nobody).
+    await this.boss.send(
+      CONFIRMATION_QUEUE,
+      job,
+      pending
+        ? {
+            singletonKey: pending,
+            singletonSeconds: RESEND_COOLDOWN_SECONDS,
+          }
+        : { singletonKey: randomUUID() },
+    );
   }
 }

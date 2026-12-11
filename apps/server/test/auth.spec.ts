@@ -547,6 +547,62 @@ describe('confirmation mail', () => {
     expect(messages).toHaveLength(2);
   }, 30_000);
 
+  const mailsTo = (address: string, count: number) =>
+    until(async () => {
+      const found = await mailpit.messages(address);
+      return found.length >= count ? found : undefined;
+    });
+
+  // singletonSeconds uses fixed slots: stay clear of a boundary falling between the two resends.
+  const insideSlot = async () => {
+    const into = Date.now() % 60_000;
+    if (into > 45_000)
+      await new Promise((r) => setTimeout(r, 60_000 - into + 2_000));
+  };
+
+  it('sends at most one resend mail per minute per account', async () => {
+    await register('cooldown@example.org');
+    const [registered] = await mailsTo('cooldown@example.org', 1);
+    const first = tokenOf(registered!.text);
+
+    await insideSlot();
+    expect((await resend('cooldown@example.org')).status).toBe(204);
+    const two = await mailsTo('cooldown@example.org', 2);
+    const second = two.map((m) => tokenOf(m.text)).find((t) => t !== first)!;
+
+    expect((await resend('cooldown@example.org')).status).toBe(204);
+    await new Promise((r) => setTimeout(r, 3_000));
+
+    expect(await mailpit.messages('cooldown@example.org')).toHaveLength(2);
+    expect((await confirm(second)).status).toBe(204);
+  }, 45_000);
+
+  it('never throttles a re-registration', async () => {
+    await register('rethrottle@example.org');
+    const [registered] = await mailsTo('rethrottle@example.org', 1);
+    const first = tokenOf(registered!.text);
+    expect((await resend('rethrottle@example.org')).status).toBe(204);
+    await mailsTo('rethrottle@example.org', 2);
+
+    const again = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'rethrottle@example.org', password: 'another password 2' });
+    expect(again.status).toBe(201);
+
+    const messages = await mailsTo('rethrottle@example.org', 3);
+    expect(messages).toHaveLength(3);
+    const tokens = messages.map((m) => tokenOf(m.text));
+    // Each mail replaced the previous link: only the newest one is live.
+    const live = await until(async () => {
+      for (const t of tokens) {
+        if (t !== first && (await confirm(t, 'another password 2')).status === 204)
+          return t;
+      }
+      return undefined;
+    });
+    expect(live).toBeDefined();
+  }, 30_000);
+
   it('mails nothing for an unknown email', async () => {
     expect((await resend('nobody@example.org')).status).toBe(204);
 

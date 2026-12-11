@@ -41,7 +41,7 @@ flowchart LR
 | `telegram.poll` | `boss.schedule('telegram.poll', '* * * * *')` | every minute (cron), `singletonKey = 'telegram'` | Long-polls `getUpdates` from `service_poller.cursor`; handles `/start <code>` links and routes messages by `chat_id`. Events, runs, link-code deletes and the new offset are written in one transaction. |
 | `workflow.run` | `hook.poll`, `telegram.poll` | per new event | Walks the workflow's nodes |
 | `worker.heartbeat` | `boss.schedule('worker.heartbeat', '* * * * *')`, by the worker on start | every minute (cron), `exclusive`, no retry | Upserts `worker_heartbeat.beat_at = now()` ([§7.1](#71-worker-heartbeat-sys-health)) |
-| `mail.send_confirmation` | api: register (in its transaction) and resend | per request, `singletonKey` = user id (random when no user), `exclusive`, 5 retries with backoff | Replaces the user's `email_confirmation` row, mails the link ([ADR 0008](../adr/0008-transactional-email.md)) |
+| `mail.send_confirmation` | api: register (in its transaction) and resend | per request, `singletonKey` = user id (random when no user), `exclusive`, 5 retries with backoff; resend: one per user per 60 s slot | Replaces the user's `email_confirmation` row, mails the link ([ADR 0008](../adr/0008-transactional-email.md)) |
 
 `hook.poll` and `telegram.poll` use the **`exclusive`** queue policy: a second job with the same `singletonKey` is refused while one is queued **or running** (proven in [spike #23](../../spikes/persistence/pgboss-drizzle/SPIKE.md)). This covers a poll that takes longer than a minute, and for Telegram it matters more: concurrent `getUpdates` calls get a `409`.
 
