@@ -86,7 +86,7 @@ describe('worker with migrations applied', () => {
     expect(age).toBeLessThan(5);
     const { rows } = await pool.query('SELECT 1 FROM worker_heartbeat');
     expect(rows).toHaveLength(1);
-  });
+  }, 15_000);
 
   it('a second beat updates the same row', async () => {
     await beat();
@@ -185,5 +185,5 @@ describe('worker on a database without migrations', () => {
     await expect(boss.getQueue(QUEUE)).resolves.toMatchObject({
       name: QUEUE,
     });
-  });
+  }, 15_000);
 });

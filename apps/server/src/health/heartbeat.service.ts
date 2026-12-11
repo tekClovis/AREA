@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
+import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
 import type { PgBoss } from 'pg-boss';
 import { PG_BOSS } from '../boss/boss.constants';
@@ -11,6 +11,8 @@ export const HEARTBEAT_CRON = '* * * * *';
 
 @Injectable()
 export class HeartbeatService implements OnModuleInit {
+  private readonly logger = new Logger(HeartbeatService.name);
+
   constructor(
     @Inject(PG_BOSS) private readonly boss: PgBoss,
     @Inject(DRIZZLE_DB) private readonly db: Database,
@@ -24,7 +26,15 @@ export class HeartbeatService implements OnModuleInit {
     });
     await this.boss.schedule(HEARTBEAT_QUEUE, HEARTBEAT_CRON);
     // A failed beat must propagate so pg-boss marks the job failed; the next cron tick retries.
-    await this.boss.work(HEARTBEAT_QUEUE, () => this.beat());
+    // pg-boss emits no 'error' event for a failed job, so log it here before rethrowing.
+    await this.boss.work(HEARTBEAT_QUEUE, async () => {
+      try {
+        await this.beat();
+      } catch (err) {
+        this.logger.warn(err, 'Heartbeat failed');
+        throw err;
+      }
+    });
   }
 
   // The database clock, not this process's, so the health check compares like with like.
