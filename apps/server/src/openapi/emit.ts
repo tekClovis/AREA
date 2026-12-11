@@ -1,4 +1,5 @@
 // `npm run openapi`: writes the contract to argv[2] without listening; CI diffs the result.
+import './emit-env';
 import { writeFileSync } from 'node:fs';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';

@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Env } from '../config/env';
 import { TokenCipher, parseKeyring } from './token-cipher';
 
 @Global()
@@ -8,11 +9,11 @@ import { TokenCipher, parseKeyring } from './token-cipher';
     {
       provide: TokenCipher,
       inject: [ConfigService],
-      useFactory: (config: ConfigService) =>
+      useFactory: (config: ConfigService<Env, true>) =>
         new TokenCipher(
           parseKeyring(
-            config.getOrThrow<string>('TOKEN_ENCRYPTION_KEYS'),
-            config.getOrThrow<string>('TOKEN_ENCRYPTION_ACTIVE_KEY_ID'),
+            config.get('TOKEN_ENCRYPTION_KEYS', { infer: true }),
+            config.get('TOKEN_ENCRYPTION_ACTIVE_KEY_ID', { infer: true }),
           ),
         ),
     },
