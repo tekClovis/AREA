@@ -16,6 +16,9 @@ async function start(
   if (!('DATABASE_URL' in env)) {
     vi.stubEnv('DATABASE_URL', 'postgres://area:pw@localhost:5432/area');
   }
+  vi.stubEnv('SMTP_URL', 'smtp://mailpit:1025');
+  vi.stubEnv('MAIL_FROM', 'AREA <no-reply@area.localhost>');
+  vi.stubEnv('WEB_URL', 'http://localhost:8081');
   for (const [key, value] of Object.entries(env)) vi.stubEnv(key, value);
   vi.resetModules();
   const { AppModule } = await import('../src/app.module.js');

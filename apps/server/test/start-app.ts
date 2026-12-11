@@ -14,6 +14,9 @@ export async function startApp(
 ): Promise<NestExpressApplication> {
   vi.stubEnv('LOG_LEVEL', 'silent');
   vi.stubEnv('DATABASE_URL', 'postgres://area:pw@localhost:5432/area');
+  vi.stubEnv('SMTP_URL', 'smtp://mailpit:1025');
+  vi.stubEnv('MAIL_FROM', 'AREA <no-reply@area.localhost>');
+  vi.stubEnv('WEB_URL', 'http://localhost:8081');
   const { AppModule } = await import('../src/app.module.js');
   const { configureApp } = await import('../src/app.js');
   const { PG_BOSS } = await import('../src/boss/boss.constants.js');

@@ -10,6 +10,9 @@ const QUEUE = 'worker.heartbeat';
 // ConfigModule validates when evaluated: stub first, then import fresh.
 async function importWorker(url: string) {
   vi.stubEnv('DATABASE_URL', url);
+  vi.stubEnv('SMTP_URL', 'smtp://mailpit:1025');
+  vi.stubEnv('MAIL_FROM', 'AREA <no-reply@area.localhost>');
+  vi.stubEnv('WEB_URL', 'http://localhost:8081');
   vi.stubEnv('LOG_LEVEL', 'silent');
   vi.resetModules();
   const { WorkerModule } = await import('../src/worker.module.js');

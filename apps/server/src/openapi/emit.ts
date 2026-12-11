@@ -7,8 +7,11 @@ import { buildOpenApiDocument } from './openapi';
 async function emit(): Promise<void> {
   const out = process.argv[2];
   if (!out) throw new Error('usage: emit <out.json>');
-  // ConfigModule validates DATABASE_URL when AppModule is evaluated; emit never connects or listens.
+  // ConfigModule validates the environment when AppModule is evaluated; emit never connects or listens.
   process.env.DATABASE_URL ??= 'postgres://emit:emit@localhost:5432/emit';
+  process.env.SMTP_URL ??= 'smtp://mailpit:1025';
+  process.env.MAIL_FROM ??= 'AREA <no-reply@area.localhost>';
+  process.env.WEB_URL ??= 'http://localhost:8081';
   const { AppModule } = await import('../app.module.js');
   const { configureApp } = await import('../app.js');
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

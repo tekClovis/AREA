@@ -13,6 +13,10 @@ x-server: &server
       required: false
   environment:
     DATABASE_URL: postgres://${POSTGRES_USER:-area}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-area}
+    # Default to the dev values (Mailpit); production overrides them in .env.
+    SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+    MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.localhost>}
+    WEB_URL: ${WEB_URL:-http://localhost:8081}
 
 services:
   db:
@@ -57,7 +61,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.31
     profiles: [dev]
-    ports: ['127.0.0.1:8025:8025']
+    ports: ['127.0.0.1:8025:8025', '127.0.0.1:1025:1025']
     networks: [area]
 
 networks:

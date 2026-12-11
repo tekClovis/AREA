@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { validateEnv } from './env';
 
 const DATABASE_URL = 'postgres://area:pw@localhost:5432/area';
-const base = { DATABASE_URL };
+const SMTP_URL = 'smtp://mailpit:1025';
+const MAIL_FROM = 'AREA <no-reply@area.localhost>';
+const WEB_URL = 'http://localhost:8081';
+const base = { DATABASE_URL, SMTP_URL, MAIL_FROM, WEB_URL };
+const production = { ...base, NODE_ENV: 'production' };
 
 describe('validateEnv', () => {
   it('applies defaults to a minimal environment', () => {
@@ -10,6 +14,9 @@ describe('validateEnv', () => {
       NODE_ENV: 'development',
       LOG_LEVEL: 'info',
       DATABASE_URL,
+      SMTP_URL,
+      MAIL_FROM,
+      WEB_URL,
     });
   });
 
@@ -45,7 +52,74 @@ describe('validateEnv', () => {
       }),
     );
     expect(() =>
-      validateEnv({ DATABASE_URL: 'mysql://u:s3cr3t-pw@h/db' }),
+      validateEnv({ ...base, DATABASE_URL: 'mysql://u:s3cr3t-pw@h/db' }),
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining('s3cr3t-pw'),
+      }),
+    );
+  });
+
+  it('requires SMTP_URL, MAIL_FROM and WEB_URL', () => {
+    for (const key of ['SMTP_URL', 'MAIL_FROM', 'WEB_URL']) {
+      const rest: Record<string, string> = { ...base };
+      delete rest[key];
+      expect(() => validateEnv(rest)).toThrow(new RegExp(key));
+    }
+  });
+
+  it('accepts only smtp:// or smtps:// and http(s) WEB_URL', () => {
+    expect(() => validateEnv({ ...base, SMTP_URL: 'http://h' })).toThrow(
+      /SMTP_URL/,
+    );
+    expect(() => validateEnv({ ...base, WEB_URL: 'ftp://h' })).toThrow(
+      /WEB_URL/,
+    );
+  });
+
+  it('refuses Mailpit and loopback hosts in production', () => {
+    for (const host of [
+      'mailpit',
+      'MAILPIT',
+      'localhost',
+      'localhost.',
+      '127.0.0.1',
+      '[::1]',
+      '0.0.0.0',
+      '[::]',
+    ]) {
+      expect(() =>
+        validateEnv({ ...production, SMTP_URL: `smtp://u:p@${host}:1025` }),
+      ).toThrow(/SMTP_URL/);
+    }
+  });
+
+  it('requires SMTP credentials in production', () => {
+    expect(() =>
+      validateEnv({
+        ...production,
+        SMTP_URL: 'smtps://smtp-relay.brevo.com:465',
+      }),
+    ).toThrow(/SMTP_URL/);
+  });
+
+  it('accepts a real provider in production', () => {
+    const url = 'smtps://user:pass@smtp-relay.brevo.com:465';
+    expect(validateEnv({ ...production, SMTP_URL: url }).SMTP_URL).toBe(url);
+  });
+
+  it('allows Mailpit in development and test', () => {
+    for (const NODE_ENV of ['development', 'test']) {
+      expect(validateEnv({ ...base, NODE_ENV }).SMTP_URL).toBe(SMTP_URL);
+    }
+  });
+
+  it('never echoes the SMTP password', () => {
+    expect(() =>
+      validateEnv({
+        ...production,
+        SMTP_URL: 'smtp://u:s3cr3t-pw@mailpit:1025',
+      }),
     ).toThrow(
       expect.objectContaining({
         message: expect.not.stringContaining('s3cr3t-pw'),

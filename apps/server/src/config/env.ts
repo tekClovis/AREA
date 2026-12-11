@@ -11,15 +11,50 @@ const LOG_LEVELS = [
   'silent',
 ] as const satisfies readonly LevelWithSilent[];
 
+// Hosts that cannot be a real mail provider. The smtp: scheme is not "special", so URL
+// leaves the hostname's case and trailing dot alone: normalise before comparing.
+const LOCAL_SMTP_HOSTS = [
+  'mailpit',
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  '0.0.0.0',
+  '[::]',
+];
+
 // Every variable here is described in the root .env.example; keep both in step.
-const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'production', 'test'])
-    .default('development'),
-  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
-  TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-});
+const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'production', 'test'])
+      .default('development'),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+    TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
+    DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+    MAIL_FROM: z.string().min(1),
+    WEB_URL: z.url({ protocol: /^https?$/ }),
+  })
+  // Messages name the variable, never its value: the URL carries the SMTP password.
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    const smtp = new URL(env.SMTP_URL);
+    const host = smtp.hostname.toLowerCase().replace(/\.$/, '');
+    if (LOCAL_SMTP_HOSTS.includes(host)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'must be a real SMTP server in production',
+      });
+    }
+    if (!smtp.username || !smtp.password) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'must carry credentials in production',
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

@@ -18,6 +18,9 @@ describe('BossModule', () => {
     pool = new Pool({ connectionString: postgres.url });
     // ConfigModule validates when evaluated: stub first, then import fresh.
     vi.stubEnv('DATABASE_URL', postgres.url);
+    vi.stubEnv('SMTP_URL', 'smtp://mailpit:1025');
+    vi.stubEnv('MAIL_FROM', 'AREA <no-reply@area.localhost>');
+    vi.stubEnv('WEB_URL', 'http://localhost:8081');
     vi.stubEnv('LOG_LEVEL', 'silent');
     vi.resetModules();
     const { ConfigModule } = await import('../src/config/config.module.js');
@@ -64,6 +67,9 @@ describe('BossModule', () => {
   it('does not connect before init', async () => {
     // A closed port: any connection attempt would fail the test.
     vi.stubEnv('DATABASE_URL', 'postgres://x:x@127.0.0.1:1/x');
+    vi.stubEnv('SMTP_URL', 'smtp://mailpit:1025');
+    vi.stubEnv('MAIL_FROM', 'AREA <no-reply@area.localhost>');
+    vi.stubEnv('WEB_URL', 'http://localhost:8081');
     vi.resetModules();
     const { ConfigModule } = await import('../src/config/config.module.js');
     const { BossModule } = await import('../src/boss/boss.module.js');
