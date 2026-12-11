@@ -142,6 +142,92 @@ export interface ResendDto {
   email: string;
 }
 
+export type EmailNotConfirmedProblemType = typeof EmailNotConfirmedProblemType[keyof typeof EmailNotConfirmedProblemType];
+
+
+export const EmailNotConfirmedProblemType = {
+  '/errors/email-not-confirmed': '/errors/email-not-confirmed',
+} as const;
+
+export type EmailNotConfirmedProblemStatus = typeof EmailNotConfirmedProblemStatus[keyof typeof EmailNotConfirmedProblemStatus];
+
+
+export const EmailNotConfirmedProblemStatus = {
+  NUMBER_403: 403,
+} as const;
+
+export interface EmailNotConfirmedProblem {
+  type: EmailNotConfirmedProblemType;
+  title: string;
+  status: EmailNotConfirmedProblemStatus;
+  detail?: string;
+}
+
+export type ForbiddenOriginProblemType = typeof ForbiddenOriginProblemType[keyof typeof ForbiddenOriginProblemType];
+
+
+export const ForbiddenOriginProblemType = {
+  '/errors/forbidden-origin': '/errors/forbidden-origin',
+} as const;
+
+export type ForbiddenOriginProblemStatus = typeof ForbiddenOriginProblemStatus[keyof typeof ForbiddenOriginProblemStatus];
+
+
+export const ForbiddenOriginProblemStatus = {
+  NUMBER_403: 403,
+} as const;
+
+export interface ForbiddenOriginProblem {
+  type: ForbiddenOriginProblemType;
+  title: string;
+  status: ForbiddenOriginProblemStatus;
+  detail?: string;
+}
+
+export interface LoginDto {
+  /** @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface SessionResponseDtoOutput {
+  accessToken: string;
+  refreshToken?: string;
+}
+
+export interface RefreshDto {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  refreshToken?: string;
+}
+
+export type UnauthorizedProblemType = typeof UnauthorizedProblemType[keyof typeof UnauthorizedProblemType];
+
+
+export const UnauthorizedProblemType = {
+  '/errors/unauthorized': '/errors/unauthorized',
+} as const;
+
+export type UnauthorizedProblemStatus = typeof UnauthorizedProblemStatus[keyof typeof UnauthorizedProblemStatus];
+
+
+export const UnauthorizedProblemStatus = {
+  NUMBER_401: 401,
+} as const;
+
+export interface UnauthorizedProblem {
+  type: UnauthorizedProblemType;
+  title: string;
+  status: UnauthorizedProblemStatus;
+  detail?: string;
+}
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -429,4 +515,284 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getResendConfirmationMutationOptions(options), queryClient);
+    }
+
+export type loginResponse200 = {
+  data: SessionResponseDtoOutput
+  status: 200
+}
+
+export type loginResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type loginResponse401 = {
+  data: InvalidCredentialsProblem
+  status: 401
+}
+
+export type loginResponse403 = {
+  data: EmailNotConfirmedProblem | ForbiddenOriginProblem
+  status: 403
+}
+
+export type loginResponseSuccess = (loginResponse200) & {
+  headers: Headers;
+};
+export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403) & {
+  headers: Headers;
+};
+
+export const getLoginUrl = () => {
+
+
+
+
+  return `/api/auth/login`
+}
+
+export const login = async (loginDto: LoginDto, options?: Parameters<typeof apiFetch>[1]): Promise<loginResponseSuccess> => {
+
+  return apiFetch<loginResponseSuccess>(getLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(loginDto)
+  }
+);}
+
+
+
+
+
+export const getLoginMutationKey = () => ['login'] as const;
+
+export const getLoginMutationOptions = <TError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext> => {
+
+const mutationKey = getLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof login>>, LoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  login(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
+    export type LoginMutationBody = LoginDto
+    export type LoginMutationError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem>
+    export type LoginMutationVariables = {data: LoginDto}
+
+    export const useLogin = <TError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof login>>,
+        TError,
+        LoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLoginMutationOptions(options), queryClient);
+    }
+
+export type refreshResponse200 = {
+  data: SessionResponseDtoOutput
+  status: 200
+}
+
+export type refreshResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type refreshResponse401 = {
+  data: InvalidTokenProblem
+  status: 401
+}
+
+export type refreshResponse403 = {
+  data: ForbiddenOriginProblem
+  status: 403
+}
+
+export type refreshResponseSuccess = (refreshResponse200) & {
+  headers: Headers;
+};
+export type refreshResponseError = (refreshResponse400 | refreshResponse401 | refreshResponse403) & {
+  headers: Headers;
+};
+
+export const getRefreshUrl = () => {
+
+
+
+
+  return `/api/auth/refresh`
+}
+
+export const refresh = async (refreshDto?: RefreshDto, options?: Parameters<typeof apiFetch>[1]): Promise<refreshResponseSuccess> => {
+
+  return apiFetch<refreshResponseSuccess>(getRefreshUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(refreshDto)
+  }
+);}
+
+
+
+
+
+export const getRefreshMutationKey = () => ['refresh'] as const;
+
+export const getRefreshMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext> => {
+
+const mutationKey = getRefreshMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof refresh>>, RefreshMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  refresh(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RefreshMutationResult = NonNullable<Awaited<ReturnType<typeof refresh>>>
+    export type RefreshMutationBody = RefreshDto | undefined
+    export type RefreshMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>
+    export type RefreshMutationVariables = {data?: RefreshDto}
+
+    export const useRefresh = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof refresh>>,
+        TError,
+        RefreshMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRefreshMutationOptions(options), queryClient);
+    }
+
+export type logoutResponse204 = {
+  data: void
+  status: 204
+}
+
+export type logoutResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type logoutResponse403 = {
+  data: ForbiddenOriginProblem
+  status: 403
+}
+
+export type logoutResponseSuccess = (logoutResponse204) & {
+  headers: Headers;
+};
+export type logoutResponseError = (logoutResponse400 | logoutResponse403) & {
+  headers: Headers;
+};
+
+export const getLogoutUrl = () => {
+
+
+
+
+  return `/api/auth/logout`
+}
+
+export const logout = async (refreshDto?: RefreshDto, options?: Parameters<typeof apiFetch>[1]): Promise<logoutResponseSuccess> => {
+
+  return apiFetch<logoutResponseSuccess>(getLogoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(refreshDto)
+  }
+);}
+
+
+
+
+
+export const getLogoutMutationKey = () => ['logout'] as const;
+
+export const getLogoutMutationOptions = <TError = ErrorType<ValidationProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,LogoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,LogoutMutationVariables, TContext> => {
+
+const mutationKey = getLogoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logout>>, LogoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  logout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>
+    export type LogoutMutationBody = RefreshDto | undefined
+    export type LogoutMutationError = ErrorType<ValidationProblem | ForbiddenOriginProblem>
+    export type LogoutMutationVariables = {data?: RefreshDto}
+
+    export const useLogout = <TError = ErrorType<ValidationProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,LogoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logout>>,
+        TError,
+        LogoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getLogoutMutationOptions(options), queryClient);
     }

@@ -7,7 +7,12 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import { ApiHeader, ApiNoContentResponse } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiCookieAuth,
+  ApiHeader,
+  ApiNoContentResponse,
+} from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { ApiProblem, ProblemException } from '../openapi/problem.schemas';
 import {
@@ -97,6 +102,9 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @ApiCookieAuth('refreshCookie')
+  // Optional: the web app sends no body, its token is in the cookie.
+  @ApiBody({ type: RefreshDto, required: false })
   @HttpCode(200)
   @ZodResponse({ status: 200, type: SessionResponseDto })
   @ApiProblem('validation', 'invalid-token', 'forbidden-origin')
@@ -112,6 +120,9 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiCookieAuth('refreshCookie')
+  // Optional: the web app sends no body, its token is in the cookie.
+  @ApiBody({ type: RefreshDto, required: false })
   @HttpCode(204)
   @ApiNoContentResponse()
   @ApiProblem('validation', 'forbidden-origin')

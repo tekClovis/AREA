@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Head } from '@nestjs/common';
 import { type AuthUser, CurrentUser } from '../src/auth/current-user.decorator';
 import { Public } from '../src/auth/public.decorator';
 
@@ -9,6 +9,9 @@ export class ProtectedController {
   me(@CurrentUser() user: AuthUser): AuthUser {
     return user;
   }
+
+  @Head()
+  probe(): void {}
 }
 
 @Public()

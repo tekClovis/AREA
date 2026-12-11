@@ -58,7 +58,7 @@ export type Problem = {
 const dtos = new Map<ProblemType, Type>();
 
 // One named component per type, e.g. EmailTakenProblem.
-function problemDto(type: ProblemType): Type {
+export function problemDto(type: ProblemType): Type {
   let dto = dtos.get(type);
   if (!dto) {
     const name = `${type.replace(/(^|-)(\w)/g, (_, _sep, c: string) => c.toUpperCase())}Problem`;
