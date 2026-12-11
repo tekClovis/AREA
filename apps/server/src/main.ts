@@ -10,6 +10,7 @@ async function bootstrap(): Promise<void> {
     bufferLogs: true,
   });
   configureApp(app);
+  app.enableShutdownHooks();
   await app.listen(PORT);
 }
 

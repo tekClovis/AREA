@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { apiFetch, setBaseUrl, type ErrorType } from './fetcher.ts';
+import { apiFetch, setBaseUrl, setHeaders, type ErrorType } from './fetcher.ts';
 
 const realFetch = globalThis.fetch;
 
@@ -21,6 +21,7 @@ describe('apiFetch', () => {
   afterEach(() => {
     globalThis.fetch = realFetch;
     setBaseUrl('');
+    setHeaders(() => ({}));
   });
 
   it('joins the base URL without a double slash', async () => {
@@ -106,13 +107,46 @@ describe('apiFetch', () => {
       seen = init;
       return json('{}', 200);
     });
-    const init = {
+    await apiFetch('/x', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: '{"a":1}',
-    };
-    await apiFetch('/x', init);
-    assert.equal(seen, init);
+    });
+    assert.equal(seen?.method, 'POST');
+    assert.equal(seen?.body, '{"a":1}');
+    assert.equal(
+      new Headers(seen?.headers).get('content-type'),
+      'application/json',
+    );
+  });
+
+  it('adds the headers from setHeaders to every request', async () => {
+    const seen: (string | null)[] = [];
+    stubFetch((_url, init) => {
+      seen.push(new Headers(init?.headers).get('authorization'));
+      return json('{}', 200);
+    });
+    let token = 'a';
+    setHeaders(() => ({ Authorization: `Bearer ${token}` }));
+    await apiFetch('/x', {});
+    token = 'b';
+    await apiFetch('/x', {});
+    assert.deepEqual(seen, ['Bearer a', 'Bearer b']);
+  });
+
+  it('lets a per-call header override one from setHeaders', async () => {
+    let seen: Headers | undefined;
+    stubFetch((_url, init) => {
+      seen = new Headers(init?.headers);
+      return json('{}', 200);
+    });
+    setHeaders(() => ({
+      'X-Area-Client': 'web',
+      'content-type': 'text/plain',
+    }));
+    await apiFetch('/x', { headers: { 'content-type': 'application/json' } });
+    assert.equal(seen?.get('x-area-client'), 'web');
+    assert.equal(seen?.get('content-type'), 'application/json');
   });
 
   it('propagates a network failure', async () => {

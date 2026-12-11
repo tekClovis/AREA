@@ -24,7 +24,7 @@ erDiagram
     workflow_run ||--o{ node_run : "made of"
 ```
 
-Not in the diagram: `service_poller` (no foreign key, §5), and the link from a hook to its `service_connection`, which is a lookup by `(user_id, provider)`, not a foreign key. pg-boss owns the `pgboss` schema; we never write to it with SQL.
+Not in the diagram: `service_poller` and `worker_heartbeat` (no foreign key, §5), and the link from a hook to its `service_connection`, which is a lookup by `(user_id, provider)`, not a foreign key. pg-boss owns the `pgboss` schema; we never write to it with SQL.
 
 ## 2. Conventions
 
@@ -246,6 +246,17 @@ CREATE TABLE service_poller (
   provider    text        PRIMARY KEY,           -- 'telegram'
   cursor      jsonb       NOT NULL,              -- {"offset": 123456}
   updated_at  timestamptz NOT NULL DEFAULT now()
+);
+```
+
+### `worker_heartbeat`
+
+One row, written every minute by the worker's `worker.heartbeat` job and read by the health check ([hooks-pg-boss.md §7.1](hooks-pg-boss.md#71-worker-heartbeat-sys-health)).
+
+```sql
+CREATE TABLE worker_heartbeat (
+  id       smallint    PRIMARY KEY DEFAULT 1 CHECK (id = 1),  -- a single row
+  beat_at  timestamptz NOT NULL
 );
 ```
 

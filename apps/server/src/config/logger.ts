@@ -1,5 +1,8 @@
+import { ConfigService } from '@nestjs/config';
+import { LoggerModule } from 'nestjs-pino';
 import type { LevelWithSilent } from 'pino';
 import type { Options } from 'pino-http';
+import type { Env } from './env';
 
 // Fields that carry credentials (docs/architecture/api.md §8).
 const SECRET_FIELDS = [
@@ -34,3 +37,11 @@ export function httpLoggerOptions(level: LevelWithSilent): Options {
     },
   };
 }
+
+// Shared by the API and the worker so both log the same way.
+export const loggerModule = LoggerModule.forRootAsync({
+  inject: [ConfigService],
+  useFactory: (config: ConfigService<Env, true>) => ({
+    pinoHttp: httpLoggerOptions(config.get('LOG_LEVEL', { infer: true })),
+  }),
+});
