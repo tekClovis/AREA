@@ -9,10 +9,11 @@ import {
 } from '@nestjs/common';
 import { ApiHeader, ApiNoContentResponse } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
-import { ApiProblem } from '../openapi/problem.schemas';
+import { ApiProblem, ProblemException } from '../openapi/problem.schemas';
 import {
   ConfirmDto,
   LoginDto,
+  RefreshDto,
   RegisterDto,
   RegisterResponseDto,
   ResendDto,
@@ -22,7 +23,9 @@ import { AuthService } from './auth.service';
 import {
   type Channel,
   type ChannelRequest,
+  clearRefreshCookie,
   type CookieResponse,
+  readRefreshToken,
   resolveChannel,
   setRefreshCookie,
 } from './channel';
@@ -91,6 +94,35 @@ export class AuthController {
     const channel = resolveChannel(req);
     const session = await this.sessions.login(body.email, body.password);
     return this.send(req, res, channel, session);
+  }
+
+  @Post('refresh')
+  @HttpCode(200)
+  @ZodResponse({ status: 200, type: SessionResponseDto })
+  @ApiProblem('validation', 'invalid-token', 'forbidden-origin')
+  async refresh(
+    @Body() body: RefreshDto,
+    @Req() req: ChannelRequest,
+    @Res({ passthrough: true }) res: CookieResponse,
+  ): Promise<SessionResponseDto> {
+    const channel = resolveChannel(req);
+    const token = readRefreshToken(req, channel, body);
+    if (!token) throw new ProblemException('invalid-token');
+    return this.send(req, res, channel, await this.sessions.refresh(token));
+  }
+
+  @Post('logout')
+  @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiProblem('validation', 'forbidden-origin')
+  async logout(
+    @Body() body: RefreshDto,
+    @Req() req: ChannelRequest,
+    @Res({ passthrough: true }) res: CookieResponse,
+  ): Promise<void> {
+    const channel = resolveChannel(req);
+    await this.sessions.logout(readRefreshToken(req, channel, body));
+    if (channel === 'web') clearRefreshCookie(req, res);
   }
 
   // The refresh token leaves only through the channel's own carrier (api.md §3).

@@ -28,6 +28,11 @@ export class LoginDto extends createZodDto(
   }),
 ) {}
 
+// The mobile app sends its refresh token here; the web app sends it as a cookie and no body.
+export class RefreshDto extends createZodDto(
+  z.object({ refreshToken: z.string().min(1).max(128).optional() }).default({}),
+) {}
+
 // refreshToken only for the mobile app: the web app gets it as an httpOnly cookie.
 export class SessionResponseDto extends createZodDto(
   z.object({ accessToken: z.string(), refreshToken: z.string().optional() }),

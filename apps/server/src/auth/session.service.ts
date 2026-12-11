@@ -2,13 +2,13 @@ import { Inject, Injectable, type OnModuleInit } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from '@node-rs/argon2';
 import { randomBytes } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { and, eq, gt, sql } from 'drizzle-orm';
 import { DRIZZLE_DB } from '../db/db.constants';
 import type { Database } from '../db/db.module';
 import { refreshToken, users } from '../db/schema';
 import { ProblemException } from '../openapi/problem.schemas';
 import { REFRESH_TTL_SECONDS } from './channel';
-import { createToken } from './confirmation-token';
+import { createToken, hashToken } from './confirmation-token';
 
 export type Session = { accessToken: string; refreshToken: string };
 
@@ -44,6 +44,32 @@ export class SessionService implements OnModuleInit {
     if (!user.emailVerifiedAt)
       throw new ProblemException('email-not-confirmed');
     return this.issue(this.db, user.id);
+  }
+
+  // Single use: the delete is the claim, so of two concurrent refreshes one gets the row,
+  // the other waits on it and then finds nothing (database.md, single-use secrets).
+  async refresh(token: string): Promise<Session> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .delete(refreshToken)
+        .where(
+          and(
+            eq(refreshToken.tokenHash, hashToken(token)),
+            gt(refreshToken.expiresAt, sql`now()`),
+          ),
+        )
+        .returning({ userId: refreshToken.userId });
+      if (!row) throw new ProblemException('invalid-token');
+      return this.issue(tx, row.userId);
+    });
+  }
+
+  // Idempotent: an unknown, expired or missing token has nothing left to revoke.
+  async logout(token: string | undefined): Promise<void> {
+    if (token === undefined) return;
+    await this.db
+      .delete(refreshToken)
+      .where(eq(refreshToken.tokenHash, hashToken(token)));
   }
 
   private async issue(
