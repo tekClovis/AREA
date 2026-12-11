@@ -28,7 +28,7 @@ src/
   main.ts  app.module.ts         api: HTTP, only sends jobs
   app.ts                         HTTP setup (helmet, proxy, prefix), shared with tests
   worker.ts  worker.module.ts    worker: pg-boss handlers, no HTTP
-  config/  db/schema/  crypto/  health/  openapi/
+  config/  db/schema/  crypto/  health/  openapi/  boss/
   auth/          register, login, refresh, Google OIDC
   connections/   generic connect flow: OAuth2, refresh, needs_reauth
   integrations/  one folder per provider

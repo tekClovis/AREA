@@ -1,22 +1,23 @@
 import { Module } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
-import { LoggerModule } from 'nestjs-pino';
+import { AuthModule } from './auth/auth.module';
+import { BossModule } from './boss/boss.module';
 import { ConfigModule } from './config/config.module';
-import type { Env } from './config/env';
-import { httpLoggerOptions } from './config/logger';
+import { loggerModule } from './config/logger';
+import { DbMigrationModule } from './db/db-migration.module';
+import { DbModule } from './db/db.module';
 import { ProblemFilter } from './openapi/problem.filter';
 
 @Module({
   imports: [
     ConfigModule,
-    LoggerModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService<Env, true>) => ({
-        pinoHttp: httpLoggerOptions(config.get('LOG_LEVEL', { infer: true })),
-      }),
-    }),
+    DbModule,
+    DbMigrationModule,
+    loggerModule,
+    AuthModule,
+    // The worker supervises and schedules; the api only sends and creates queues.
+    BossModule.forRoot({ supervise: false, schedule: false }),
   ],
   // Zod validates every request and response; every error leaves as problem details.
   providers: [

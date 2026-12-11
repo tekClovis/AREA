@@ -46,9 +46,9 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | Method | Path | OK | Notes |
 | --- | --- | --- | --- |
 | **auth** | | | |
-| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` does reveal that an account exists (accepted: clearer for users, and rate-limited, §7) |
-| POST | `/api/auth/confirm` 🔓 | 204 | `{ token }` |
-| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; replaces any live token |
+| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` only for a confirmed account (reveals it exists, accepted: clearer for users, rate-limited, §7); an unconfirmed one is replaced (new password, same links, mail throttled to one per minute); re-registering a pending address resets it (griefing accepted), but confirm needs the current password, so no takeover |
+| POST | `/api/auth/confirm` 🔓 | 204 | `{ token, password }`; the password too, so confirming needs the inbox and the password (an unconfirmed account can be re-registered); wrong password → 401 `invalid-credentials`, link kept |
+| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; one mail per account per minute; the new link replaces the previous one when it is sent |
 | POST | `/api/auth/login` 🔓 | 200 | §3 |
 | POST | `/api/auth/refresh` 🔓 | 200 | §3 |
 | POST | `/api/auth/logout` 🔓 | 204 | §3; revokes the refresh token |
@@ -166,7 +166,7 @@ One global exception filter maps `nestjs-zod` errors, `HttpException`s and anyth
 | --- | --- | --- |
 | `validation` | 400 | invalid body, query or params |
 | `unauthorized` | 401 | missing, expired or invalid access token |
-| `invalid-credentials` | 401 | wrong email or password |
+| `invalid-credentials` | 401 | wrong email or password (login, confirm) |
 | `invalid-token` | 401 | refresh/confirmation token or one-time code unknown, used, expired; wrong `codeVerifier` |
 | `forbidden` | 403 | refused by a guard, no more specific type |
 | `email-not-confirmed` | 403 | login before confirming |
@@ -224,6 +224,7 @@ pino redacts:
 - body fields `password`, `accessToken`, `refreshToken`, `token`, `code`, `codeVerifier`;
 - response header `location` (302s carry `code` and `state`);
 - query strings: a custom `req` serializer drops the query from `req.url` (`redact` cannot; OAuth callbacks carry `code` and `state` there).
+- errors: a failed query (`DrizzleQueryError`) or a mail error is logged as name + codes only (`safeError`), never its message, parameters or recipient; the worker rethrows a bare error so `pgboss.job.output` holds no personal data either.
 
 The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYPTO, SYS-SECRETS).
 

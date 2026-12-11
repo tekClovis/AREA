@@ -81,7 +81,7 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 | Password hashing | `@node-rs/argon2` (Argon2id) |
 | OIDC login + service OAuth2 | `openid-client`, `@nestjs/passport` |
 | Session tokens | `@nestjs/jwt` |
-| Confirmation email | `nodemailer`; **Mailpit** container in development |
+| Confirmation email | `nodemailer`; **Mailpit** container in development; transport and provider: [0008](0008-transactional-email.md) |
 | Token encryption (SEC-CRYPTO) | Node `crypto`, AES-256-GCM, key from env (no dependency) |
 | Config + env validation (SYS-SECRETS) | `@nestjs/config` + a Zod env schema (the same list as `.env.example`) |
 | Logs | `nestjs-pino` with `redact`; fields listed in [api.md §8](../architecture/api.md#8-logs) |

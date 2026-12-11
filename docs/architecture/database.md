@@ -24,7 +24,7 @@ erDiagram
     workflow_run ||--o{ node_run : "made of"
 ```
 
-Not in the diagram: `service_poller` (no foreign key, §5), and the link from a hook to its `service_connection`, which is a lookup by `(user_id, provider)`, not a foreign key. pg-boss owns the `pgboss` schema; we never write to it with SQL.
+Not in the diagram: `service_poller` and `worker_heartbeat` (no foreign key, §5), and the link from a hook to its `service_connection`, which is a lookup by `(user_id, provider)`, not a foreign key. pg-boss owns the `pgboss` schema; we never write to it with SQL.
 
 ## 2. Conventions
 
@@ -59,6 +59,7 @@ CREATE UNIQUE INDEX users_email_key ON users (lower(email));
 - only the SHA-256 of the secret is stored;
 - using it deletes the row in the same statement, so it works once:
   `DELETE FROM email_confirmation WHERE token_hash = $1 AND expires_at > now() RETURNING user_id;`
+  (confirm also checks the password hash in the same statement: `DELETE … USING users u … AND u.password_hash = $seen …`)
 - unused rows are removed by `db.purge` (§7).
 
 **Refresh tokens:** a refresh deletes the presented token and inserts its successor, valid 30 more days (sliding). Logout deletes the token. Clients run one refresh at a time: on web the token is an httpOnly cookie shared by all tabs, which take turns with `navigator.locks` ([api.md](api.md) §3).
@@ -246,6 +247,17 @@ CREATE TABLE service_poller (
   provider    text        PRIMARY KEY,           -- 'telegram'
   cursor      jsonb       NOT NULL,              -- {"offset": 123456}
   updated_at  timestamptz NOT NULL DEFAULT now()
+);
+```
+
+### `worker_heartbeat`
+
+One row, written every minute by the worker's `worker.heartbeat` job and read by the health check ([hooks-pg-boss.md §7.1](hooks-pg-boss.md#71-worker-heartbeat-sys-health)).
+
+```sql
+CREATE TABLE worker_heartbeat (
+  id       smallint    PRIMARY KEY DEFAULT 1 CHECK (id = 1),  -- a single row
+  beat_at  timestamptz NOT NULL
 );
 ```
 

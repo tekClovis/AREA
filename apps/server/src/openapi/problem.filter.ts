@@ -6,8 +6,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { ZodValidationException } from 'nestjs-zod';
 import type { z } from 'zod';
+import { safeError } from '../config/safe-error';
 import {
   type Problem,
   PROBLEM_CONTENT_TYPE,
@@ -57,6 +59,15 @@ function problem(type: ProblemType, extra: Partial<Problem> = {}): Problem {
   return { type: `/errors/${type}`, title, status, ...errors, ...extra };
 }
 
+function failedQuery(exception: unknown): boolean {
+  const seen = new Set<unknown>();
+  for (let e = exception; e instanceof Error && !seen.has(e); e = e.cause) {
+    if (e instanceof DrizzleQueryError) return true;
+    seen.add(e);
+  }
+  return false;
+}
+
 // Every 4xx/5xx as RFC 9457 problem details (docs/architecture/api.md §4).
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
@@ -66,7 +77,12 @@ export class ProblemFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const body = this.toProblem(exception);
-    if (body.status === 500) this.logger.error(exception);
+    if (body.status === 500) {
+      // A failed query's message holds its bound parameters (emails, hashes): log codes only.
+      if (failedQuery(exception))
+        this.logger.error(safeError(exception), 'Database query failed');
+      else this.logger.error(exception);
+    }
     const { httpAdapter } = this.adapterHost;
     const response: unknown = host.switchToHttp().getResponse();
     httpAdapter.setHeader(response, 'Content-Type', PROBLEM_CONTENT_TYPE);

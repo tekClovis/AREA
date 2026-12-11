@@ -20,6 +20,7 @@ RUN npm ci --omit=dev --workspace @area/server \
  && npm cache clean --force \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=build /repo/apps/server/dist apps/server/dist
+COPY --from=build /repo/apps/server/drizzle apps/server/drizzle
 WORKDIR /repo/apps/server
 USER node
 EXPOSE 8080

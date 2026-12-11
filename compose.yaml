@@ -13,6 +13,10 @@ x-server: &server
       required: false
   environment:
     DATABASE_URL: postgres://${POSTGRES_USER:-area}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-area}
+    # Default to the dev values (Mailpit); production overrides them in .env.
+    SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+    MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.localhost>}
+    WEB_URL: ${WEB_URL:-http://localhost:8081}
 
 services:
   db:
@@ -39,15 +43,15 @@ services:
         condition: service_healthy
     networks: [area]
 
-  # Same image, other entry point. Behind a profile until worker.ts exists (#40):
-  # docker compose --profile worker up
+  # Same image, other entry point: runs the pg-boss jobs, no HTTP.
   worker:
     <<: *server
-    profiles: [worker]
     command: ['node', 'dist/worker.js']
     depends_on:
       db:
         condition: service_healthy
+      # The api migrates; becomes service_healthy once it has a healthcheck (#39).
+      # Until then a heartbeat before the migration fails and the next one succeeds.
       api:
         condition: service_started
     networks: [area]
@@ -57,7 +61,7 @@ services:
   mailpit:
     image: axllent/mailpit:v1.31
     profiles: [dev]
-    ports: ['127.0.0.1:8025:8025']
+    ports: ['127.0.0.1:8025:8025', '127.0.0.1:1025:1025']
     networks: [area]
 
 networks:

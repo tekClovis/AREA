@@ -27,6 +27,31 @@ describe('openapi', () => {
     });
   });
 
+  it('declares a 2xx response on every operation', async () => {
+    const res = await request(app.getHttpServer()).get('/api/openapi.json');
+
+    const methods = ['get', 'put', 'post', 'delete', 'patch'];
+    const operations = Object.entries(
+      res.body.paths as Record<string, Record<string, unknown>>,
+    ).flatMap(([path, item]) =>
+      Object.entries(item)
+        .filter(([method]) => methods.includes(method))
+        .map(([method, op]) => ({
+          name: `${method.toUpperCase()} ${path}`,
+          responses: Object.keys(
+            (op as { responses?: Record<string, unknown> }).responses ?? {},
+          ),
+        })),
+    );
+    expect(operations.length).toBeGreaterThan(0);
+    for (const op of operations) {
+      expect(
+        op.responses.some((code) => /^2/.test(code)),
+        op.name,
+      ).toBe(true);
+    }
+  });
+
   it('serves Swagger UI whose assets load under helmet', async () => {
     const server = app.getHttpServer();
 
