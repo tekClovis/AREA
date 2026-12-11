@@ -8,6 +8,7 @@ export default defineConfig({
     env: {
       TOKEN_ENCRYPTION_KEYS: `test:${Buffer.alloc(32, 7).toString('base64')}`,
       TOKEN_ENCRYPTION_ACTIVE_KEY_ID: 'test',
+      JWT_SECRET: `${Buffer.alloc(32, 7).toString('base64')}`,
     },
     coverage: {
       provider: 'v8',

@@ -10,7 +10,9 @@ import {
 } from './auth.schemas';
 import { AuthService } from './auth.service';
 import { pickLocale } from './locale';
+import { Public } from './public.decorator';
 
+@Public()
 @Controller('auth')
 export class AuthController {
   constructor(private readonly auth: AuthService) {}

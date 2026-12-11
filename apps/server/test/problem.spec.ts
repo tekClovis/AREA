@@ -24,6 +24,7 @@ import {
   vi,
 } from 'vitest';
 import { z } from 'zod';
+import { Public } from '../src/auth/public.decorator';
 import { buildOpenApiDocument } from '../src/openapi/openapi';
 import { ApiProblem, ProblemException } from '../src/openapi/problem.schemas';
 import { startApp } from './start-app';
@@ -42,6 +43,8 @@ class RefuseGuard implements CanActivate {
 class UserDto extends createZodDto(z.object({ id: z.string() })) {}
 
 // Test-only routes: the real ones arrive with #41 and later.
+// Public: these routes probe the error mapping, not the access-token guard.
+@Public()
 @Controller('probe')
 class ProbeController {
   @Post('validate')
