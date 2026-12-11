@@ -10,6 +10,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { DrizzleQueryError } from 'drizzle-orm';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
 import request from 'supertest';
@@ -79,6 +80,35 @@ class ProbeController {
   @Get('crash')
   crash(): never {
     throw new Error('secret');
+  }
+
+  @Get('db-failure')
+  dbFailure(): never {
+    throw new DrizzleQueryError(
+      'insert into users (email, password_hash) values ($1, $2)',
+      ['leak@example.org', '$argon2id$v=19$leak'],
+      Object.assign(new Error('duplicate key'), {
+        code: '23505',
+        constraint: 'users_email_key',
+        detail: 'Key (lower(email))=(leak@example.org) already exists.',
+      }),
+    );
+  }
+
+  @Get('db-failure-wrapped')
+  dbFailureWrapped(): never {
+    try {
+      this.dbFailure();
+    } catch (cause) {
+      throw new Error('handler failed', { cause });
+    }
+  }
+
+  @Get('cause-cycle')
+  causeCycle(): never {
+    const err = new Error('secret');
+    err.cause = err;
+    throw err;
   }
 
   @Get('string')
@@ -277,6 +307,50 @@ describe('problem details', () => {
       status: 500,
     });
     expect(res.text).not.toContain('secret');
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a failed query as name and codes only, never its parameters', async () => {
+    const log = vi.spyOn(Logger.prototype, 'error');
+
+    const res = await request(app.getHttpServer()).get('/api/probe/db-failure');
+
+    expect(res.status).toBe(500);
+    expect(res.text).not.toMatch(/leak|argon2/);
+    expect(log).toHaveBeenCalledTimes(1);
+    const logged = log.mock.calls[0]!;
+    expect(logged[0]).toMatchObject({ code: '23505' });
+    for (const arg of logged) {
+      expect(JSON.stringify(arg)).not.toMatch(/leak|argon2/);
+      expect(String(arg)).not.toMatch(/leak|argon2/);
+    }
+  });
+
+  it('finds a failed query in the cause chain of another error', async () => {
+    const log = vi.spyOn(Logger.prototype, 'error');
+
+    const res = await request(app.getHttpServer()).get(
+      '/api/probe/db-failure-wrapped',
+    );
+
+    expect(res.status).toBe(500);
+    expect(log).toHaveBeenCalledTimes(1);
+    const logged = log.mock.calls[0]!;
+    expect(logged[0]).toMatchObject({ code: '23505' });
+    for (const arg of logged) {
+      expect(JSON.stringify(arg)).not.toMatch(/leak|argon2/);
+      expect(String(arg)).not.toMatch(/leak|argon2/);
+    }
+  });
+
+  it('survives an error whose cause is itself', async () => {
+    const log = vi.spyOn(Logger.prototype, 'error');
+
+    const res = await request(app.getHttpServer()).get(
+      '/api/probe/cause-cycle',
+    );
+
+    expect(res.status).toBe(500);
     expect(log).toHaveBeenCalledTimes(1);
   });
 

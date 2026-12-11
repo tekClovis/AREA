@@ -59,6 +59,7 @@ CREATE UNIQUE INDEX users_email_key ON users (lower(email));
 - only the SHA-256 of the secret is stored;
 - using it deletes the row in the same statement, so it works once:
   `DELETE FROM email_confirmation WHERE token_hash = $1 AND expires_at > now() RETURNING user_id;`
+  (confirm also checks the password hash in the same statement: `DELETE … USING users u … AND u.password_hash = $seen …`)
 - unused rows are removed by `db.purge` (§7).
 
 **Refresh tokens:** a refresh deletes the presented token and inserts its successor, valid 30 more days (sliding). Logout deletes the token. Clients run one refresh at a time: on web the token is an httpOnly cookie shared by all tabs, which take turns with `navigator.locks` ([api.md](api.md) §3).

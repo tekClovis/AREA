@@ -12,6 +12,17 @@ const LOG_LEVELS = [
   'silent',
 ] as const satisfies readonly LevelWithSilent[];
 
+// Hosts that cannot be a real mail provider. The smtp: scheme is not "special", so URL
+// leaves the hostname's case and trailing dot alone: normalise before comparing.
+const LOCAL_SMTP_HOSTS = [
+  'mailpit',
+  'localhost',
+  '127.0.0.1',
+  '[::1]',
+  '0.0.0.0',
+  '[::]',
+];
+
 // Every variable here is described in the root .env.example; keep both in step.
 const envSchema = z
   .object({
@@ -21,10 +32,17 @@ const envSchema = z
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     TRUSTED_PROXY: z.union([z.ipv4(), z.ipv6()]).optional(),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    SMTP_URL: z.url({ protocol: /^smtps?$/ }),
+    MAIL_FROM: z.string().min(1),
+    // No trailing slash: the worker appends /confirm to it.
+    WEB_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((u) => u.replace(/\/+$/, '')),
     TOKEN_ENCRYPTION_KEYS: z.string().min(1),
     TOKEN_ENCRYPTION_ACTIVE_KEY_ID: z.string().min(1),
   })
-  // parseKeyring's messages name the key id, never the key material.
+  // Messages name the variable, never its value: the keyring holds key material and
+  // the SMTP URL carries a password. parseKeyring's messages name only the key id.
   .superRefine((env, ctx) => {
     try {
       parseKeyring(
@@ -36,6 +54,32 @@ const envSchema = z
         code: 'custom',
         path: ['TOKEN_ENCRYPTION_KEYS'],
         message: (e as Error).message,
+      });
+    }
+
+    if (env.NODE_ENV !== 'production') return;
+    const smtp = new URL(env.SMTP_URL);
+    const host = smtp.hostname.toLowerCase().replace(/\.$/, '');
+    if (LOCAL_SMTP_HOSTS.includes(host)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'must be a real SMTP server in production',
+      });
+    }
+    // A query such as ?ignoreTLS=true would override the transport's TLS settings.
+    if (smtp.search !== '') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'must not carry options in production',
+      });
+    }
+    if (!smtp.username || !smtp.password) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'must carry credentials in production',
       });
     }
   });

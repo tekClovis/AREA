@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
+import { AuthModule } from './auth/auth.module';
+import { BossModule } from './boss/boss.module';
 import { ConfigModule } from './config/config.module';
 import { loggerModule } from './config/logger';
 import { DbMigrationModule } from './db/db-migration.module';
@@ -8,7 +10,15 @@ import { DbModule } from './db/db.module';
 import { ProblemFilter } from './openapi/problem.filter';
 
 @Module({
-  imports: [ConfigModule, DbModule, DbMigrationModule, loggerModule],
+  imports: [
+    ConfigModule,
+    DbModule,
+    DbMigrationModule,
+    loggerModule,
+    AuthModule,
+    // The worker supervises and schedules; the api only sends and creates queues.
+    BossModule.forRoot({ supervise: false, schedule: false }),
+  ],
   // Zod validates every request and response; every error leaves as problem details.
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

@@ -4,12 +4,16 @@ import { Pool } from 'pg';
 import type { PgBoss } from 'pg-boss';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startPostgres } from './postgres';
+import { until } from './until';
 
 const QUEUE = 'worker.heartbeat';
 
 // ConfigModule validates when evaluated: stub first, then import fresh.
 async function importWorker(url: string) {
   vi.stubEnv('DATABASE_URL', url);
+  vi.stubEnv('SMTP_URL', 'smtp://mailpit:1025');
+  vi.stubEnv('MAIL_FROM', 'AREA <no-reply@area.localhost>');
+  vi.stubEnv('WEB_URL', 'http://localhost:8081');
   vi.stubEnv('LOG_LEVEL', 'silent');
   vi.resetModules();
   const { WorkerModule } = await import('../src/worker.module.js');
@@ -17,19 +21,6 @@ async function importWorker(url: string) {
   const { HeartbeatService } =
     await import('../src/health/heartbeat.service.js');
   return { WorkerModule, PG_BOSS, HeartbeatService };
-}
-
-async function until<T>(
-  read: () => Promise<T | undefined>,
-  timeoutMs = 10_000,
-): Promise<T> {
-  const deadline = Date.now() + timeoutMs;
-  for (;;) {
-    const value = await read();
-    if (value !== undefined) return value;
-    if (Date.now() > deadline) throw new Error('timed out waiting');
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
 }
 
 describe('worker with migrations applied', () => {
