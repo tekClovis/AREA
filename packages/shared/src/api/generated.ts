@@ -82,6 +82,66 @@ export interface RegisterResponseDtoOutput {
   email: string;
 }
 
+export type InvalidTokenProblemType = typeof InvalidTokenProblemType[keyof typeof InvalidTokenProblemType];
+
+
+export const InvalidTokenProblemType = {
+  '/errors/invalid-token': '/errors/invalid-token',
+} as const;
+
+export type InvalidTokenProblemStatus = typeof InvalidTokenProblemStatus[keyof typeof InvalidTokenProblemStatus];
+
+
+export const InvalidTokenProblemStatus = {
+  NUMBER_401: 401,
+} as const;
+
+export interface InvalidTokenProblem {
+  type: InvalidTokenProblemType;
+  title: string;
+  status: InvalidTokenProblemStatus;
+  detail?: string;
+}
+
+export type InvalidCredentialsProblemType = typeof InvalidCredentialsProblemType[keyof typeof InvalidCredentialsProblemType];
+
+
+export const InvalidCredentialsProblemType = {
+  '/errors/invalid-credentials': '/errors/invalid-credentials',
+} as const;
+
+export type InvalidCredentialsProblemStatus = typeof InvalidCredentialsProblemStatus[keyof typeof InvalidCredentialsProblemStatus];
+
+
+export const InvalidCredentialsProblemStatus = {
+  NUMBER_401: 401,
+} as const;
+
+export interface InvalidCredentialsProblem {
+  type: InvalidCredentialsProblemType;
+  title: string;
+  status: InvalidCredentialsProblemStatus;
+  detail?: string;
+}
+
+export interface ConfirmDto {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  token: string;
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  password: string;
+}
+
+export interface ResendDto {
+  /** @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ */
+  email: string;
+}
+
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
@@ -194,4 +254,169 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getRegisterMutationOptions(options), queryClient);
+    }
+
+export type confirmResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type confirmResponse401 = {
+  data: InvalidTokenProblem | InvalidCredentialsProblem
+  status: 401
+}
+
+;
+export type confirmResponseError = (confirmResponse400 | confirmResponse401) & {
+  headers: Headers;
+};
+
+export type confirmResponse = (confirmResponseError)
+
+export const getConfirmUrl = () => {
+
+
+
+
+  return `/api/auth/confirm`
+}
+
+export const confirm = async (confirmDto: ConfirmDto, options?: Parameters<typeof apiFetch>[1]): Promise<confirmResponse> => {
+
+  return apiFetch<confirmResponse>(getConfirmUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(confirmDto)
+  }
+);}
+
+
+
+
+
+export const getConfirmMutationKey = () => ['confirm'] as const;
+
+export const getConfirmMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirm>>, TError,ConfirmMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirm>>, TError,ConfirmMutationVariables, TContext> => {
+
+const mutationKey = getConfirmMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirm>>, ConfirmMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  confirm(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof confirm>>>
+    export type ConfirmMutationBody = ConfirmDto
+    export type ConfirmMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem>
+    export type ConfirmMutationVariables = {data: ConfirmDto}
+
+    export const useConfirm = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirm>>, TError,ConfirmMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirm>>,
+        TError,
+        ConfirmMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmMutationOptions(options), queryClient);
+    }
+
+export type resendConfirmationResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+;
+export type resendConfirmationResponseError = (resendConfirmationResponse400) & {
+  headers: Headers;
+};
+
+export type resendConfirmationResponse = (resendConfirmationResponseError)
+
+export const getResendConfirmationUrl = () => {
+
+
+
+
+  return `/api/auth/confirm/resend`
+}
+
+export const resendConfirmation = async (resendDto: ResendDto, options?: Parameters<typeof apiFetch>[1]): Promise<resendConfirmationResponse> => {
+
+  return apiFetch<resendConfirmationResponse>(getResendConfirmationUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(resendDto)
+  }
+);}
+
+
+
+
+
+export const getResendConfirmationMutationKey = () => ['resendConfirmation'] as const;
+
+export const getResendConfirmationMutationOptions = <TError = ErrorType<ValidationProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendConfirmation>>, TError,ResendConfirmationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resendConfirmation>>, TError,ResendConfirmationMutationVariables, TContext> => {
+
+const mutationKey = getResendConfirmationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resendConfirmation>>, ResendConfirmationMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  resendConfirmation(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResendConfirmationMutationResult = NonNullable<Awaited<ReturnType<typeof resendConfirmation>>>
+    export type ResendConfirmationMutationBody = ResendDto
+    export type ResendConfirmationMutationError = ErrorType<ValidationProblem>
+    export type ResendConfirmationMutationVariables = {data: ResendDto}
+
+    export const useResendConfirmation = <TError = ErrorType<ValidationProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendConfirmation>>, TError,ResendConfirmationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resendConfirmation>>,
+        TError,
+        ResendConfirmationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResendConfirmationMutationOptions(options), queryClient);
     }

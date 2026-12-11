@@ -1,11 +1,13 @@
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import type { INestApplicationContext } from '@nestjs/common';
+import { verify } from '@node-rs/argon2';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { hashToken } from '../src/auth/confirmation-token';
 import { startMailpit } from './mailpit';
 import { startPostgres } from './postgres';
 import { until } from './until';
@@ -60,6 +62,16 @@ describe('auth api', () => {
     return req.send({ email, password });
   };
 
+  const resend = (email: string) =>
+    request(app.getHttpServer())
+      .post('/api/auth/confirm/resend')
+      .send({ email });
+
+  const confirm = (token: string, password = 'correct horse battery') =>
+    request(app.getHttpServer())
+      .post('/api/auth/confirm')
+      .send({ token, password });
+
   it('registers a user and queues one confirmation job', async () => {
     const res = await register('Ada@Example.org', 'correct horse battery');
 
@@ -97,7 +109,11 @@ describe('auth api', () => {
     expect(queued[0]?.data).toEqual({ userId: res.body.id, locale: 'fr' });
   });
 
-  it('refuses a taken email in any case', async () => {
+  it('refuses a confirmed email in any case', async () => {
+    await pool.query(
+      "UPDATE users SET email_verified_at = now() WHERE lower(email) = 'ada@example.org'",
+    );
+
     const res = await register('ADA@EXAMPLE.ORG', 'correct horse battery');
 
     expect(res.status).toBe(409);
@@ -109,6 +125,87 @@ describe('auth api', () => {
     expect(rows[0].n).toBe(1);
   });
 
+  it('replaces an unconfirmed account on re-register', async () => {
+    const first = await register('Squat@Example.org', 'first password aaaa');
+    const second = await register('SQUAT@example.org', 'second password bbb');
+
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    expect(second.body).toEqual({
+      id: first.body.id,
+      email: 'SQUAT@example.org',
+    });
+    const { rows } = await pool.query(
+      "SELECT email, password_hash FROM users WHERE lower(email) = 'squat@example.org'",
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0].email).toBe('SQUAT@example.org');
+    expect(await verify(rows[0].password_hash, 'second password bbb')).toBe(
+      true,
+    );
+    expect(await verify(rows[0].password_hash, 'first password aaaa')).toBe(
+      false,
+    );
+  });
+
+  it('re-registering deletes the earlier links', async () => {
+    const first = await register('links@example.org', 'first password aaaa');
+    await pool.query(
+      "INSERT INTO email_confirmation (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
+      [hashToken('known'), first.body.id],
+    );
+
+    const second = await register('links@example.org', 'second password bbb');
+
+    expect(second.status).toBe(201);
+    const { rows } = await pool.query(
+      'SELECT 1 FROM email_confirmation WHERE user_id = $1',
+      [first.body.id],
+    );
+    expect(rows).toHaveLength(0);
+  });
+
+  it('never deadlocks a confirm against a re-registration', async () => {
+    for (let i = 0; i < 5; i++) {
+      const email = `lock${i}@example.org`;
+      const known = `known-${i}`;
+      const user = await register(email, 'first password aaaa');
+      await pool.query(
+        "INSERT INTO email_confirmation (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
+        [hashToken(known), user.body.id],
+      );
+
+      const [confirmed, again] = await Promise.all([
+        confirm(known, 'first password aaaa'),
+        register(email, 'second password bbb'),
+      ]);
+
+      expect([204, 401]).toContain(confirmed.status);
+      // 409 when the confirm won the race: the account is then confirmed.
+      expect([201, 409]).toContain(again.status);
+    }
+  }, 30_000);
+
+  it('refuses re-register of a confirmed account', async () => {
+    const first = await register('done@example.org', 'correct horse battery');
+    await pool.query(
+      'UPDATE users SET email_verified_at = now() WHERE id = $1',
+      [first.body.id],
+    );
+
+    const res = await register('Done@example.org', 'another password 1');
+
+    expect(res.status).toBe(409);
+    expect(res.body.type).toBe('/errors/email-taken');
+    const { rows } = await pool.query(
+      'SELECT password_hash FROM users WHERE id = $1',
+      [first.body.id],
+    );
+    expect(await verify(rows[0].password_hash, 'correct horse battery')).toBe(
+      true,
+    );
+  });
+
   it.each([11, 129])('refuses a password of %i characters', async (length) => {
     const res = await register('short@example.org', 'x'.repeat(length));
 
@@ -116,17 +213,81 @@ describe('auth api', () => {
     expect(res.body.errors[0].pointer).toBe('#/password');
   });
 
-  it('answers one 201 and one 409 to two simultaneous registers', async () => {
-    const statuses = (
-      await Promise.all([
-        register('race@example.org', 'correct horse battery'),
-        register('race@example.org', 'correct horse battery'),
-      ])
-    )
-      .map((r) => r.status)
-      .sort();
+  it('answers 201 twice to two simultaneous registers of a new email', async () => {
+    const responses = await Promise.all([
+      register('race@example.org', 'correct horse battery'),
+      register('race@example.org', 'correct horse battery'),
+    ]);
 
-    expect(statuses).toEqual([201, 409]);
+    expect(responses.map((r) => r.status)).toEqual([201, 201]);
+    const { rows } = await pool.query<{ id: string }>(
+      "SELECT id FROM users WHERE lower(email) = 'race@example.org'",
+    );
+    expect(rows).toHaveLength(1);
+    const queued = (await jobs()).filter(
+      (j) => (j.data as { userId: string }).userId === rows[0]!.id,
+    );
+    expect(queued.length).toBeLessThanOrEqual(1);
+  });
+
+  it('answers 204 and queues one job for unknown, confirmed and unconfirmed emails', async () => {
+    const pending = await register('p@example.org', 'correct horse battery');
+    await pool.query(
+      "INSERT INTO users (email, password_hash, email_verified_at) VALUES ('c@example.org', 'x', now())",
+    );
+    const before = (await jobs()).length;
+
+    for (const email of ['p@example.org', 'c@example.org', 'u@example.org']) {
+      const res = await resend(email);
+      expect(res.status).toBe(204);
+    }
+
+    const added = (await jobs()).slice(before);
+    // The pending address still has its register job: singleton, so no second one.
+    expect(added).toHaveLength(2);
+    const forPending = (await jobs()).filter(
+      (j) => (j.data as { userId: string }).userId === pending.body.id,
+    );
+    expect(forPending).toHaveLength(1);
+    expect(forPending[0]!.singleton_key).toBe(pending.body.id);
+    for (const j of added) {
+      expect(j.data).toMatchObject({ userId: null });
+      expect(j.singleton_key).toMatch(/^[0-9a-f-]{36}$/);
+    }
+  });
+
+  it('queues nothing while a mail is still pending', async () => {
+    const res = await register('wait@example.org', 'correct horse battery');
+
+    expect((await resend('wait@example.org')).status).toBe(204);
+
+    const queued = (await jobs()).filter(
+      (j) => (j.data as { userId: string }).userId === res.body.id,
+    );
+    expect(queued).toHaveLength(1);
+  });
+
+  it.each([
+    {},
+    { password: 'correct horse battery' },
+    { token: 'a', password: '' },
+    { token: 'a' },
+    { token: '', password: 'correct horse battery' },
+    { token: 'a'.repeat(10_000), password: 'correct horse battery' },
+  ])('refuses a malformed confirm body %#', async (body) => {
+    const res = await request(app.getHttpServer())
+      .post('/api/auth/confirm')
+      .send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.type).toBe('/errors/validation');
+  });
+
+  it('refuses an unknown token', async () => {
+    const res = await confirm(randomBytes(32).toString('base64url'));
+
+    expect(res.status).toBe(401);
+    expect(res.body.type).toBe('/errors/invalid-token');
   });
 });
 
@@ -262,4 +423,131 @@ describe('confirmation mail', () => {
     );
     expect(rows).toHaveLength(0);
   });
+
+  const resend = (email: string) =>
+    request(app.getHttpServer())
+      .post('/api/auth/confirm/resend')
+      .send({ email });
+
+  const confirm = (token: string, password = 'correct horse battery') =>
+    request(app.getHttpServer())
+      .post('/api/auth/confirm')
+      .send({ token, password });
+
+  const tokenOf = (text: string) =>
+    /#token=([A-Za-z0-9_-]{43})/.exec(text)![1]!;
+
+  it('confirms once with the mailed token', async () => {
+    const res = await register('once@example.org');
+    const token = tokenOf((await mailTo('once@example.org'))[0]!.text);
+
+    expect((await confirm(token)).status).toBe(204);
+
+    const { rows } = await pool.query(
+      'SELECT email_verified_at FROM users WHERE id = $1',
+      [res.body.id],
+    );
+    expect(rows[0].email_verified_at).not.toBeNull();
+    const again = await confirm(token);
+    expect(again.status).toBe(401);
+    expect(again.body.type).toBe('/errors/invalid-token');
+  }, 20_000);
+
+  it('refuses an expired token', async () => {
+    const res = await register('expired@example.org');
+    const token = tokenOf((await mailTo('expired@example.org'))[0]!.text);
+    await pool.query(
+      "UPDATE email_confirmation SET expires_at = now() - interval '1 second' WHERE user_id = $1",
+      [res.body.id],
+    );
+
+    expect((await confirm(token)).status).toBe(401);
+
+    const { rows } = await pool.query(
+      'SELECT email_verified_at FROM users WHERE id = $1',
+      [res.body.id],
+    );
+    expect(rows[0].email_verified_at).toBeNull();
+  }, 20_000);
+
+  it('a resend replaces the first token', async () => {
+    await register('again@example.org');
+    const first = tokenOf((await mailTo('again@example.org'))[0]!.text);
+
+    expect((await resend('again@example.org')).status).toBe(204);
+    const messages = await until(async () => {
+      const found = await mailpit.messages('again@example.org');
+      return found.length > 1 ? found : undefined;
+    });
+    const tokens = messages.map((m) => tokenOf(m.text));
+    const second = tokens.find((t) => t !== first)!;
+
+    expect((await confirm(first)).status).toBe(401);
+    expect((await confirm(second)).status).toBe(204);
+  }, 30_000);
+
+  it('a re-registration invalidates the earlier link', async () => {
+    await register('rereg@example.org');
+    const first = tokenOf((await mailTo('rereg@example.org'))[0]!.text);
+
+    const again = await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'rereg@example.org', password: 'another password 2' });
+    expect(again.status).toBe(201);
+
+    expect((await confirm(first, 'another password 2')).status).toBe(401);
+    const second = await until(async () => {
+      const found = await mailpit.messages('rereg@example.org');
+      return found.map((m) => tokenOf(m.text)).find((t) => t !== first);
+    });
+    expect((await confirm(second, 'another password 2')).status).toBe(204);
+  }, 30_000);
+
+  it('refuses a wrong password and keeps the link usable', async () => {
+    await register('wrongpw@example.org');
+    const token = tokenOf((await mailTo('wrongpw@example.org'))[0]!.text);
+
+    const wrong = await confirm(token, 'not the password');
+    expect(wrong.status).toBe(401);
+    expect(wrong.body.type).toBe('/errors/invalid-credentials');
+
+    expect((await confirm(token)).status).toBe(204);
+  }, 20_000);
+
+  it('refuses the previous password after a re-registration', async () => {
+    await register('prevpw@example.org');
+    const first = tokenOf((await mailTo('prevpw@example.org'))[0]!.text);
+    await request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email: 'prevpw@example.org', password: 'another password 2' });
+    const second = await until(async () => {
+      const found = await mailpit.messages('prevpw@example.org');
+      return found.map((m) => tokenOf(m.text)).find((t) => t !== first);
+    });
+
+    const old = await confirm(second);
+    expect(old.status).toBe(401);
+    expect(old.body.type).toBe('/errors/invalid-credentials');
+    expect((await confirm(second, 'another password 2')).status).toBe(204);
+  }, 30_000);
+
+  it('finds the account whatever the case', async () => {
+    await register('case@example.org');
+    await mailTo('case@example.org');
+
+    expect((await resend('CASE@EXAMPLE.ORG')).status).toBe(204);
+
+    const messages = await until(async () => {
+      const found = await mailpit.messages('case@example.org');
+      return found.length > 1 ? found : undefined;
+    });
+    expect(messages).toHaveLength(2);
+  }, 30_000);
+
+  it('mails nothing for an unknown email', async () => {
+    expect((await resend('nobody@example.org')).status).toBe(204);
+
+    await new Promise((r) => setTimeout(r, 3_000));
+    expect(await mailpit.messages('nobody@example.org')).toHaveLength(0);
+  }, 20_000);
 });

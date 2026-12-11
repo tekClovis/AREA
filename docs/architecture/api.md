@@ -46,8 +46,8 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | Method | Path | OK | Notes |
 | --- | --- | --- | --- |
 | **auth** | | | |
-| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` does reveal that an account exists (accepted: clearer for users, and rate-limited, §7) |
-| POST | `/api/auth/confirm` 🔓 | 204 | `{ token }` |
+| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` only for a confirmed account (reveals it exists, accepted: clearer for users, rate-limited, §7); an unconfirmed one is replaced (new password, new mail), so nobody can squat an address they cannot confirm |
+| POST | `/api/auth/confirm` 🔓 | 204 | `{ token, password }`; the password too, so confirming needs the inbox and the password (an unconfirmed account can be re-registered); wrong password → 401 `invalid-credentials`, link kept |
 | POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; replaces any live token |
 | POST | `/api/auth/login` 🔓 | 200 | §3 |
 | POST | `/api/auth/refresh` 🔓 | 200 | §3 |
@@ -166,7 +166,7 @@ One global exception filter maps `nestjs-zod` errors, `HttpException`s and anyth
 | --- | --- | --- |
 | `validation` | 400 | invalid body, query or params |
 | `unauthorized` | 401 | missing, expired or invalid access token |
-| `invalid-credentials` | 401 | wrong email or password |
+| `invalid-credentials` | 401 | wrong email or password (login, confirm) |
 | `invalid-token` | 401 | refresh/confirmation token or one-time code unknown, used, expired; wrong `codeVerifier` |
 | `forbidden` | 403 | refused by a guard, no more specific type |
 | `email-not-confirmed` | 403 | login before confirming |

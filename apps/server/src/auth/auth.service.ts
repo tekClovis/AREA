@@ -3,34 +3,22 @@ import {
   Injectable,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
-import { hash } from '@node-rs/argon2';
-import { sql } from 'drizzle-orm';
+import { hash, verify } from '@node-rs/argon2';
+import { randomUUID } from 'node:crypto';
+import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { fromDrizzle, type PgBoss } from 'pg-boss';
 import { PG_BOSS } from '../boss/boss.constants';
 import { DRIZZLE_DB } from '../db/db.constants';
 import type { Database } from '../db/db.module';
-import { users } from '../db/schema';
+import { emailConfirmation, users } from '../db/schema';
 import { ProblemException } from '../openapi/problem.schemas';
 import {
   CONFIRMATION_QUEUE,
   type ConfirmationJob,
   createConfirmationQueue,
 } from './confirmation.queue';
+import { hashToken } from './confirmation-token';
 import type { Locale } from './locale';
-
-const UNIQUE_VIOLATION = '23505';
-
-// Drizzle wraps the driver error: the code sits on the error or its cause.
-function isUniqueViolation(err: unknown): boolean {
-  for (
-    let e = err;
-    typeof e === 'object' && e !== null;
-    e = (e as { cause?: unknown }).cause
-  ) {
-    if ((e as { code?: unknown }).code === UNIQUE_VIOLATION) return true;
-  }
-  return false;
-}
 
 @Injectable()
 export class AuthService implements OnApplicationBootstrap {
@@ -50,25 +38,91 @@ export class AuthService implements OnApplicationBootstrap {
     locale: Locale,
   ): Promise<{ id: string; email: string }> {
     const passwordHash = await hash(password);
-    try {
-      // User and job commit together: no account without its mail, no mail without its account.
-      return await this.db.transaction(async (tx) => {
-        const [user] = await tx
-          .insert(users)
-          .values({ email, passwordHash })
-          .returning({ id: users.id, email: users.email });
-        if (!user) throw new Error('Insert returned no row');
-        const job: ConfirmationJob = { userId: user.id, locale };
-        await this.boss.send(CONFIRMATION_QUEUE, job, {
-          db: fromDrizzle(tx, sql),
-          singletonKey: user.id,
-        });
-        return user;
+    // User and job commit together: no account without its mail, no mail without its account.
+    const user = await this.db.transaction(async (tx) => {
+      // One statement, so concurrent registers cannot both win. An unconfirmed account is
+      // taken over (nobody can squat an address they cannot confirm); a confirmed one is left alone.
+      // Raw: drizzle's onConflictDoUpdate target only takes columns, not the lower(email) index expression.
+      const { rows } = await tx.execute<{ id: string; email: string }>(sql`
+        INSERT INTO users (email, password_hash) VALUES (${email}, ${passwordHash})
+        ON CONFLICT ((lower(email))) DO UPDATE
+          SET password_hash = excluded.password_hash, email = excluded.email
+          WHERE users.email_verified_at IS NULL
+        RETURNING id, email`);
+      const row = rows[0];
+      if (!row) return undefined;
+      // A password change kills every link issued before it.
+      await tx
+        .delete(emailConfirmation)
+        .where(eq(emailConfirmation.userId, row.id));
+      const job: ConfirmationJob = { userId: row.id, locale };
+      await this.boss.send(CONFIRMATION_QUEUE, job, {
+        db: fromDrizzle(tx, sql),
+        singletonKey: row.id,
       });
-    } catch (err) {
-      // The unique index on lower(email) is the only arbiter, so concurrent registers cannot both win.
-      if (isUniqueViolation(err)) throw new ProblemException('email-taken');
-      throw err;
+      return row;
+    });
+    if (!user) throw new ProblemException('email-taken');
+    return user;
+  }
+
+  // The password too: an unconfirmed account can be re-registered by anyone, so the
+  // link alone must not confirm it.
+  async confirm(token: string, password: string): Promise<void> {
+    const tokenHash = hashToken(token);
+    const [pending] = await this.db
+      .select({
+        userId: emailConfirmation.userId,
+        passwordHash: users.passwordHash,
+      })
+      .from(emailConfirmation)
+      .innerJoin(users, eq(users.id, emailConfirmation.userId))
+      .where(
+        and(
+          eq(emailConfirmation.tokenHash, tokenHash),
+          gt(emailConfirmation.expiresAt, sql`now()`),
+        ),
+      );
+    if (!pending) throw new ProblemException('invalid-token');
+    // Outside any transaction: no lock is held while hashing. The link stays usable on a miss.
+    if (
+      !pending.passwordHash ||
+      !(await verify(pending.passwordHash, password))
+    ) {
+      throw new ProblemException('invalid-credentials');
     }
+    await this.db.transaction(async (tx) => {
+      // Same lock order as register (users, then email_confirmation) so the two cannot deadlock;
+      // also serialises confirm against any later password change.
+      await tx.execute(
+        sql`SELECT 1 FROM users WHERE id = ${pending.userId} FOR UPDATE`,
+      );
+      // Single use: the delete is the claim. It also fails if the password changed since the check.
+      const { rows } = await tx.execute<{ user_id: string }>(sql`
+        DELETE FROM email_confirmation ec USING users u
+        WHERE ec.token_hash = ${tokenHash} AND ec.expires_at > now()
+          AND u.id = ec.user_id AND u.password_hash = ${pending.passwordHash}
+        RETURNING ec.user_id`);
+      const row = rows[0];
+      if (!row) throw new ProblemException('invalid-token');
+      await tx
+        .update(users)
+        .set({ emailVerifiedAt: sql`now()` })
+        .where(and(eq(users.id, row.user_id), isNull(users.emailVerifiedAt)));
+    });
+  }
+
+  // Always queues, so the answer and its timing never reveal whether the account exists.
+  async resend(email: string, locale: Locale): Promise<void> {
+    const [user] = await this.db
+      .select({ id: users.id, emailVerifiedAt: users.emailVerifiedAt })
+      .from(users)
+      .where(sql`lower(${users.email}) = lower(${email})`);
+    const pending = user && !user.emailVerifiedAt ? user.id : null;
+    const job: ConfirmationJob = { userId: pending, locale };
+    // Same key per user: a mail already waiting absorbs the repeat. Others get a fresh key.
+    await this.boss.send(CONFIRMATION_QUEUE, job, {
+      singletonKey: pending ?? randomUUID(),
+    });
   }
 }
