@@ -1,4 +1,26 @@
 {
+  "errors": {
+    "validation": "Some fields are not valid. Check them and try again.",
+    "unauthorized": "Your session has expired. Please log in again.",
+    "invalid-credentials": "Incorrect email or password.",
+    "invalid-token": "This link or code is invalid or has expired.",
+    "email-not-confirmed": "Please confirm your email address before logging in.",
+    "forbidden-origin": "This request was refused. Reload the app and try again.",
+    "not-found": "We could not find what you were looking for.",
+    "email-taken": "An account already exists with this email address.",
+    "already-connected": "This Telegram account is already linked.",
+    "rate-limited": "Too many attempts. Wait a minute and try again.",
+    "internal": "Something went wrong on our side. Please try again later.",
+    "forbidden": "You are not allowed to do this.",
+    "payload-too-large": "The data you sent is too large (100 kB maximum).",
+    "unsupported-media-type": "The format of the data you sent is not supported."
+  },
+  "oauthErrors": {
+    "invalid-state": "The sign-in attempt could not be verified. Please start again.",
+    "access-denied": "Access was refused, so nothing was connected.",
+    "email-not-verified": "Your Google email address is not verified, so we cannot sign you in.",
+    "provider-error": "The service had a problem. Please try again later."
+  },
   "app": { "name": "AREA" },
   "notFound": {
     "title": "Page not found",

@@ -1,4 +1,26 @@
 {
+  "errors": {
+    "validation": "Certains champs ne sont pas valides. Vérifiez-les et réessayez.",
+    "unauthorized": "Votre session a expiré. Veuillez vous reconnecter.",
+    "invalid-credentials": "Adresse e-mail ou mot de passe incorrect.",
+    "invalid-token": "Ce lien ou ce code est invalide ou a expiré.",
+    "email-not-confirmed": "Veuillez confirmer votre adresse e-mail avant de vous connecter.",
+    "forbidden-origin": "Cette requête a été refusée. Rechargez l'application et réessayez.",
+    "not-found": "Nous n'avons pas trouvé ce que vous cherchiez.",
+    "email-taken": "Un compte existe déjà avec cette adresse e-mail.",
+    "already-connected": "Ce compte Telegram est déjà lié.",
+    "rate-limited": "Trop de tentatives. Attendez une minute et réessayez.",
+    "internal": "Une erreur est survenue de notre côté. Réessayez plus tard.",
+    "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
+    "payload-too-large": "Les données envoyées sont trop volumineuses (100 ko maximum).",
+    "unsupported-media-type": "Le format des données envoyées n'est pas pris en charge."
+  },
+  "oauthErrors": {
+    "invalid-state": "La tentative de connexion n'a pas pu être vérifiée. Recommencez.",
+    "access-denied": "L'accès a été refusé, rien n'a été connecté.",
+    "email-not-verified": "Votre adresse e-mail Google n'est pas vérifiée, nous ne pouvons pas vous connecter.",
+    "provider-error": "Le service a rencontré un problème. Réessayez plus tard."
+  },
   "app": { "name": "AREA" },
   "notFound": {
     "title": "Page introuvable",
