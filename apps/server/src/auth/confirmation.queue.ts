@@ -3,8 +3,9 @@ import type { Locale } from './locale';
 
 export const CONFIRMATION_QUEUE = 'mail.send_confirmation';
 
-// A fixed pg-boss time slot, not a sliding window: two mails can fall either side of a boundary.
-export const RESEND_COOLDOWN_SECONDS = 60;
+// A fixed pg-boss slot, not a sliding window: about one mail per account per minute,
+// at most two across a slot boundary. Shared by register and resend.
+export const MAIL_COOLDOWN_SECONDS = 60;
 
 // userId is null when the address is unknown: the job then mails nothing to a stranger (resend, #41).
 export type ConfirmationJob = { userId: string | null; locale: Locale };

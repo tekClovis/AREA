@@ -16,7 +16,7 @@ import {
   CONFIRMATION_QUEUE,
   type ConfirmationJob,
   createConfirmationQueue,
-  RESEND_COOLDOWN_SECONDS,
+  MAIL_COOLDOWN_SECONDS,
 } from './confirmation.queue';
 import { hashToken } from './confirmation-token';
 import type { Locale } from './locale';
@@ -47,19 +47,18 @@ export class AuthService implements OnApplicationBootstrap {
       const { rows } = await tx.execute<{ id: string; email: string }>(sql`
         INSERT INTO users (email, password_hash) VALUES (${email}, ${passwordHash})
         ON CONFLICT ((lower(email))) DO UPDATE
-          SET password_hash = excluded.password_hash, email = excluded.email
+          SET password_hash = excluded.password_hash, email = excluded.email, updated_at = now()
           WHERE users.email_verified_at IS NULL
         RETURNING id, email`);
       const row = rows[0];
       if (!row) return undefined;
-      // A password change kills every link issued before it.
-      await tx
-        .delete(emailConfirmation)
-        .where(eq(emailConfirmation.userId, row.id));
+      // Earlier links stay: confirm needs the current password, so they only confirm the last one set.
+      // Same slot as resend: about one mail per account per minute, so register cannot flood an inbox.
       const job: ConfirmationJob = { userId: row.id, locale };
       await this.boss.send(CONFIRMATION_QUEUE, job, {
         db: fromDrizzle(tx, sql),
         singletonKey: row.id,
+        singletonSeconds: MAIL_COOLDOWN_SECONDS,
       });
       return row;
     });
@@ -93,10 +92,12 @@ export class AuthService implements OnApplicationBootstrap {
       throw new ProblemException('invalid-credentials');
     }
     await this.db.transaction(async (tx) => {
-      // Same lock order as register (users, then email_confirmation) so the two cannot deadlock;
-      // also serialises confirm against any later password change.
+      // NO KEY UPDATE, not UPDATE: the worker's email_confirmation insert takes FOR KEY SHARE on the
+      // user row (FK check), which FOR UPDATE conflicts with: that deadlocked against the worker.
+      // Lock order users, then email_confirmation; register locks only users, so the two cannot deadlock.
+      // Also serialises confirm against any later password change.
       await tx.execute(
-        sql`SELECT 1 FROM users WHERE id = ${pending.userId} FOR UPDATE`,
+        sql`SELECT 1 FROM users WHERE id = ${pending.userId} FOR NO KEY UPDATE`,
       );
       // Single use: the delete is the claim. It also fails if the password changed since the check.
       const { rows } = await tx.execute<{ user_id: string }>(sql`
@@ -121,16 +122,16 @@ export class AuthService implements OnApplicationBootstrap {
       .where(sql`lower(${users.email}) = lower(${email})`);
     const pending = user && !user.emailVerifiedAt ? user.id : null;
     const job: ConfirmationJob = { userId: pending, locale };
-    // Same key per user: a mail already waiting absorbs the repeat, and the cooldown caps one mail per
-    // window so resends cannot be used to spam an address. Only resend: register replaces the links,
-    // so its mail must always go out. Others get a fresh key, no cooldown (they mail nobody).
+    // Same key and slot as register: a mail already waiting absorbs the repeat, and the slot caps
+    // about one mail per account per minute so resends cannot be used to spam an address.
+    // Others get a fresh key, no slot (they mail nobody).
     await this.boss.send(
       CONFIRMATION_QUEUE,
       job,
       pending
         ? {
             singletonKey: pending,
-            singletonSeconds: RESEND_COOLDOWN_SECONDS,
+            singletonSeconds: MAIL_COOLDOWN_SECONDS,
           }
         : { singletonKey: randomUUID() },
     );

@@ -46,9 +46,9 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | Method | Path | OK | Notes |
 | --- | --- | --- | --- |
 | **auth** | | | |
-| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` only for a confirmed account (reveals it exists, accepted: clearer for users, rate-limited, §7); an unconfirmed one is replaced (new password, new mail), so nobody can squat an address they cannot confirm |
+| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` only for a confirmed account (reveals it exists, accepted: clearer for users, rate-limited, §7); an unconfirmed one is replaced (new password, same links, mail throttled to one per minute); re-registering a pending address resets it (griefing accepted), but confirm needs the current password, so no takeover |
 | POST | `/api/auth/confirm` 🔓 | 204 | `{ token, password }`; the password too, so confirming needs the inbox and the password (an unconfirmed account can be re-registered); wrong password → 401 `invalid-credentials`, link kept |
-| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; replaces any live token |
+| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; one mail per account per minute; the new link replaces the previous one when it is sent |
 | POST | `/api/auth/login` 🔓 | 200 | §3 |
 | POST | `/api/auth/refresh` 🔓 | 200 | §3 |
 | POST | `/api/auth/logout` 🔓 | 204 | §3; revokes the refresh token |

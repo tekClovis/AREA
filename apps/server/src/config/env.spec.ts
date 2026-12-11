@@ -108,6 +108,30 @@ describe('validateEnv', () => {
     expect(validateEnv({ ...production, SMTP_URL: url }).SMTP_URL).toBe(url);
   });
 
+  it('refuses SMTP_URL options in production and never echoes them', () => {
+    for (const query of ['?ignoreTLS=true', '?requireTLS=false']) {
+      expect(() =>
+        validateEnv({
+          ...production,
+          SMTP_URL: `smtps://user:pass@smtp-relay.brevo.com:465${query}`,
+        }),
+      ).toThrow(/must not carry options in production[\s\S]*SMTP_URL/);
+    }
+  });
+
+  it('allows SMTP_URL options outside production', () => {
+    const url = 'smtp://mailpit:1025?ignoreTLS=true';
+    expect(validateEnv({ ...base, SMTP_URL: url }).SMTP_URL).toBe(url);
+  });
+
+  it('strips trailing slashes from WEB_URL', () => {
+    for (const url of ['https://area.example/', 'https://area.example///']) {
+      expect(validateEnv({ ...base, WEB_URL: url }).WEB_URL).toBe(
+        'https://area.example',
+      );
+    }
+  });
+
   it('allows Mailpit in development and test', () => {
     for (const NODE_ENV of ['development', 'test']) {
       expect(validateEnv({ ...base, NODE_ENV }).SMTP_URL).toBe(SMTP_URL);

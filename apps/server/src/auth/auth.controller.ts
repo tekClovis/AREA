@@ -1,4 +1,5 @@
 import { Body, Controller, Headers, HttpCode, Post } from '@nestjs/common';
+import { ApiHeader, ApiNoContentResponse } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { ApiProblem } from '../openapi/problem.schemas';
 import {
@@ -16,6 +17,7 @@ export class AuthController {
 
   @Post('register')
   @ZodResponse({ status: 201, type: RegisterResponseDto })
+  @ApiHeader({ name: 'accept-language', required: false })
   @ApiProblem('validation', 'email-taken')
   register(
     @Body() body: RegisterDto,
@@ -30,6 +32,7 @@ export class AuthController {
 
   @Post('confirm')
   @HttpCode(204)
+  @ApiNoContentResponse()
   @ApiProblem('validation', 'invalid-token', 'invalid-credentials')
   confirm(@Body() body: ConfirmDto): Promise<void> {
     return this.auth.confirm(body.token, body.password);
@@ -37,6 +40,8 @@ export class AuthController {
 
   @Post('confirm/resend')
   @HttpCode(204)
+  @ApiNoContentResponse()
+  @ApiHeader({ name: 'accept-language', required: false })
   @ApiProblem('validation')
   resendConfirmation(
     @Body() body: ResendDto,

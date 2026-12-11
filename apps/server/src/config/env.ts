@@ -33,7 +33,10 @@ const envSchema = z
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     MAIL_FROM: z.string().min(1),
-    WEB_URL: z.url({ protocol: /^https?$/ }),
+    // No trailing slash: the worker appends /confirm to it.
+    WEB_URL: z
+      .url({ protocol: /^https?$/ })
+      .transform((u) => u.replace(/\/+$/, '')),
   })
   // Messages name the variable, never its value: the URL carries the SMTP password.
   .superRefine((env, ctx) => {
@@ -45,6 +48,14 @@ const envSchema = z
         code: 'custom',
         path: ['SMTP_URL'],
         message: 'must be a real SMTP server in production',
+      });
+    }
+    // A query such as ?ignoreTLS=true would override the transport's TLS settings.
+    if (smtp.search !== '') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['SMTP_URL'],
+        message: 'must not carry options in production',
       });
     }
     if (!smtp.username || !smtp.password) {

@@ -127,6 +127,10 @@ describe('auth api', () => {
 
   it('replaces an unconfirmed account on re-register', async () => {
     const first = await register('Squat@Example.org', 'first password aaaa');
+    const before = await pool.query<{ updated_at: Date }>(
+      'SELECT updated_at FROM users WHERE id = $1',
+      [first.body.id],
+    );
     const second = await register('SQUAT@example.org', 'second password bbb');
 
     expect(first.status).toBe(201);
@@ -136,9 +140,12 @@ describe('auth api', () => {
       email: 'SQUAT@example.org',
     });
     const { rows } = await pool.query(
-      "SELECT email, password_hash FROM users WHERE lower(email) = 'squat@example.org'",
+      "SELECT email, password_hash, updated_at FROM users WHERE lower(email) = 'squat@example.org'",
     );
     expect(rows).toHaveLength(1);
+    expect(rows[0].updated_at.getTime()).toBeGreaterThan(
+      before.rows[0]!.updated_at.getTime(),
+    );
     expect(rows[0].email).toBe('SQUAT@example.org');
     expect(await verify(rows[0].password_hash, 'second password bbb')).toBe(
       true,
@@ -148,7 +155,7 @@ describe('auth api', () => {
     );
   });
 
-  it('re-registering deletes the earlier links', async () => {
+  it('re-registering keeps the earlier link, which then needs the new password', async () => {
     const first = await register('links@example.org', 'first password aaaa');
     await pool.query(
       "INSERT INTO email_confirmation (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '1 hour')",
@@ -162,7 +169,11 @@ describe('auth api', () => {
       'SELECT 1 FROM email_confirmation WHERE user_id = $1',
       [first.body.id],
     );
-    expect(rows).toHaveLength(0);
+    expect(rows).toHaveLength(1);
+    const old = await confirm('known', 'first password aaaa');
+    expect(old.status).toBe(401);
+    expect(old.body.type).toBe('/errors/invalid-credentials');
+    expect((await confirm('known', 'second password bbb')).status).toBe(204);
   });
 
   it('never deadlocks a confirm against a re-registration', async () => {
@@ -227,7 +238,7 @@ describe('auth api', () => {
     const queued = (await jobs()).filter(
       (j) => (j.data as { userId: string }).userId === rows[0]!.id,
     );
-    expect(queued.length).toBeLessThanOrEqual(1);
+    expect(queued).toHaveLength(1);
   });
 
   it('answers 204 and queues one job for unknown, confirmed and unconfirmed emails', async () => {
@@ -440,6 +451,14 @@ describe('confirmation mail', () => {
   const tokenOf = (text: string) =>
     /#token=([A-Za-z0-9_-]{43})/.exec(text)![1]!;
 
+  // Register already took the user's mail slot: drop its job to act as if a minute had passed.
+  const freeSlot = (email: string) =>
+    pool.query(
+      `DELETE FROM pgboss.job WHERE name = 'mail.send_confirmation'
+       AND singleton_key = (SELECT id::text FROM users WHERE lower(email) = lower($1))`,
+      [email],
+    );
+
   it('confirms once with the mailed token', async () => {
     const res = await register('once@example.org');
     const token = tokenOf((await mailTo('once@example.org'))[0]!.text);
@@ -476,6 +495,7 @@ describe('confirmation mail', () => {
   it('a resend replaces the first token', async () => {
     await register('again@example.org');
     const first = tokenOf((await mailTo('again@example.org'))[0]!.text);
+    await freeSlot('again@example.org');
 
     expect((await resend('again@example.org')).status).toBe(204);
     const messages = await until(async () => {
@@ -489,21 +509,23 @@ describe('confirmation mail', () => {
     expect((await confirm(second)).status).toBe(204);
   }, 30_000);
 
-  it('a re-registration invalidates the earlier link', async () => {
+  const reregister = (email: string, password: string) =>
+    request(app.getHttpServer())
+      .post('/api/auth/register')
+      .send({ email, password });
+
+  it('an earlier link confirms only the current password', async () => {
     await register('rereg@example.org');
     const first = tokenOf((await mailTo('rereg@example.org'))[0]!.text);
 
-    const again = await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ email: 'rereg@example.org', password: 'another password 2' });
-    expect(again.status).toBe(201);
+    expect(
+      (await reregister('rereg@example.org', 'another password 2')).status,
+    ).toBe(201);
 
-    expect((await confirm(first, 'another password 2')).status).toBe(401);
-    const second = await until(async () => {
-      const found = await mailpit.messages('rereg@example.org');
-      return found.map((m) => tokenOf(m.text)).find((t) => t !== first);
-    });
-    expect((await confirm(second, 'another password 2')).status).toBe(204);
+    const old = await confirm(first, 'correct horse battery');
+    expect(old.status).toBe(401);
+    expect(old.body.type).toBe('/errors/invalid-credentials');
+    expect((await confirm(first, 'another password 2')).status).toBe(204);
   }, 30_000);
 
   it('refuses a wrong password and keeps the link usable', async () => {
@@ -520,23 +542,18 @@ describe('confirmation mail', () => {
   it('refuses the previous password after a re-registration', async () => {
     await register('prevpw@example.org');
     const first = tokenOf((await mailTo('prevpw@example.org'))[0]!.text);
-    await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ email: 'prevpw@example.org', password: 'another password 2' });
-    const second = await until(async () => {
-      const found = await mailpit.messages('prevpw@example.org');
-      return found.map((m) => tokenOf(m.text)).find((t) => t !== first);
-    });
+    await reregister('prevpw@example.org', 'another password 2');
 
-    const old = await confirm(second);
+    const old = await confirm(first);
     expect(old.status).toBe(401);
     expect(old.body.type).toBe('/errors/invalid-credentials');
-    expect((await confirm(second, 'another password 2')).status).toBe(204);
+    expect((await confirm(first, 'another password 2')).status).toBe(204);
   }, 30_000);
 
   it('finds the account whatever the case', async () => {
     await register('case@example.org');
     await mailTo('case@example.org');
+    await freeSlot('case@example.org');
 
     expect((await resend('CASE@EXAMPLE.ORG')).status).toBe(204);
 
@@ -561,11 +578,12 @@ describe('confirmation mail', () => {
   };
 
   it('sends at most one resend mail per minute per account', async () => {
+    await insideSlot();
     await register('cooldown@example.org');
     const [registered] = await mailsTo('cooldown@example.org', 1);
     const first = tokenOf(registered!.text);
+    await freeSlot('cooldown@example.org');
 
-    await insideSlot();
     expect((await resend('cooldown@example.org')).status).toBe(204);
     const two = await mailsTo('cooldown@example.org', 2);
     const second = two.map((m) => tokenOf(m.text)).find((t) => t !== first)!;
@@ -577,31 +595,20 @@ describe('confirmation mail', () => {
     expect((await confirm(second)).status).toBe(204);
   }, 45_000);
 
-  it('never throttles a re-registration', async () => {
+  it('throttles re-registration mails like resends', async () => {
+    await insideSlot();
     await register('rethrottle@example.org');
     const [registered] = await mailsTo('rethrottle@example.org', 1);
     const first = tokenOf(registered!.text);
-    expect((await resend('rethrottle@example.org')).status).toBe(204);
-    await mailsTo('rethrottle@example.org', 2);
 
-    const again = await request(app.getHttpServer())
-      .post('/api/auth/register')
-      .send({ email: 'rethrottle@example.org', password: 'another password 2' });
-    expect(again.status).toBe(201);
+    expect(
+      (await reregister('rethrottle@example.org', 'another password 2')).status,
+    ).toBe(201);
+    await new Promise((r) => setTimeout(r, 3_000));
 
-    const messages = await mailsTo('rethrottle@example.org', 3);
-    expect(messages).toHaveLength(3);
-    const tokens = messages.map((m) => tokenOf(m.text));
-    // Each mail replaced the previous link: only the newest one is live.
-    const live = await until(async () => {
-      for (const t of tokens) {
-        if (t !== first && (await confirm(t, 'another password 2')).status === 204)
-          return t;
-      }
-      return undefined;
-    });
-    expect(live).toBeDefined();
-  }, 30_000);
+    expect(await mailpit.messages('rethrottle@example.org')).toHaveLength(1);
+    expect((await confirm(first, 'another password 2')).status).toBe(204);
+  }, 45_000);
 
   it('mails nothing for an unknown email', async () => {
     expect((await resend('nobody@example.org')).status).toBe(204);

@@ -256,6 +256,11 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getRegisterMutationOptions(options), queryClient);
     }
 
+export type confirmResponse204 = {
+  data: void
+  status: 204
+}
+
 export type confirmResponse400 = {
   data: ValidationProblem
   status: 400
@@ -266,12 +271,12 @@ export type confirmResponse401 = {
   status: 401
 }
 
-;
+export type confirmResponseSuccess = (confirmResponse204) & {
+  headers: Headers;
+};
 export type confirmResponseError = (confirmResponse400 | confirmResponse401) & {
   headers: Headers;
 };
-
-export type confirmResponse = (confirmResponseError)
 
 export const getConfirmUrl = () => {
 
@@ -281,9 +286,9 @@ export const getConfirmUrl = () => {
   return `/api/auth/confirm`
 }
 
-export const confirm = async (confirmDto: ConfirmDto, options?: Parameters<typeof apiFetch>[1]): Promise<confirmResponse> => {
+export const confirm = async (confirmDto: ConfirmDto, options?: Parameters<typeof apiFetch>[1]): Promise<confirmResponseSuccess> => {
 
-  return apiFetch<confirmResponse>(getConfirmUrl(),
+  return apiFetch<confirmResponseSuccess>(getConfirmUrl(),
   {
     ...options,
     method: 'POST',
@@ -341,17 +346,22 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       return useMutation(getConfirmMutationOptions(options), queryClient);
     }
 
+export type resendConfirmationResponse204 = {
+  data: void
+  status: 204
+}
+
 export type resendConfirmationResponse400 = {
   data: ValidationProblem
   status: 400
 }
 
-;
+export type resendConfirmationResponseSuccess = (resendConfirmationResponse204) & {
+  headers: Headers;
+};
 export type resendConfirmationResponseError = (resendConfirmationResponse400) & {
   headers: Headers;
 };
-
-export type resendConfirmationResponse = (resendConfirmationResponseError)
 
 export const getResendConfirmationUrl = () => {
 
@@ -361,9 +371,9 @@ export const getResendConfirmationUrl = () => {
   return `/api/auth/confirm/resend`
 }
 
-export const resendConfirmation = async (resendDto: ResendDto, options?: Parameters<typeof apiFetch>[1]): Promise<resendConfirmationResponse> => {
+export const resendConfirmation = async (resendDto: ResendDto, options?: Parameters<typeof apiFetch>[1]): Promise<resendConfirmationResponseSuccess> => {
 
-  return apiFetch<resendConfirmationResponse>(getResendConfirmationUrl(),
+  return apiFetch<resendConfirmationResponseSuccess>(getResendConfirmationUrl(),
   {
     ...options,
     method: 'POST',
