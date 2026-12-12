@@ -10,5 +10,13 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    coverage: {
+      provider: 'v8',
+      // Logic only: routes, main.tsx and the theme are wiring, checked by running the app.
+      include: ['src/features/**/*.ts'],
+      exclude: ['src/**/*.test.ts'],
+      // Below this, `npm test` exits non-zero and CI fails.
+      thresholds: { branches: 90 },
+    },
   },
 });
