@@ -17,9 +17,36 @@ export function setHeaders(get: () => Record<string, string>): void {
 // Orval picks up this exported name to type thrown errors: ErrorType<ProblemDetails | ...>.
 export type ErrorType<TBody> = Error & { status: number; info: TBody };
 
+// Called once when a request gets 401 `/errors/unauthorized` (expired access token). It
+// refreshes the session and returns true to replay the request with the new headers.
+let onUnauthorized: (() => Promise<boolean>) | null = null;
+
+export function setUnauthorizedHandler(
+  handler: (() => Promise<boolean>) | null,
+): void {
+  onUnauthorized = handler;
+}
+
+function isUnauthorized(err: unknown): boolean {
+  const { status, info } = err as Partial<ErrorType<{ type?: unknown }>>;
+  return status === 401 && info?.type === '/errors/unauthorized';
+}
+
 // Throws on non-2xx so TanStack Query's `isError` / `onError` fire with the typed body.
 // T is Orval's `{ data, status, headers }` success type for the operation.
+// Only `unauthorized` triggers the refresh: `invalid-credentials` and `invalid-token` are
+// answers (wrong password, dead link), not an expired session.
 export async function apiFetch<T>(url: string, init: RequestInit): Promise<T> {
+  try {
+    return await send<T>(url, init);
+  } catch (err) {
+    if (onUnauthorized === null || !isUnauthorized(err)) throw err;
+    if (!(await onUnauthorized())) throw err;
+    return send<T>(url, init);
+  }
+}
+
+async function send<T>(url: string, init: RequestInit): Promise<T> {
   const headers = new Headers(getHeaders());
   new Headers(init.headers).forEach((value, key) => headers.set(key, value));
   const res = await fetch(`${baseUrl}${url}`, { ...init, headers });
