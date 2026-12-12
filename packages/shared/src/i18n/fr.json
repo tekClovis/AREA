@@ -42,5 +42,62 @@
       "saved": "Adresse du serveur enregistrée.",
       "saveFailed": "L’adresse n’a pas pu être enregistrée. Réessayez."
     }
+  },
+  "auth": {
+    "tabs": {
+      "label": "Se connecter ou créer un compte",
+      "signIn": "Connexion",
+      "register": "Créer un compte"
+    },
+    "signIn": {
+      "title": "Connexion à AREA",
+      "subtitle": "Construisez vos workflows ici. Suivez-les en déplacement avec l’application AREA.",
+      "submit": "Se connecter",
+      "confirmed": "Votre adresse e-mail est confirmée. Vous pouvez vous connecter."
+    },
+    "register": {
+      "title": "Créez votre compte AREA",
+      "subtitle": "Construisez vos workflows ici. Suivez-les en déplacement avec l’application AREA.",
+      "submit": "Créer un compte"
+    },
+    "fields": {
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "passwordHint": "12 caractères minimum."
+    },
+    "validation": {
+      "emailRequired": "Saisissez votre adresse e-mail.",
+      "emailInvalid": "Cette adresse e-mail n’est pas valide.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "passwordTooShort": "Utilisez au moins 12 caractères.",
+      "passwordTooLong": "Utilisez 128 caractères au maximum."
+    },
+    "confirmEmail": {
+      "title": "Confirmez votre adresse e-mail",
+      "body": "Nous avons envoyé un lien à <strong>{{email}}</strong>. Ouvrez-le sur n’importe quel appareil pour activer votre compte, puis connectez-vous.",
+      "resend": "Renvoyer le lien",
+      "resent": "Si ce compte attend sa confirmation, un nouveau lien est en route.",
+      "goToSignIn": "Aller à la connexion",
+      "noEmail": "Pas d’e-mail après quelques minutes ? Vérifiez vos courriers indésirables ou <link>utilisez une autre adresse</link>."
+    },
+    "confirm": {
+      "title": "Activez votre compte",
+      "body": "Saisissez votre mot de passe pour terminer la confirmation de votre adresse e-mail.",
+      "submit": "Confirmer le compte",
+      "wrongPassword": "Mot de passe incorrect."
+    },
+    "logout": "Se déconnecter",
+    "example": {
+      "label": "Exemple de workflow",
+      "title": "Quand quelque chose se passe dans une application, AREA s’occupe des étapes suivantes.",
+      "when": "Quand",
+      "if": "Si",
+      "then": "Alors",
+      "and": "Et",
+      "trigger": "une issue est ouverte sur GitHub",
+      "condition": "ses étiquettes contiennent « bug »",
+      "reaction": "créer une tâche Todoist",
+      "alert": "prévenir l’équipe sur Telegram"
+    }
   }
 }

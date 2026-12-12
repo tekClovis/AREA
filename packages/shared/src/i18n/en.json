@@ -42,5 +42,62 @@
       "saved": "Server address saved.",
       "saveFailed": "The address could not be saved. Try again."
     }
+  },
+  "auth": {
+    "tabs": {
+      "label": "Sign in or create an account",
+      "signIn": "Sign in",
+      "register": "Create account"
+    },
+    "signIn": {
+      "title": "Sign in to AREA",
+      "subtitle": "Build workflows here. Follow them on the go with the AREA app.",
+      "submit": "Sign in",
+      "confirmed": "Your email is confirmed. You can sign in now."
+    },
+    "register": {
+      "title": "Create your AREA account",
+      "subtitle": "Build workflows here. Follow them on the go with the AREA app.",
+      "submit": "Create account"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least 12 characters."
+    },
+    "validation": {
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "This email address is not valid.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "Use at least 12 characters.",
+      "passwordTooLong": "Use at most 128 characters."
+    },
+    "confirmEmail": {
+      "title": "Confirm your email",
+      "body": "We sent a link to <strong>{{email}}</strong>. Open it on any device to activate your account, then sign in.",
+      "resend": "Resend the link",
+      "resent": "If this account is waiting for confirmation, a new link is on its way.",
+      "goToSignIn": "Go to sign in",
+      "noEmail": "No email after a few minutes? Check your spam folder, or <link>use a different address</link>."
+    },
+    "confirm": {
+      "title": "Activate your account",
+      "body": "Enter your password to finish confirming your email address.",
+      "submit": "Confirm account",
+      "wrongPassword": "Incorrect password."
+    },
+    "logout": "Log out",
+    "example": {
+      "label": "Example workflow",
+      "title": "When something happens in one app, AREA does the next steps for you.",
+      "when": "When",
+      "if": "If",
+      "then": "Then",
+      "and": "And",
+      "trigger": "an issue opens on GitHub",
+      "condition": "its labels include “bug”",
+      "reaction": "create a Todoist task",
+      "alert": "alert the team on Telegram"
+    }
   }
 }
