@@ -27,5 +27,20 @@
     "body": "Cette page n’existe pas ou a été déplacée.",
     "home": "Retour à l’accueil"
   },
-  "language": { "label": "Langue" }
+  "language": { "label": "Langue" },
+  "home": {
+    "settings": "Paramètres",
+    "serverAddress": "Serveur : {{address}}"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "save": "Enregistrer",
+    "serverAddress": {
+      "label": "Adresse du serveur",
+      "hint": "Incluez http:// ou https://, et le port pour http.",
+      "invalid": "Saisissez une adresse comme http://192.168.1.10:8080.",
+      "saved": "Adresse du serveur enregistrée.",
+      "saveFailed": "L’adresse n’a pas pu être enregistrée. Réessayez."
+    }
+  }
 }

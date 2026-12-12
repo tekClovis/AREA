@@ -27,5 +27,20 @@
     "body": "This page does not exist or was moved.",
     "home": "Back to home"
   },
-  "language": { "label": "Language" }
+  "language": { "label": "Language" },
+  "home": {
+    "settings": "Settings",
+    "serverAddress": "Server: {{address}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "save": "Save",
+    "serverAddress": {
+      "label": "Server address",
+      "hint": "Include http:// or https://, and the port for http.",
+      "invalid": "Enter an address like http://192.168.1.10:8080.",
+      "saved": "Server address saved.",
+      "saveFailed": "The address could not be saved. Try again."
+    }
+  }
 }
