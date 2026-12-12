@@ -194,6 +194,7 @@ A new `type` = its row here + en/fr messages in `@area/shared`, same PR.
 - `operationId` = controller method name (`operationIdFactory: (_, method) => method`), unique: `register`, `listWorkflows`, `getRun`.
 - One tag per module: `auth`, `connections`, `catalog`, `workflows`, `health`.
 - **Every response declared:** §4 types with literal `status`; 401 on protected routes, 429 on throttled ones, 302 + `Location` on redirects; `/about.json` included.
+- **Contract test:** server tests send requests through `request` from `apps/server/test/contract.ts` (ESLint forbids importing `supertest` directly). Each response to a route of the committed `openapi.json` must have a declared status and content type and a body that matches its schema, or the test fails. Routes absent from the document, such as test-only probes, are not checked.
 - Security schemes: `bearer` (JWT) on protected routes; `refreshCookie` (cookie `refresh_token`) on refresh and logout.
 - Errors are declared as `application/problem+json` with `@ApiProblem(...types)` (`src/openapi/problem.schemas.ts`). Checked at #37: Orval 8.52.0 types them like `application/json` (hooks throw `ErrorType<ValidationProblem | EmailTakenProblem>`), so the wire stays RFC 9457.
 - `npm run generate` writes `openapi.json` then the Orval client (`packages/shared/src/api/generated.ts`); CI reruns it and fails on diff of both.

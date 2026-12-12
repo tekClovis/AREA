@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { Writable } from 'node:stream';
 import { pinoHttp } from 'pino-http';
-import request from 'supertest';
+import { request } from '../../test/contract';
 import { describe, expect, it, vi } from 'vitest';
 import { httpLoggerOptions } from './logger';
 

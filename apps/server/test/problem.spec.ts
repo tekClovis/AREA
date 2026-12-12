@@ -13,7 +13,7 @@ import {
 import { DrizzleQueryError } from 'drizzle-orm';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { createZodDto, ZodResponse } from 'nestjs-zod';
-import request from 'supertest';
+import { request } from './contract';
 import {
   afterAll,
   afterEach,
