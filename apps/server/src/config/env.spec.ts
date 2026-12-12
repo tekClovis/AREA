@@ -15,6 +15,7 @@ const base = () => ({
   WEB_URL,
   TOKEN_ENCRYPTION_KEYS: `v1:${key()}`,
   TOKEN_ENCRYPTION_ACTIVE_KEY_ID: 'v1',
+  JWT_SECRET: 'j'.repeat(32),
 });
 const production = () => ({ ...base(), NODE_ENV: 'production' });
 
@@ -80,6 +81,24 @@ describe('validateEnv', () => {
       delete rest[name];
       expect(() => validateEnv(rest)).toThrow(new RegExp(name));
     }
+  });
+
+  it('requires a JWT_SECRET of at least 32 characters, never echoing it', () => {
+    expect(() => validateEnv({ ...base(), JWT_SECRET: undefined })).toThrow(
+      /JWT_SECRET/,
+    );
+
+    const short = 's3cr3t'.padEnd(31, 'x');
+    expect(() => validateEnv({ ...base(), JWT_SECRET: short })).toThrow(
+      expect.objectContaining({
+        message: expect.stringMatching(/JWT_SECRET/),
+      }),
+    );
+    expect(() => validateEnv({ ...base(), JWT_SECRET: short })).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining(short) }),
+    );
+
+    expect(validateEnv(base()).JWT_SECRET).toBe('j'.repeat(32));
   });
 
   it('accepts only smtp:// or smtps:// and http(s) WEB_URL', () => {

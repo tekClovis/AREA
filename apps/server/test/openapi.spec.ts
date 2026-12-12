@@ -2,6 +2,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { startApp } from './start-app';
+import { ProtectedController } from './test-controllers';
 
 describe('openapi', () => {
   let app: NestExpressApplication;
@@ -78,5 +79,89 @@ describe('openapi', () => {
     for (const url of ['/api/docs-json', '/api/docs-yaml']) {
       expect((await request(server).get(url)).status, url).toBe(404);
     }
+  });
+
+  type Operation = {
+    operationId?: string;
+    security?: Record<string, string[]>[];
+    requestBody?: { required?: boolean };
+    responses: Record<
+      string,
+      { content?: Record<string, { schema: unknown }> }
+    >;
+  };
+  const document = async (server = app) =>
+    (await request(server.getHttpServer()).get('/api/openapi.json')).body as {
+      paths: Record<string, Record<string, Operation>>;
+      components: { schemas: Record<string, unknown> };
+    };
+
+  it('declares login, refresh and logout', async () => {
+    const { paths } = await document();
+
+    expect(paths['/api/auth/login']?.post?.operationId).toBe('login');
+    expect(paths['/api/auth/refresh']?.post?.operationId).toBe('refresh');
+    expect(paths['/api/auth/logout']?.post?.operationId).toBe('logout');
+  });
+
+  it('takes the refresh cookie, and an optional body, on refresh and logout', async () => {
+    const { paths } = await document();
+
+    for (const path of ['/api/auth/refresh', '/api/auth/logout']) {
+      const op = paths[path]!.post!;
+      expect(op.security, path).toEqual([{ refreshCookie: [] }]);
+      // The web app sends no body: the cookie carries the token.
+      expect(op.requestBody?.required, path).toBe(false);
+    }
+  });
+
+  it('asks no access token on the public auth routes', async () => {
+    const { paths } = await document();
+
+    for (const [path, item] of Object.entries(paths)) {
+      for (const op of Object.values(item)) {
+        expect(JSON.stringify(op.security ?? []), path).not.toContain('bearer');
+      }
+    }
+  });
+
+  it('never leaks the public marker into the document', async () => {
+    const text = (await request(app.getHttpServer()).get('/api/openapi.json'))
+      .text;
+
+    expect(text).not.toContain('x-public');
+  });
+
+  describe('a protected route', () => {
+    let guarded: NestExpressApplication;
+
+    beforeAll(async () => {
+      guarded = await startApp([ProtectedController]);
+    });
+
+    afterAll(async () => {
+      await guarded.close();
+    });
+
+    it('declares the bearer scheme and its 401 without being told', async () => {
+      const { paths, components } = await document(guarded);
+
+      const op = paths['/api/test/protected']!.get!;
+      expect(op.security).toEqual([{ bearer: [] }]);
+      expect(op.responses['401']?.content).toEqual({
+        'application/problem+json': {
+          schema: { $ref: '#/components/schemas/UnauthorizedProblem' },
+        },
+      });
+      expect(components.schemas.UnauthorizedProblem).toBeDefined();
+    });
+
+    it('declares it on every HTTP method, not only the common ones', async () => {
+      const { paths } = await document(guarded);
+
+      expect(paths['/api/test/protected']!.head!.security).toEqual([
+        { bearer: [] },
+      ]);
+    });
   });
 });

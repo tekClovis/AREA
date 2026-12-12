@@ -8,7 +8,7 @@ import {
 import { users } from './users';
 
 // drizzle-orm/pg-core has no bytea column.
-const bytea = customType<{ data: Buffer }>({
+export const bytea = customType<{ data: Buffer }>({
   dataType: () => 'bytea',
 });
 

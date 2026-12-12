@@ -40,6 +40,8 @@ const envSchema = z
       .transform((u) => u.replace(/\/+$/, '')),
     TOKEN_ENCRYPTION_KEYS: z.string().min(1),
     TOKEN_ENCRYPTION_ACTIVE_KEY_ID: z.string().min(1),
+    // Signs the 15-minute access JWTs (HS256); 32+ characters so it cannot be guessed.
+    JWT_SECRET: z.string().min(32),
   })
   // Messages name the variable, never its value: the keyring holds key material and
   // the SMTP URL carries a password. parseKeyring's messages name only the key id.
