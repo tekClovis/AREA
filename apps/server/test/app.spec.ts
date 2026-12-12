@@ -1,6 +1,6 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import request from 'supertest';
+import { request } from './contract';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeBoss } from './fake-boss';
 
