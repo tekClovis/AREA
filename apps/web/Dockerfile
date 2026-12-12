@@ -1,8 +1,7 @@
 # The web app served by nginx, which also proxies /api/ to the api service.
 # Build from the repo root:
 #   docker build -f apps/web/Dockerfile .
-# glibc, not Alpine: the lockfile records only the glibc build of lightningcss (Vite).
-FROM node:24-slim AS build
+FROM node:24-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json tsconfig.base.json ./
 COPY apps/web/package.json apps/web/
