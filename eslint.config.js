@@ -16,6 +16,8 @@ export default defineConfig(
     '**/build/',
     '**/coverage/',
     '**/.expo/',
+    'apps/mobile/android/',
+    'apps/mobile/ios/',
     'apps/server/drizzle/',
     'packages/shared/src/api/generated.ts',
   ]),
@@ -29,6 +31,11 @@ export default defineConfig(
       jsxA11y.flatConfigs.recommended,
       reactHooks.configs.flat['recommended-latest'],
     ],
+  },
+  {
+    // Accessibility lint for mobile (react-native-a11y) comes with the first real screens.
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    extends: [reactHooks.configs.flat['recommended-latest']],
   },
   {
     // #38: every response in the server tests is checked against openapi.json.
