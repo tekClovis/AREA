@@ -6,7 +6,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Pool } from 'pg';
 import { pinoHttp } from 'pino-http';
-import request from 'supertest';
+import { request } from './contract';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { httpLoggerOptions } from '../src/config/logger';
 import { startPostgres } from './postgres';
@@ -264,7 +264,7 @@ describe('session api', () => {
     return body ? req.send(body) : req;
   };
   const web = { Host: HOST, Origin: OWN_ORIGIN };
-  const cookieOf = (res: request.Response) =>
+  const cookieOf = (res: Awaited<ReturnType<typeof post>>) =>
     (res.headers['set-cookie'] as unknown as string[] | undefined)?.[0] ?? '';
   const tokenIn = (cookie: string) =>
     /^refresh_token=([^;]*)/.exec(cookie)?.[1] ?? '';
@@ -394,7 +394,7 @@ describe('session api', () => {
       const { id, refreshToken } = await session('tabs@example.org');
       // Hold the row so both refreshes are inside Postgres at once, not one after the other.
       const blocker = await pool.connect();
-      let pending: Promise<request.Response[]>;
+      let pending: Promise<Awaited<ReturnType<typeof post>>[]>;
       try {
         await blocker.query('BEGIN');
         await blocker.query(
