@@ -11,5 +11,6 @@
     "noEmit": true,
     "types": ["jest"]
   },
-  "include": ["app", "src", "expo-env.d.ts"]
+  // `expo start` manages this list (and deletes expo-env.d.ts while typed routes are off).
+  "include": ["app", "src"]
 }
