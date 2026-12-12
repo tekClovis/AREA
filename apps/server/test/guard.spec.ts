@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import request from 'supertest';
+import { request } from './contract';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { signJwt } from './jwt';
 import { startApp } from './start-app';
