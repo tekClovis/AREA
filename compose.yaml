@@ -17,6 +17,8 @@ x-server: &server
     SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
     MAIL_FROM: ${MAIL_FROM:-AREA <no-reply@area.localhost>}
     WEB_URL: ${WEB_URL:-http://localhost:8081}
+    # Only the web container's X-Forwarded-* is trusted (docs/architecture/api.md §1).
+    TRUSTED_PROXY: ${TRUSTED_PROXY:-172.20.0.10}
 
 services:
   db:
@@ -56,6 +58,21 @@ services:
         condition: service_started
     networks: [area]
 
+  # Serves the web app and proxies /api/ to api (docs/architecture/api.md §1).
+  # Its address is the only proxy the api trusts (TRUSTED_PROXY).
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: area-web
+    ports: ['8081:8081']
+    depends_on:
+      api:
+        condition: service_started
+    networks:
+      area:
+        ipv4_address: 172.20.0.10
+
   # Catches outgoing mail in development; inbox at http://localhost:8025.
   # Development only: docker compose --profile dev up (or COMPOSE_PROFILES=dev).
   mailpit:
@@ -66,6 +83,10 @@ services:
 
 networks:
   area:
+    # Fixed so the web container keeps the address TRUSTED_PROXY names.
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
 
 volumes:
   db-data:
