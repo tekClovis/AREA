@@ -1,0 +1,16 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    // Both needed to type-check @area/shared, which imports with .ts extensions.
+    "moduleDetection": "force",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "types": ["jest"]
+  },
+  // `expo start` manages this list (and deletes expo-env.d.ts while typed routes are off).
+  "include": ["app", "src"]
+}
