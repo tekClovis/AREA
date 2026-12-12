@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { usePalette } from '../../components/use-palette.ts';
 import { changeLanguage } from '../../i18n.ts';
+import { ColorSchemeToggle } from './color-scheme-toggle.tsx';
 import { saveServerAddress } from './server-address.ts';
 import { useServerAddress } from './use-server-address.ts';
 
@@ -101,6 +102,9 @@ export function SettingsScreen() {
           );
         })}
       </View>
+
+      <Text style={[text, styles.section]}>{t('colorScheme.label')}</Text>
+      <ColorSchemeToggle />
     </View>
   );
 }
