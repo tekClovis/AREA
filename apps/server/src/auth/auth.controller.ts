@@ -6,6 +6,7 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -37,9 +38,11 @@ import {
 import { pickLocale } from './locale';
 import { Public } from './public.decorator';
 import { type Session, SessionService } from './session.service';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Public()
 @Controller('auth')
+@UseGuards(ThrottlerGuard)
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
@@ -49,7 +52,7 @@ export class AuthController {
   @Post('register')
   @ZodResponse({ status: 201, type: RegisterResponseDto })
   @ApiHeader({ name: 'accept-language', required: false })
-  @ApiProblem('validation', 'email-taken')
+  @ApiProblem('validation', 'email-taken', 'rate-limited')
   register(
     @Body() body: RegisterDto,
     @Headers('accept-language') acceptLanguage?: string,
@@ -64,7 +67,12 @@ export class AuthController {
   @Post('confirm')
   @HttpCode(204)
   @ApiNoContentResponse()
-  @ApiProblem('validation', 'invalid-token', 'invalid-credentials')
+  @ApiProblem(
+    'validation',
+    'invalid-token',
+    'invalid-credentials',
+    'rate-limited',
+  )
   confirm(@Body() body: ConfirmDto): Promise<void> {
     return this.auth.confirm(body.token, body.password);
   }
@@ -73,7 +81,7 @@ export class AuthController {
   @HttpCode(204)
   @ApiNoContentResponse()
   @ApiHeader({ name: 'accept-language', required: false })
-  @ApiProblem('validation')
+  @ApiProblem('validation', 'rate-limited')
   resendConfirmation(
     @Body() body: ResendDto,
     @Headers('accept-language') acceptLanguage?: string,
@@ -89,6 +97,7 @@ export class AuthController {
     'invalid-credentials',
     'email-not-confirmed',
     'forbidden-origin',
+    'rate-limited',
   )
   async login(
     @Body() body: LoginDto,
@@ -107,7 +116,7 @@ export class AuthController {
   @ApiBody({ type: RefreshDto, required: false })
   @HttpCode(200)
   @ZodResponse({ status: 200, type: SessionResponseDto })
-  @ApiProblem('validation', 'invalid-token', 'forbidden-origin')
+  @ApiProblem('validation', 'invalid-token', 'forbidden-origin', 'rate-limited')
   async refresh(
     @Body() body: RefreshDto,
     @Req() req: ChannelRequest,
@@ -125,7 +134,7 @@ export class AuthController {
   @ApiBody({ type: RefreshDto, required: false })
   @HttpCode(204)
   @ApiNoContentResponse()
-  @ApiProblem('validation', 'forbidden-origin')
+  @ApiProblem('validation', 'forbidden-origin', 'rate-limited')
   async logout(
     @Body() body: RefreshDto,
     @Req() req: ChannelRequest,

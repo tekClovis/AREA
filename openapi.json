@@ -54,6 +54,16 @@
               }
             },
             "description": ""
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitedProblem"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "tags": ["Auth"]
@@ -103,6 +113,16 @@
               }
             },
             "description": ""
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitedProblem"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "tags": ["Auth"]
@@ -140,6 +160,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitedProblem"
                 }
               }
             },
@@ -210,6 +240,16 @@
               }
             },
             "description": ""
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitedProblem"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "tags": ["Auth"]
@@ -269,6 +309,16 @@
               }
             },
             "description": ""
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitedProblem"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "security": [
@@ -312,6 +362,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ForbiddenOriginProblem"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RateLimitedProblem"
                 }
               }
             },
@@ -401,6 +461,26 @@
           "status": {
             "type": "number",
             "enum": [409]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "title", "status"]
+      },
+      "RateLimitedProblem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["/errors/rate-limited"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "number",
+            "enum": [429]
           },
           "detail": {
             "type": "string"

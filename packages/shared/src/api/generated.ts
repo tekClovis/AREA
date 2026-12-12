@@ -66,6 +66,27 @@ export interface EmailTakenProblem {
   detail?: string;
 }
 
+export type RateLimitedProblemType = typeof RateLimitedProblemType[keyof typeof RateLimitedProblemType];
+
+
+export const RateLimitedProblemType = {
+  '/errors/rate-limited': '/errors/rate-limited',
+} as const;
+
+export type RateLimitedProblemStatus = typeof RateLimitedProblemStatus[keyof typeof RateLimitedProblemStatus];
+
+
+export const RateLimitedProblemStatus = {
+  NUMBER_429: 429,
+} as const;
+
+export interface RateLimitedProblem {
+  type: RateLimitedProblemType;
+  title: string;
+  status: RateLimitedProblemStatus;
+  detail?: string;
+}
+
 export interface RegisterDto {
   /** @pattern ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$ */
   email: string;
@@ -267,10 +288,15 @@ export type registerResponse409 = {
   status: 409
 }
 
+export type registerResponse429 = {
+  data: RateLimitedProblem
+  status: 429
+}
+
 export type registerResponseSuccess = (registerResponse201) & {
   headers: Headers;
 };
-export type registerResponseError = (registerResponse400 | registerResponse409) & {
+export type registerResponseError = (registerResponse400 | registerResponse409 | registerResponse429) & {
   headers: Headers;
 };
 
@@ -299,7 +325,7 @@ export const register = async (registerDto: RegisterDto, options?: Parameters<ty
 
 export const getRegisterMutationKey = () => ['register'] as const;
 
-export const getRegisterMutationOptions = <TError = ErrorType<ValidationProblem | EmailTakenProblem>,
+export const getRegisterMutationOptions = <TError = ErrorType<ValidationProblem | EmailTakenProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext> => {
 
@@ -328,10 +354,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RegisterMutationResult = NonNullable<Awaited<ReturnType<typeof register>>>
     export type RegisterMutationBody = RegisterDto
-    export type RegisterMutationError = ErrorType<ValidationProblem | EmailTakenProblem>
+    export type RegisterMutationError = ErrorType<ValidationProblem | EmailTakenProblem | RateLimitedProblem>
     export type RegisterMutationVariables = {data: RegisterDto}
 
-    export const useRegister = <TError = ErrorType<ValidationProblem | EmailTakenProblem>,
+    export const useRegister = <TError = ErrorType<ValidationProblem | EmailTakenProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof register>>, TError,RegisterMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof register>>,
@@ -357,10 +383,15 @@ export type confirmResponse401 = {
   status: 401
 }
 
+export type confirmResponse429 = {
+  data: RateLimitedProblem
+  status: 429
+}
+
 export type confirmResponseSuccess = (confirmResponse204) & {
   headers: Headers;
 };
-export type confirmResponseError = (confirmResponse400 | confirmResponse401) & {
+export type confirmResponseError = (confirmResponse400 | confirmResponse401 | confirmResponse429) & {
   headers: Headers;
 };
 
@@ -389,7 +420,7 @@ export const confirm = async (confirmDto: ConfirmDto, options?: Parameters<typeo
 
 export const getConfirmMutationKey = () => ['confirm'] as const;
 
-export const getConfirmMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem>,
+export const getConfirmMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirm>>, TError,ConfirmMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof confirm>>, TError,ConfirmMutationVariables, TContext> => {
 
@@ -418,10 +449,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof confirm>>>
     export type ConfirmMutationBody = ConfirmDto
-    export type ConfirmMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem>
+    export type ConfirmMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem | RateLimitedProblem>
     export type ConfirmMutationVariables = {data: ConfirmDto}
 
-    export const useConfirm = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem>,
+    export const useConfirm = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | InvalidCredentialsProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirm>>, TError,ConfirmMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof confirm>>,
@@ -442,10 +473,15 @@ export type resendConfirmationResponse400 = {
   status: 400
 }
 
+export type resendConfirmationResponse429 = {
+  data: RateLimitedProblem
+  status: 429
+}
+
 export type resendConfirmationResponseSuccess = (resendConfirmationResponse204) & {
   headers: Headers;
 };
-export type resendConfirmationResponseError = (resendConfirmationResponse400) & {
+export type resendConfirmationResponseError = (resendConfirmationResponse400 | resendConfirmationResponse429) & {
   headers: Headers;
 };
 
@@ -474,7 +510,7 @@ export const resendConfirmation = async (resendDto: ResendDto, options?: Paramet
 
 export const getResendConfirmationMutationKey = () => ['resendConfirmation'] as const;
 
-export const getResendConfirmationMutationOptions = <TError = ErrorType<ValidationProblem>,
+export const getResendConfirmationMutationOptions = <TError = ErrorType<ValidationProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendConfirmation>>, TError,ResendConfirmationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof resendConfirmation>>, TError,ResendConfirmationMutationVariables, TContext> => {
 
@@ -503,10 +539,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type ResendConfirmationMutationResult = NonNullable<Awaited<ReturnType<typeof resendConfirmation>>>
     export type ResendConfirmationMutationBody = ResendDto
-    export type ResendConfirmationMutationError = ErrorType<ValidationProblem>
+    export type ResendConfirmationMutationError = ErrorType<ValidationProblem | RateLimitedProblem>
     export type ResendConfirmationMutationVariables = {data: ResendDto}
 
-    export const useResendConfirmation = <TError = ErrorType<ValidationProblem>,
+    export const useResendConfirmation = <TError = ErrorType<ValidationProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resendConfirmation>>, TError,ResendConfirmationMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof resendConfirmation>>,
@@ -537,10 +573,15 @@ export type loginResponse403 = {
   status: 403
 }
 
+export type loginResponse429 = {
+  data: RateLimitedProblem
+  status: 429
+}
+
 export type loginResponseSuccess = (loginResponse200) & {
   headers: Headers;
 };
-export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403) & {
+export type loginResponseError = (loginResponse400 | loginResponse401 | loginResponse403 | loginResponse429) & {
   headers: Headers;
 };
 
@@ -569,7 +610,7 @@ export const login = async (loginDto: LoginDto, options?: Parameters<typeof apiF
 
 export const getLoginMutationKey = () => ['login'] as const;
 
-export const getLoginMutationOptions = <TError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem>,
+export const getLoginMutationOptions = <TError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext> => {
 
@@ -598,10 +639,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type LoginMutationResult = NonNullable<Awaited<ReturnType<typeof login>>>
     export type LoginMutationBody = LoginDto
-    export type LoginMutationError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem>
+    export type LoginMutationError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem | RateLimitedProblem>
     export type LoginMutationVariables = {data: LoginDto}
 
-    export const useLogin = <TError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem>,
+    export const useLogin = <TError = ErrorType<ValidationProblem | InvalidCredentialsProblem | EmailNotConfirmedProblem | ForbiddenOriginProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof login>>, TError,LoginMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof login>>,
@@ -632,10 +673,15 @@ export type refreshResponse403 = {
   status: 403
 }
 
+export type refreshResponse429 = {
+  data: RateLimitedProblem
+  status: 429
+}
+
 export type refreshResponseSuccess = (refreshResponse200) & {
   headers: Headers;
 };
-export type refreshResponseError = (refreshResponse400 | refreshResponse401 | refreshResponse403) & {
+export type refreshResponseError = (refreshResponse400 | refreshResponse401 | refreshResponse403 | refreshResponse429) & {
   headers: Headers;
 };
 
@@ -664,7 +710,7 @@ export const refresh = async (refreshDto?: RefreshDto, options?: Parameters<type
 
 export const getRefreshMutationKey = () => ['refresh'] as const;
 
-export const getRefreshMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>,
+export const getRefreshMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext> => {
 
@@ -693,10 +739,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type RefreshMutationResult = NonNullable<Awaited<ReturnType<typeof refresh>>>
     export type RefreshMutationBody = RefreshDto | undefined
-    export type RefreshMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>
+    export type RefreshMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem | RateLimitedProblem>
     export type RefreshMutationVariables = {data?: RefreshDto}
 
-    export const useRefresh = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>,
+    export const useRefresh = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof refresh>>, TError,RefreshMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof refresh>>,
@@ -722,10 +768,15 @@ export type logoutResponse403 = {
   status: 403
 }
 
+export type logoutResponse429 = {
+  data: RateLimitedProblem
+  status: 429
+}
+
 export type logoutResponseSuccess = (logoutResponse204) & {
   headers: Headers;
 };
-export type logoutResponseError = (logoutResponse400 | logoutResponse403) & {
+export type logoutResponseError = (logoutResponse400 | logoutResponse403 | logoutResponse429) & {
   headers: Headers;
 };
 
@@ -754,7 +805,7 @@ export const logout = async (refreshDto?: RefreshDto, options?: Parameters<typeo
 
 export const getLogoutMutationKey = () => ['logout'] as const;
 
-export const getLogoutMutationOptions = <TError = ErrorType<ValidationProblem | ForbiddenOriginProblem>,
+export const getLogoutMutationOptions = <TError = ErrorType<ValidationProblem | ForbiddenOriginProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,LogoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,LogoutMutationVariables, TContext> => {
 
@@ -783,10 +834,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
     export type LogoutMutationResult = NonNullable<Awaited<ReturnType<typeof logout>>>
     export type LogoutMutationBody = RefreshDto | undefined
-    export type LogoutMutationError = ErrorType<ValidationProblem | ForbiddenOriginProblem>
+    export type LogoutMutationError = ErrorType<ValidationProblem | ForbiddenOriginProblem | RateLimitedProblem>
     export type LogoutMutationVariables = {data?: RefreshDto}
 
-    export const useLogout = <TError = ErrorType<ValidationProblem | ForbiddenOriginProblem>,
+    export const useLogout = <TError = ErrorType<ValidationProblem | ForbiddenOriginProblem | RateLimitedProblem>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logout>>, TError,LogoutMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof logout>>,

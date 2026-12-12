@@ -11,6 +11,7 @@ import { hashToken } from '../src/auth/confirmation-token';
 import { startMailpit } from './mailpit';
 import { startPostgres } from './postgres';
 import { until } from './until';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 describe('auth api', () => {
   let stopPostgres: () => Promise<void>;
@@ -32,7 +33,10 @@ describe('auth api', () => {
     const { configureApp } = await import('../src/app.js');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bufferLogs: true,
     });
@@ -347,7 +351,10 @@ describe('confirmation mail', () => {
       await import('../src/auth/confirmation-mail.js');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bufferLogs: true,
     });

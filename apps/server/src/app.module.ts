@@ -9,6 +9,7 @@ import { loggerModule } from './config/logger';
 import { DbMigrationModule } from './db/db-migration.module';
 import { DbModule } from './db/db.module';
 import { ProblemFilter } from './openapi/problem.filter';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
@@ -19,6 +20,12 @@ import { ProblemFilter } from './openapi/problem.filter';
     AuthModule,
     // The worker supervises and schedules; the api only sends and creates queues.
     BossModule.forRoot({ supervise: false, schedule: false }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: 10,
+      },
+    ]),
   ],
   // Zod validates every request and response; every error leaves as problem details;
   // every route needs an access token unless marked @Public() (docs/architecture/api.md §2).
