@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Controller, Get } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { Public } from '../src/auth/public.decorator';
 import {
   type Contract,
   contractChecker,
@@ -179,6 +180,8 @@ describe('matchesContract', () => {
   });
 });
 
+// Public: the probes test the contract check, not the global access-token guard.
+@Public()
 @Controller('contract-probe')
 class ContractProbeController {
   @Get('good')
