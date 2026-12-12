@@ -48,6 +48,7 @@ describe('initI18n', () => {
   it('falls back to the device language when storage cannot be read', async () => {
     locales.mockReturnValue([{ languageCode: 'fr' }]);
     jest.spyOn(storage, 'getItem').mockRejectedValueOnce(new Error('disk'));
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
     await initI18n();
     expect(i18next.language).toBe('fr');
   });
@@ -59,5 +60,16 @@ describe('changeLanguage', () => {
     await changeLanguage('fr');
     expect(i18next.language).toBe('fr');
     await expect(storage.getItem('language')).resolves.toBe('fr');
+  });
+
+  it('still switches, and warns, when the choice cannot be saved', async () => {
+    await initI18n();
+    jest.spyOn(storage, 'setItem').mockRejectedValueOnce(new Error('disk'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    await expect(changeLanguage('fr')).resolves.toBeUndefined();
+
+    expect(i18next.language).toBe('fr');
+    expect(warn).toHaveBeenCalled();
   });
 });

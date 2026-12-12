@@ -48,7 +48,12 @@ export async function initI18n(): Promise<void> {
   });
 }
 
+// The switch applies even if remembering it fails: the language then lasts until restart.
 export async function changeLanguage(lang: Language): Promise<void> {
   await i18next.changeLanguage(lang);
-  await AsyncStorage.setItem(STORAGE_KEY, lang);
+  try {
+    await AsyncStorage.setItem(STORAGE_KEY, lang);
+  } catch (err) {
+    console.warn('Could not save the language', err);
+  }
 }
