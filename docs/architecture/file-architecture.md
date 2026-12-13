@@ -32,7 +32,7 @@ src/
   auth/          register, login, refresh, Google OIDC
   connections/   generic connect flow: OAuth2, refresh, needs_reauth
   integrations/  one folder per provider
-  nodes/         node interface, registry, condition node
+  nodes/         node interface, registry, condition node, value ↔ text
   catalog/  workflows/  engine/  hooks/
 drizzle/         generated SQL migrations, committed
 test/            integration tests (testcontainers)

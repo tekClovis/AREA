@@ -78,7 +78,19 @@ export type ReactionNode<
   run(params: z.infer<S>, context: NodeContext): Promise<Published<K>>;
 };
 
+// A provider's node; `core.condition` is not one (ConditionNode).
 export type NodeDefinition = TriggerNode | ReactionNode;
+
+// Tests one value and picks `then` or `else` (ADR 0007). `params` is the saved shape;
+// `evaluate` gets the substituted params, where `value` keeps its type.
+export type ConditionNode<S extends z.ZodObject = z.ZodObject> = BaseNode<
+  S,
+  never
+> & {
+  kind: 'condition';
+  // Throws PermanentNodeError('invalid_params', …) on input it cannot test.
+  evaluate(input: unknown): boolean;
+};
 
 // Infer a node's params and keys from its definition.
 export const defineTrigger = <S extends z.ZodObject, K extends string>(
@@ -88,6 +100,10 @@ export const defineTrigger = <S extends z.ZodObject, K extends string>(
 export const defineReaction = <S extends z.ZodObject, K extends string>(
   node: Omit<ReactionNode<S, K>, 'kind'>,
 ): ReactionNode<S, K> => ({ ...node, kind: 'reaction' });
+
+export const defineCondition = <S extends z.ZodObject>(
+  node: Omit<ConditionNode<S>, 'kind'>,
+): ConditionNode<S> => ({ ...node, kind: 'condition' });
 
 // Checked where a value is published (a trigger payload before hook_event, a reaction's
 // output before its node_run is `succeeded`), so the breach fails the buggy node.

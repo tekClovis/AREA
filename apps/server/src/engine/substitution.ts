@@ -2,6 +2,7 @@
 // up by name in earlier nodes' outputs, nothing evaluated. An inserted value is never
 // rescanned, so an issue titled `{{ n2.url }}` stays text.
 import { PermanentNodeError } from '../nodes/node';
+import { toText } from '../nodes/value';
 
 // node id → its published output (`node_run.output`, null when the node published none).
 export type NodeOutputs = Readonly<
@@ -34,16 +35,9 @@ function lookup(outputs: NodeOutputs, nodeId: string, key: string): unknown {
   return value;
 }
 
-function stringify(value: unknown): string {
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean')
-    return String(value);
-  return JSON.stringify(value);
-}
-
 export function substituteString(text: string, outputs: NodeOutputs): string {
   return text.replace(new RegExp(REFERENCE_SOURCE, 'g'), (_match, id, key) =>
-    stringify(lookup(outputs, id as string, key as string)),
+    toText(lookup(outputs, id as string, key as string)),
   );
 }
 
