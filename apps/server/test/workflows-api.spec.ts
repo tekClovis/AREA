@@ -271,6 +271,26 @@ describe('workflows api', () => {
     expect(await pollJobs()).toEqual([]);
   });
 
+  it('refuses a {{ }} reference to a key no earlier node declares', async () => {
+    const bearer = await newUser();
+    const body = workflowBody();
+    (body.nodes[1] as { params: unknown }).params = {
+      text: 'New: {{ trigger.title }} {{ trigger.subjct }}',
+    };
+
+    const res = await create(bearer, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.errors).toEqual([
+      expect.objectContaining({
+        pointer: '#/nodes/1/params/text',
+        code: 'unknown_reference',
+        reference: 'trigger.subjct',
+      }),
+    ]);
+    expect(await pollJobs()).toEqual([]);
+  });
+
   it('points a params error into the body', async () => {
     const bearer = await newUser();
 
