@@ -2,6 +2,7 @@
 // address"). The shared client takes the origin only; generated paths start with /api.
 import { setBaseUrl } from '@area/shared';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { signOut } from '../auth/session.ts';
 import { queryClient } from '../../query-client.ts';
 
 // Reachable from an emulator or phone with `adb reverse tcp:8080 tcp:8080`, and the only
@@ -47,11 +48,13 @@ export async function loadServerAddress(): Promise<string> {
 }
 
 // null: not a usable address, nothing changed. Rejects when the write fails, and then
-// nothing changed either: the old server stays in effect.
+// nothing changed either: the old server stays in effect. A new server ends the session,
+// revoked on the old one first: its tokens must never be sent to another host.
 export async function saveServerAddress(input: string): Promise<string | null> {
   const next = normalizeAddress(input);
   if (next === null) return null;
   await AsyncStorage.setItem(STORAGE_KEY, next);
+  if (next !== address) await signOut();
   apply(next);
   // Data fetched from the previous server must not show as this one's.
   queryClient.clear();

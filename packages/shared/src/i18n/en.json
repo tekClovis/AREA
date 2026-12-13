@@ -21,13 +21,17 @@
     "email-not-verified": "Your Google email address is not verified, so we cannot sign you in.",
     "provider-error": "The service had a problem. Please try again later."
   },
-  "app": { "name": "AREA" },
+  "app": {
+    "name": "AREA"
+  },
   "notFound": {
     "title": "Page not found",
     "body": "This page does not exist or was moved.",
     "home": "Back to home"
   },
-  "language": { "label": "Language" },
+  "language": {
+    "label": "Language"
+  },
   "home": {
     "settings": "Settings",
     "serverAddress": "Server: {{address}}"
@@ -99,5 +103,10 @@
       "reaction": "create a Todoist task",
       "alert": "alert the team on Telegram"
     }
+  },
+  "colorScheme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark"
   }
 }
