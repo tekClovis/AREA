@@ -2,6 +2,7 @@ import { ZodValidationException } from 'nestjs-zod';
 import { z } from 'zod';
 import { PermanentNodeError } from '../nodes/node';
 import type { NodeRegistry } from '../nodes/node-registry';
+import { unknownReferences } from './workflow-references';
 import {
   type WorkflowDefinition,
   type WorkflowNode,
@@ -18,12 +19,14 @@ function customIssue(
   path: PropertyKey[],
   code: string,
   message: string,
+  // More issue params for the client, e.g. `reference`.
+  extra: Record<string, unknown> = {},
 ): z.core.$ZodIssue {
   return {
     code: 'custom',
     path,
     message,
-    params: { code },
+    params: { code, ...extra },
   };
 }
 
@@ -40,7 +43,7 @@ function outgoingEdges(
 }
 
 // Validates the workflow definition's Zod shape, node types/params, and graph
-// structure (ADR 0007, #58). Returns Zod issues so ProblemFilter formats 400s.
+// structure (ADR 0007, #58), then its `{{ }}` references (#59). Returns Zod issues so ProblemFilter formats 400s.
 export function validateWorkflowStructure(
   input: unknown,
   registry: NodeRegistry,
@@ -172,6 +175,7 @@ export function validateWorkflowStructure(
 
   // 2. Link targets and merge detection (in-degree <= 1).
   const inDegree = new Map<string, number>();
+  const parentOf = new Map<string, WorkflowNode>();
   definition.nodes.forEach((node, index) => {
     for (const edge of outgoingEdges(node)) {
       if (!indexById.has(edge.target)) {
@@ -184,6 +188,7 @@ export function validateWorkflowStructure(
         );
         continue;
       }
+      parentOf.set(edge.target, node);
       const nextCount = (inDegree.get(edge.target) ?? 0) + 1;
       inDegree.set(edge.target, nextCount);
       if (nextCount > 1) {
@@ -243,6 +248,22 @@ export function validateWorkflowStructure(
       }
     });
   }
+
+  // 4. `{{ }}` references, only on a graph that passed: every node then has one parent.
+  if (issues.length === 0)
+    for (const { path, reference } of unknownReferences(
+      definition,
+      registry,
+      parentOf,
+    ))
+      issues.push(
+        customIssue(
+          path,
+          'unknown_reference',
+          `Unknown reference: ${reference}`,
+          { reference },
+        ),
+      );
 
   if (issues.length > 0) {
     return { success: false, error: new z.ZodError(issues) };
