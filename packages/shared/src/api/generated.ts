@@ -5,13 +5,22 @@
  * OpenAPI spec version: 0.0.0
  */
 import {
-  useMutation
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import { apiFetch } from './fetcher.ts';
@@ -207,6 +216,58 @@ export interface RefreshDto {
   refreshToken?: string;
 }
 
+/**
+ * The status of this health indicator
+ */
+export type TerminusHealthIndicatorResultStatus = typeof TerminusHealthIndicatorResultStatus[keyof typeof TerminusHealthIndicatorResultStatus];
+
+
+export const TerminusHealthIndicatorResultStatus = {
+  up: 'up',
+  degraded: 'degraded',
+  down: 'down',
+} as const;
+
+export interface TerminusHealthIndicatorResult {
+  /** The status of this health indicator */
+  status: TerminusHealthIndicatorResultStatus;
+  /** Time the health indicator took to respond, in ms */
+  responseTime?: number;
+  /** Whether this result was served from the cache */
+  cachedResponse?: boolean;
+}
+
+export type TerminusHealthCheckResultStatus = typeof TerminusHealthCheckResultStatus[keyof typeof TerminusHealthCheckResultStatus];
+
+
+export const TerminusHealthCheckResultStatus = {
+  error: 'error',
+  ok: 'ok',
+  degraded: 'degraded',
+  shutting_down: 'shutting_down',
+} as const;
+
+/**
+ * @nullable
+ */
+export type TerminusHealthCheckResultInfo = {[key: string]: TerminusHealthIndicatorResult & { [key: string]: unknown }} | null;
+
+/**
+ * @nullable
+ */
+export type TerminusHealthCheckResultError = {[key: string]: TerminusHealthIndicatorResult & { [key: string]: unknown }} | null;
+
+export type TerminusHealthCheckResultDetails = {[key: string]: TerminusHealthIndicatorResult & { [key: string]: unknown }};
+
+export interface TerminusHealthCheckResult {
+  status: TerminusHealthCheckResultStatus;
+  /** @nullable */
+  info?: TerminusHealthCheckResultInfo;
+  /** @nullable */
+  error?: TerminusHealthCheckResultError;
+  details: TerminusHealthCheckResultDetails;
+}
+
 export type UnauthorizedProblemType = typeof UnauthorizedProblemType[keyof typeof UnauthorizedProblemType];
 
 
@@ -227,6 +288,34 @@ export interface UnauthorizedProblem {
   status: UnauthorizedProblemStatus;
   detail?: string;
 }
+
+export type GetHealth200Status = typeof GetHealth200Status[keyof typeof GetHealth200Status];
+
+
+export const GetHealth200Status = {
+  ok: 'ok',
+  degraded: 'degraded',
+} as const;
+
+export type GetHealth200 = TerminusHealthCheckResult & {
+  status?: GetHealth200Status;
+  error?: unknown;
+  details?: unknown;
+};
+
+export type GetHealth503Status = typeof GetHealth503Status[keyof typeof GetHealth503Status];
+
+
+export const GetHealth503Status = {
+  error: 'error',
+  shutting_down: 'shutting_down',
+} as const;
+
+export type GetHealth503 = TerminusHealthCheckResult & {
+  status?: GetHealth503Status;
+  error?: unknown;
+  details?: unknown;
+};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -251,6 +340,21 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
 
 export type registerResponse201 = {
   data: RegisterResponseDtoOutput
@@ -796,3 +900,108 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getLogoutMutationOptions(options), queryClient);
     }
+
+export type getHealthResponse200 = {
+  data: GetHealth200
+  status: 200
+}
+
+export type getHealthResponse503 = {
+  data: GetHealth503
+  status: 503
+}
+
+export type getHealthResponseSuccess = (getHealthResponse200) & {
+  headers: Headers;
+};
+export type getHealthResponseError = (getHealthResponse503) & {
+  headers: Headers;
+};
+
+export const getGetHealthUrl = () => {
+
+
+
+
+  return `/api/health`
+}
+
+export const getHealth = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getHealthResponseSuccess> => {
+
+  return apiFetch<getHealthResponseSuccess>(getGetHealthUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetHealthQueryKey = () => {
+    return [
+    `/api/health`
+    ] as const;
+    }
+
+
+export const getGetHealthQueryOptions = <TData = Awaited<ReturnType<typeof getHealth>>, TError = ErrorType<GetHealth503>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetHealthQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getHealth>>> = ({ signal }) => getHealth({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetHealthQueryResult = NonNullable<Awaited<ReturnType<typeof getHealth>>>
+export type GetHealthQueryError = ErrorType<GetHealth503>
+
+
+export function useGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, TError = ErrorType<GetHealth503>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealth>>,
+          TError,
+          Awaited<ReturnType<typeof getHealth>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, TError = ErrorType<GetHealth503>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getHealth>>,
+          TError,
+          Awaited<ReturnType<typeof getHealth>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, TError = ErrorType<GetHealth503>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, TError = ErrorType<GetHealth503>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getHealth>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetHealthQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

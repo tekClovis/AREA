@@ -8,6 +8,7 @@ import { ConfigModule } from './config/config.module';
 import { loggerModule } from './config/logger';
 import { DbMigrationModule } from './db/db-migration.module';
 import { DbModule } from './db/db.module';
+import { HealthModule } from './health/health.module';
 import { ProblemFilter } from './openapi/problem.filter';
 
 @Module({
@@ -17,6 +18,7 @@ import { ProblemFilter } from './openapi/problem.filter';
     DbMigrationModule,
     loggerModule,
     AuthModule,
+    HealthModule,
     // The worker supervises and schedules; the api only sends and creates queues.
     BossModule.forRoot({ supervise: false, schedule: false }),
   ],
