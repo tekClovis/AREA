@@ -28,7 +28,8 @@ describe('openapi', () => {
     });
   });
 
-  it('declares a 2xx response on every operation', async () => {
+  // 302 is the OK status of the OAuth redirect routes (docs/architecture/api.md §2).
+  it('declares a 2xx or 302 response on every operation', async () => {
     const res = await request(app.getHttpServer()).get('/api/openapi.json');
 
     const methods = ['get', 'put', 'post', 'delete', 'patch'];
@@ -47,7 +48,7 @@ describe('openapi', () => {
     expect(operations.length).toBeGreaterThan(0);
     for (const op of operations) {
       expect(
-        op.responses.some((code) => /^2/.test(code)),
+        op.responses.some((code) => /^2/.test(code) || code === '302'),
         op.name,
       ).toBe(true);
     }
@@ -118,7 +119,11 @@ describe('openapi', () => {
   it('asks no access token on the public auth routes', async () => {
     const { paths } = await document();
 
-    for (const [path, item] of Object.entries(paths)) {
+    const auth = Object.entries(paths).filter(([path]) =>
+      path.startsWith('/api/auth/'),
+    );
+    expect(auth.length).toBeGreaterThan(0);
+    for (const [path, item] of auth) {
       for (const op of Object.values(item)) {
         expect(JSON.stringify(op.security ?? []), path).not.toContain('bearer');
       }

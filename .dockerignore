@@ -12,3 +12,7 @@ mock
 planning
 resources
 spikes
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/.expo
+out

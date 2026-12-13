@@ -79,7 +79,7 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 | Migrations | `drizzle-kit generate` (dev only, writes SQL files that get committed); applied at startup by `migrate()` from `drizzle-orm` (replaces the spike's `dbmate`) |
 | Job queue, hooks | `pg-boss` (same database, same `pg` driver) |
 | Password hashing | `@node-rs/argon2` (Argon2id) |
-| OIDC login + service OAuth2 | `openid-client`, `@nestjs/passport` |
+| OIDC login + service OAuth2 | `openid-client`, `@nestjs/passport`; service OAuth2 amended below |
 | Session tokens | `@nestjs/jwt` |
 | Confirmation email | `nodemailer`; **Mailpit** container in development; transport and provider: [0008](0008-transactional-email.md) |
 | Token encryption (SEC-CRYPTO) | Node `crypto`, AES-256-GCM, key from env (no dependency) |
@@ -89,6 +89,10 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 | Connector HTTP | Node `fetch` + `AbortSignal.timeout()` (no dependency) |
 | Brute-force limit | `@nestjs/throttler` |
 | Security headers | `helmet` |
+
+### Amendment (#46): service OAuth2 without `openid-client`
+
+The service connect flow (authorization code + PKCE S256, `client_secret_post`, RFC 7009 revocation) is written in `apps/server/src/connections/oauth2.ts` with Node `fetch` and `crypto`, like connector HTTP. Adding `openid-client` was not approved when #46 was built. Failures carry the provider's RFC 6749 `error` code (or ours) so they can be logged and so #50 can detect `invalid_grant`. Revisit at #44 (Google OIDC login, which needs ID token validation) or #50: if `openid-client` comes in then, move this flow onto it.
 
 ### Database layer: Drizzle
 
@@ -176,7 +180,7 @@ This settles the "Prisma / TypeORM" item left open in [0004](0004-persistence-po
 | Server unit tests | Vitest + `unplugin-swc` |
 | Commit format | `.githooks/commit-msg` ([0005](0005-project-management-kanban-github.md)) |
 | Dependency scanning (SEC-DEPS) | **Trivy** on lockfiles and images, blocking at `HIGH,CRITICAL`, SARIF report in the GitHub Security tab. `npm audit` ([0001](0001-backend-typescript-nestjs.md)) stays a local convenience, not the gate. |
-| Secret scanning (SYS-SECRETS) | **gitleaks** on the full git history; Trivy on files and images |
+| Secret scanning (SYS-SECRETS) | **gitleaks** on every pushed commit, and again before it is mirrored; Trivy on files and images |
 | Backups (SYS-BACKUP) | No dependency: a `postgres:17` container running a cron `pg_dump -Fc` into `./backups/`, plus `restore.sh` (`pg_restore --clean`) |
 
 | Scanner option | Verdict |

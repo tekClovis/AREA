@@ -1,6 +1,7 @@
 import storage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import i18next from 'i18next';
+import { Appearance } from 'react-native';
 import { initI18n } from '../../i18n.ts';
 import { queryClient } from '../../query-client.ts';
 import { loadServerAddress } from './server-address.ts';
@@ -77,4 +78,11 @@ it('switches the language and marks the chosen one', async () => {
   expect(
     screen.getByRole('radio', { name: 'Français' }).props.accessibilityState,
   ).toMatchObject({ checked: true });
+});
+
+it('switches the colour scheme', async () => {
+  const set = jest.spyOn(Appearance, 'setColorScheme').mockImplementation();
+  await render(<SettingsScreen />);
+  await fireEvent.press(screen.getByRole('tab', { name: 'Light' }));
+  expect(set).toHaveBeenCalledWith('light');
 });

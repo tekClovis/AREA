@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
-import { apiFetch, setBaseUrl, setHeaders, type ErrorType } from './fetcher.ts';
+import {
+  apiFetch,
+  setBaseUrl,
+  setHeaders,
+  setUnauthorizedHandler,
+  type ErrorType,
+} from './fetcher.ts';
 
 const realFetch = globalThis.fetch;
 
@@ -22,6 +28,7 @@ describe('apiFetch', () => {
     globalThis.fetch = realFetch;
     setBaseUrl('');
     setHeaders(() => ({}));
+    setUnauthorizedHandler(null);
   });
 
   it('joins the base URL without a double slash', async () => {
@@ -153,5 +160,100 @@ describe('apiFetch', () => {
     const failure = new TypeError('fetch failed');
     globalThis.fetch = (() => Promise.reject(failure)) as typeof fetch;
     await assert.rejects(apiFetch('/x', {}), (err) => err === failure);
+  });
+
+  describe('unauthorized handler', () => {
+    const expired = () =>
+      json('{"type":"/errors/unauthorized","status":401}', 401);
+
+    it('refreshes once and replays the request with the new headers', async () => {
+      let token = 'old';
+      setHeaders(() => ({ Authorization: `Bearer ${token}` }));
+      const seen: (string | null)[] = [];
+      stubFetch((_url, init) => {
+        const auth = new Headers(init?.headers).get('authorization');
+        seen.push(auth);
+        return auth === 'Bearer old' ? expired() : json('{"ok":true}', 200);
+      });
+      let calls = 0;
+      setUnauthorizedHandler(async () => {
+        calls += 1;
+        token = 'new';
+        return true;
+      });
+      const res = await apiFetch<{ data: unknown }>('/x', {});
+      assert.deepEqual(res.data, { ok: true });
+      assert.deepEqual(seen, ['Bearer old', 'Bearer new']);
+      assert.equal(calls, 1);
+    });
+
+    it('does not loop when the replay is unauthorized again', async () => {
+      let sent = 0;
+      stubFetch(() => {
+        sent += 1;
+        return expired();
+      });
+      setUnauthorizedHandler(async () => true);
+      await assert.rejects(
+        apiFetch('/x', {}),
+        (err: ErrorType<unknown>) => err.status === 401,
+      );
+      assert.equal(sent, 2);
+    });
+
+    it('rethrows the original error when the refresh fails', async () => {
+      let sent = 0;
+      stubFetch(() => {
+        sent += 1;
+        return expired();
+      });
+      setUnauthorizedHandler(async () => false);
+      await assert.rejects(
+        apiFetch('/x', {}),
+        (err: ErrorType<{ type: string }>) =>
+          err.info.type === '/errors/unauthorized',
+      );
+      assert.equal(sent, 1);
+    });
+
+    it('ignores other 401 problems such as invalid-credentials', async () => {
+      stubFetch(() =>
+        json('{"type":"/errors/invalid-credentials","status":401}', 401),
+      );
+      let calls = 0;
+      setUnauthorizedHandler(async () => {
+        calls += 1;
+        return true;
+      });
+      await assert.rejects(apiFetch('/x', {}));
+      assert.equal(calls, 0);
+    });
+
+    it('ignores 401 bodies that are not problems, and other statuses', async () => {
+      let calls = 0;
+      setUnauthorizedHandler(async () => {
+        calls += 1;
+        return true;
+      });
+      stubFetch(
+        () =>
+          new Response('nope', {
+            status: 401,
+            headers: { 'content-type': 'text/plain' },
+          }),
+      );
+      await assert.rejects(apiFetch('/x', {}));
+      stubFetch(() => json('{"type":"/errors/unauthorized"}', 403));
+      await assert.rejects(apiFetch('/x', {}));
+      globalThis.fetch = (() =>
+        Promise.reject(new TypeError('fetch failed'))) as typeof fetch;
+      await assert.rejects(apiFetch('/x', {}), TypeError);
+      assert.equal(calls, 0);
+    });
+
+    it('does nothing without a handler', async () => {
+      stubFetch(expired);
+      await assert.rejects(apiFetch('/x', {}));
+    });
   });
 });
