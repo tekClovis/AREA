@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   boolean,
   check,
   foreignKey,
@@ -33,6 +34,10 @@ export const NODE_RUN_STATUSES = [
 ] as const;
 export type NodeRunStatus = (typeof NODE_RUN_STATUSES)[number];
 
+// Builds a CHECK body from the status list, so the constraint cannot drift from the type.
+const sqlList = (values: readonly string[]) =>
+  sql.raw(values.map((v) => `'${v}'`).join(', '));
+
 export const workflow = pgTable(
   'workflow',
   {
@@ -52,7 +57,16 @@ export const workflow = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (t) => [index('workflow_user_idx').on(t.userId)],
+  (t) => [
+    index('workflow_user_idx').on(t.userId),
+    // DEFERRABLE INITIALLY DEFERRED is added by hand in the migration: drizzle cannot express it,
+    // and it lets a workflow and its first version be inserted in one transaction.
+    foreignKey({
+      name: 'workflow_current_version_fk',
+      columns: [t.id, t.currentVersion],
+      foreignColumns: [workflowVersion.workflowId, workflowVersion.version],
+    }),
+  ],
 );
 
 export const workflowVersion = pgTable(
@@ -60,7 +74,8 @@ export const workflowVersion = pgTable(
   {
     workflowId: uuid('workflow_id')
       .notNull()
-      .references(() => workflow.id, { onDelete: 'cascade' }),
+      // Annotated: workflow and workflow_version reference each other.
+      .references((): AnyPgColumn => workflow.id, { onDelete: 'cascade' }),
     version: integer('version').notNull(),
     definition: jsonb('definition').$type<JsonObject>().notNull(),
     createdAt: timestamp('created_at', { withTimezone: true })
@@ -142,7 +157,7 @@ export const workflowRun = pgTable(
     index('workflow_run_history_idx').on(t.workflowId, t.createdAt.desc()),
     check(
       'workflow_run_status_check',
-      sql`${t.status} IN ('queued', 'running', 'succeeded', 'failed')`,
+      sql`${t.status} IN (${sqlList(WORKFLOW_RUN_STATUSES)})`,
     ),
   ],
 );
@@ -166,7 +181,7 @@ export const nodeRun = pgTable(
     primaryKey({ columns: [t.runId, t.nodeId] }),
     check(
       'node_run_status_check',
-      sql`${t.status} IN ('running', 'succeeded', 'failed', 'skipped')`,
+      sql`${t.status} IN (${sqlList(NODE_RUN_STATUSES)})`,
     ),
   ],
 );

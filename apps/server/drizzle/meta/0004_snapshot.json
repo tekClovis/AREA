@@ -1,5 +1,5 @@
 {
-  "id": "f5805e7a-ebd2-4f86-9fad-a6035ed2395a",
+  "id": "74db6e71-450a-4cc0-83d0-cb3c9c0dc030",
   "prevId": "fc16266f-d183-4b65-a18f-da515a4e77fb",
   "version": "7",
   "dialect": "postgresql",
@@ -580,6 +580,21 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workflow_current_version_fk": {
+          "name": "workflow_current_version_fk",
+          "tableFrom": "workflow",
+          "tableTo": "workflow_version",
+          "columnsFrom": [
+            "id",
+            "current_version"
+          ],
+          "columnsTo": [
+            "workflow_id",
+            "version"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },
