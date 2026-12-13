@@ -1,7 +1,16 @@
 import * as shared from '@area/shared';
 import storage from '@react-native-async-storage/async-storage';
 import * as queries from '../../query-client.ts';
+import { sent } from '../../test/http.ts';
+import { savedToken, useMemorySecureStore } from '../../test/secure-store.ts';
+import * as session from '../auth/session.ts';
 import * as store from './server-address.ts';
+
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(),
+  setItemAsync: jest.fn(),
+  deleteItemAsync: jest.fn(),
+}));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual(
@@ -134,6 +143,49 @@ describe('saveServerAddress', () => {
     expect(store.getServerAddress()).toBe('http://localhost:8080');
     await expect(requestUrl()).resolves.toBe('http://localhost:8080/api/x');
     expect(queries.queryClient.getQueryData(['x'])).toBe(1);
+  });
+
+  describe('while signed in', () => {
+    let tokens: Map<string, string>;
+
+    beforeEach(async () => {
+      tokens = useMemorySecureStore();
+      shared.setHeaders(session.clientHeaders);
+      await session.startSession({ accessToken: 'a1', refreshToken: 'r1' });
+      fetchMock.mockClear();
+    });
+
+    afterEach(() => {
+      shared.setHeaders(() => ({}));
+    });
+
+    it('revokes the session on the old server, and sends none of it to the new one', async () => {
+      await store.saveServerAddress('http://10.0.2.2:8080');
+
+      expect(fetchMock.mock.calls.map((call) => sent(call))).toMatchObject([
+        {
+          url: 'http://localhost:8080/api/auth/logout',
+          body: { refreshToken: 'r1' },
+        },
+      ]);
+      expect(session.getSession().status).toBe('signed-out');
+      expect(tokens.size).toBe(0);
+      fetchMock.mockClear();
+      await requestUrl();
+      expect(
+        sent(fetchMock.mock.calls[0]).headers.get('authorization'),
+      ).toBeNull();
+    });
+
+    it('keeps the session when the address does not change', async () => {
+      await store.saveServerAddress('http://localhost:8080/');
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(session.getSession().status).toBe('signed-in');
+      expect(tokens.get('refreshToken')).toBe(
+        savedToken('r1', 'http://localhost:8080'),
+      );
+    });
   });
 
   it('stops notifying a listener after it unsubscribes', async () => {

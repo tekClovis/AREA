@@ -7,6 +7,10 @@ export function setBaseUrl(url: string): void {
   baseUrl = url.replace(/\/+$/, '');
 }
 
+export function getBaseUrl(): string {
+  return baseUrl;
+}
+
 // Read on every request: the access token changes on each refresh. Per-call headers win.
 let getHeaders: () => Record<string, string> = () => ({});
 
