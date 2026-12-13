@@ -7,6 +7,7 @@ import {
   createTheme,
   Input,
   SegmentedControl,
+  Tabs,
   type CSSVariablesResolver,
 } from '@mantine/core';
 
@@ -90,6 +91,16 @@ export const theme = createTheme({
         root: { backgroundColor: 'var(--area-surface)' },
         label: { fontWeight: tokens.font.weight.semibold },
       },
+    }),
+    // Pills: the active one is an ink pill, like the filled Button.
+    Tabs: Tabs.extend({
+      defaultProps: { radius: px(tokens.radius.pill) },
+      vars: () => ({
+        root: {
+          '--tabs-color': 'var(--area-ink)',
+          '--tabs-text-color': 'var(--area-canvas)',
+        },
+      }),
     }),
   },
 });
