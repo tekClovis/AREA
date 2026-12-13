@@ -93,6 +93,7 @@ describe('connections api', () => {
     base = `http://127.0.0.1:${(provider.server.address() as AddressInfo).port}`;
     const acme: Provider = {
       id: 'acme',
+      name: { en: 'Acme', fr: 'Acme' },
       connect: {
         kind: 'oauth2',
         authorizationUrl: `${base}/authorize?prompt=consent`,
@@ -106,6 +107,7 @@ describe('connections api', () => {
     };
     const plain: Provider = {
       id: 'plain',
+      name: { en: 'Plain', fr: 'Plain' },
       connect: {
         kind: 'oauth2',
         authorizationUrl: `${base}/authorize`,
@@ -137,6 +139,7 @@ describe('connections api', () => {
       await import('../src/connections/connections.service.js');
     const unset: Provider = {
       id: 'unset',
+      name: { en: 'Unset', fr: 'Unset' },
       connect: { ...plain.connect, clientIdEnv: 'UNSET_CLIENT_ID' },
       nodes: [],
     };

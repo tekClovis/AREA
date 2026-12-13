@@ -1,4 +1,4 @@
-import type { NodeDefinition } from '../nodes/node';
+import type { LocalizedText, NodeDefinition } from '../nodes/node';
 
 // How a service is connected; `connections/` runs every `oauth2` provider's flow
 // (docs/architecture/file-architecture.md). Other kinds (Telegram, #51) join this union.
@@ -17,6 +17,7 @@ export type OAuth2Connect = {
 export type Provider = {
   // Stored in service_connection.provider and used in URLs: lowercase, e.g. 'github'.
   id: string;
+  name: LocalizedText;
   connect: OAuth2Connect;
   // Its triggers and reactions, typed `<id>.<snake_name>`.
   nodes: readonly NodeDefinition[];

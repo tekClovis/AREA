@@ -4,12 +4,16 @@ import type { Provider } from '../integrations/provider';
 import { defineTrigger, type NodeDefinition } from './node';
 import { NodeRegistry } from './node-registry';
 
+const label = { en: 'Repository', fr: 'Dépôt' };
+
 const trigger = (
   type: string,
-  params: z.ZodObject = z.object({ repo: z.string() }),
+  params: z.ZodObject = z.object({ repo: z.string().meta({ label }) }),
 ): NodeDefinition =>
   defineTrigger({
     type,
+    name: { en: 'New issue', fr: 'Nouveau ticket' },
+    description: { en: 'An issue is opened', fr: 'Un ticket est ouvert' },
     params,
     publishes: ['title'],
     poll: async (_params, cursor) => ({ cursor, events: [] }),
@@ -17,6 +21,7 @@ const trigger = (
 
 const provider = (id: string, nodes: NodeDefinition[]): Provider => ({
   id,
+  name: { en: id, fr: id },
   connect: {
     kind: 'oauth2',
     authorizationUrl: 'https://p/authorize',
@@ -64,10 +69,37 @@ describe('NodeRegistry', () => {
   });
 
   it('refuses params the JSON Schema export would lose', () => {
-    const params = z.object({ n: z.string().transform((v) => v.length) });
+    const params = z.object({
+      n: z
+        .string()
+        .transform((v) => v.length)
+        .meta({ label }),
+    });
 
     expect(
       () => new NodeRegistry([provider('acme', [trigger('acme.x', params)])]),
     ).toThrow('Transforms cannot be represented');
+  });
+
+  it.each([
+    ['no label', z.object({ repo: z.string() })],
+    ['no fr', z.object({ repo: z.string().meta({ label: { en: 'Repo' } }) })],
+    [
+      'an empty fr',
+      z.object({ repo: z.string().meta({ label: { en: 'Repo', fr: '' } }) }),
+    ],
+    ['an unlabeled optional', z.object({ repo: z.string().optional() })],
+  ])('refuses a param with %s', (_, params) => {
+    expect(
+      () => new NodeRegistry([provider('acme', [trigger('acme.x', params)])]),
+    ).toThrow('Missing en/fr label: acme.x.repo');
+  });
+
+  it('accepts a labeled optional param', () => {
+    const params = z.object({ repo: z.string().optional().meta({ label }) });
+
+    expect(
+      () => new NodeRegistry([provider('acme', [trigger('acme.x', params)])]),
+    ).not.toThrow();
   });
 });

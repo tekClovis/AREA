@@ -14,6 +14,7 @@ export function configureApp(app: NestExpressApplication): void {
     .get<ConfigService<Env, true>>(ConfigService)
     .get('TRUSTED_PROXY', { infer: true });
   app.set('trust proxy', proxy ?? false);
-  app.setGlobalPrefix('api');
+  // GET /about.json is the one route outside /api (docs/architecture/api.md §1).
+  app.setGlobalPrefix('api', { exclude: ['about.json'] });
   setupOpenApi(app);
 }
