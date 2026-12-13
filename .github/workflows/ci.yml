@@ -82,8 +82,8 @@ jobs:
 
   trivy:
     if: >-
-      contains(fromJSON('["push", "workflow_dispatch"]'), github.event_name)
-      && startsWith(github.ref, 'refs/heads/')
+      github.event_name != 'delete'
+      && (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/'))
       && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
     runs-on: ubuntu-latest
     permissions:
@@ -96,7 +96,6 @@ jobs:
       TRIVY_SEVERITY: HIGH,CRITICAL
       TRIVY_EXIT_CODE: 1
       TRIVY_IGNOREFILE: .trivyignore.yaml
-      TRIVY_SHOW_SUPPRESSED: true
       TRIVY_SKIP_DIRS: spikes
       TRIVY_INCLUDE_DEV_DEPS: true
       TRIVY_NO_PROGRESS: true
@@ -125,7 +124,10 @@ jobs:
             shift
             local json="$RUNNER_TEMP/reports/$name.json" sarif="$RUNNER_TEMP/sarif/$name.sarif"
             "$RUNNER_TEMP/trivy" "$@" --exit-code 0 --format json --output "$json" || { failed=1; return; }
-            "$RUNNER_TEMP/trivy" convert --format table "$json" || failed=1
+            if ! "$RUNNER_TEMP/trivy" convert --format table "$json"; then
+              echo "::error title=Trivy::$name has HIGH or CRITICAL findings, see the table above."
+              failed=1
+            fi
             if ! { "$RUNNER_TEMP/trivy" convert --exit-code 0 --format sarif --output "$json.sarif" "$json" &&
               jq --arg id "trivy/$name/" '.runs[].automationDetails.id = $id' "$json.sarif" > "$sarif"; }; then
               rm -f "$sarif"
@@ -171,12 +173,13 @@ jobs:
           sarif_file: ${{ runner.temp }}/sarif
 
   mirror:
-    needs: [checks, secrets]
+    needs: [checks, secrets, trivy]
     if: >-
       !cancelled()
       && github.event_name != 'pull_request'
       && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
-      && ((needs.checks.result == 'success' && needs.secrets.result == 'success')
+      && ((needs.checks.result == 'success' && needs.secrets.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.trivy.result))
       || github.event_name == 'delete')
     runs-on: ubuntu-latest
     concurrency:
