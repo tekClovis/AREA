@@ -11,7 +11,7 @@ import { ConnectionsService, PROVIDERS } from './connections.service';
     ConnectionTokens,
     { provide: PROVIDERS, useValue: integrations },
   ],
-  // The hooks and the nodes (#53+) get their tokens from here.
-  exports: [ConnectionTokens],
+  // The hooks and the nodes (#53+) get their tokens from here; workflows its providers.
+  exports: [ConnectionTokens, PROVIDERS],
 })
 export class ConnectionsModule {}

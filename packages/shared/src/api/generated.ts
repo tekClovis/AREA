@@ -360,6 +360,146 @@ export interface TerminusHealthCheckResult {
   details: TerminusHealthCheckResultDetails;
 }
 
+export interface WorkflowSummaryDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  name: string;
+  enabled: boolean;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+}
+
+export type SaveWorkflowDtoNodesItem = {
+  /** @minLength 1 */
+  type: string;
+  ui?: {
+  x: number;
+  y: number;
+};
+  id: 'trigger';
+  kind: 'trigger';
+  params: {[key: string]: unknown};
+  /** @nullable */
+  next: string | null;
+} | {
+  type: 'core.condition';
+  ui?: {
+  x: number;
+  y: number;
+};
+  /** @pattern ^[a-z0-9_]+$ */
+  id: string;
+  kind: 'condition';
+  params: {
+  /** @minLength 1 */
+  value: string;
+  operator: 'equals' | 'contains' | 'includes';
+  operand: string;
+};
+  /** @nullable */
+  then: string | null;
+  /** @nullable */
+  else: string | null;
+} | {
+  /** @minLength 1 */
+  type: string;
+  ui?: {
+  x: number;
+  y: number;
+};
+  /** @pattern ^[a-z0-9_]+$ */
+  id: string;
+  kind: 'reaction';
+  params: {[key: string]: unknown};
+  /** @nullable */
+  next: string | null;
+};
+
+export interface SaveWorkflowDto {
+  /** @minItems 1 */
+  nodes: SaveWorkflowDtoNodesItem[];
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+}
+
+export type WorkflowDtoOutputNodesItem = {
+  /** @minLength 1 */
+  type: string;
+  ui?: {
+  x: number;
+  y: number;
+};
+  id: 'trigger';
+  kind: 'trigger';
+  params: {[key: string]: unknown};
+  /** @nullable */
+  next: string | null;
+} | {
+  type: 'core.condition';
+  ui?: {
+  x: number;
+  y: number;
+};
+  /** @pattern ^[a-z0-9_]+$ */
+  id: string;
+  kind: 'condition';
+  params: {
+  /** @minLength 1 */
+  value: string;
+  operator: 'equals' | 'contains' | 'includes';
+  operand: string;
+};
+  /** @nullable */
+  then: string | null;
+  /** @nullable */
+  else: string | null;
+} | {
+  /** @minLength 1 */
+  type: string;
+  ui?: {
+  x: number;
+  y: number;
+};
+  /** @pattern ^[a-z0-9_]+$ */
+  id: string;
+  kind: 'reaction';
+  params: {[key: string]: unknown};
+  /** @nullable */
+  next: string | null;
+};
+
+export interface WorkflowDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  name: string;
+  enabled: boolean;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  version: number;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  updatedAt: string;
+  /** @minItems 1 */
+  nodes: WorkflowDtoOutputNodesItem[];
+}
+
+export interface SetEnabledDto {
+  enabled: boolean;
+}
+
 export type UnauthorizedProblemType = typeof UnauthorizedProblemType[keyof typeof UnauthorizedProblemType];
 
 
@@ -1624,3 +1764,618 @@ export function useGetHealth<TData = Awaited<ReturnType<typeof getHealth>>, TErr
 
   return withQueryKey(query, queryOptions.queryKey);
 }
+
+
+
+
+
+
+
+export type listWorkflowsResponse200 = {
+  data: WorkflowSummaryDtoOutput[]
+  status: 200
+}
+
+export type listWorkflowsResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type listWorkflowsResponseSuccess = (listWorkflowsResponse200) & {
+  headers: Headers;
+};
+export type listWorkflowsResponseError = (listWorkflowsResponse401) & {
+  headers: Headers;
+};
+
+export const getListWorkflowsUrl = () => {
+
+
+
+
+  return `/api/workflows`
+}
+
+export const listWorkflows = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listWorkflowsResponseSuccess> => {
+
+  return apiFetch<listWorkflowsResponseSuccess>(getListWorkflowsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListWorkflowsQueryKey = () => {
+    return [
+    `/api/workflows`
+    ] as const;
+    }
+
+
+export const getListWorkflowsQueryOptions = <TData = Awaited<ReturnType<typeof listWorkflows>>, TError = ErrorType<UnauthorizedProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkflows>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListWorkflowsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listWorkflows>>> = ({ signal }) => listWorkflows({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listWorkflows>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListWorkflowsQueryResult = NonNullable<Awaited<ReturnType<typeof listWorkflows>>>
+export type ListWorkflowsQueryError = ErrorType<UnauthorizedProblem>
+
+
+export function useListWorkflows<TData = Awaited<ReturnType<typeof listWorkflows>>, TError = ErrorType<UnauthorizedProblem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkflows>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkflows>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkflows>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkflows<TData = Awaited<ReturnType<typeof listWorkflows>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkflows>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listWorkflows>>,
+          TError,
+          Awaited<ReturnType<typeof listWorkflows>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkflows<TData = Awaited<ReturnType<typeof listWorkflows>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkflows>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListWorkflows<TData = Awaited<ReturnType<typeof listWorkflows>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listWorkflows>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListWorkflowsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createWorkflowResponse201 = {
+  data: WorkflowDtoOutput
+  status: 201
+}
+
+export type createWorkflowResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type createWorkflowResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type createWorkflowResponseSuccess = (createWorkflowResponse201) & {
+  headers: Headers;
+};
+export type createWorkflowResponseError = (createWorkflowResponse400 | createWorkflowResponse401) & {
+  headers: Headers;
+};
+
+export const getCreateWorkflowUrl = () => {
+
+
+
+
+  return `/api/workflows`
+}
+
+export const createWorkflow = async (saveWorkflowDto: SaveWorkflowDto, options?: Parameters<typeof apiFetch>[1]): Promise<createWorkflowResponseSuccess> => {
+
+  return apiFetch<createWorkflowResponseSuccess>(getCreateWorkflowUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveWorkflowDto)
+  }
+);}
+
+
+
+
+
+export const getCreateWorkflowMutationKey = () => ['createWorkflow'] as const;
+
+export const getCreateWorkflowMutationOptions = <TError = ErrorType<ValidationProblem | UnauthorizedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkflow>>, TError,CreateWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createWorkflow>>, TError,CreateWorkflowMutationVariables, TContext> => {
+
+const mutationKey = getCreateWorkflowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createWorkflow>>, CreateWorkflowMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createWorkflow(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof createWorkflow>>>
+    export type CreateWorkflowMutationBody = SaveWorkflowDto
+    export type CreateWorkflowMutationError = ErrorType<ValidationProblem | UnauthorizedProblem>
+    export type CreateWorkflowMutationVariables = {data: SaveWorkflowDto}
+
+    export const useCreateWorkflow = <TError = ErrorType<ValidationProblem | UnauthorizedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createWorkflow>>, TError,CreateWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createWorkflow>>,
+        TError,
+        CreateWorkflowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateWorkflowMutationOptions(options), queryClient);
+    }
+
+export type getWorkflowResponse200 = {
+  data: WorkflowDtoOutput
+  status: 200
+}
+
+export type getWorkflowResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type getWorkflowResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type getWorkflowResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type getWorkflowResponseSuccess = (getWorkflowResponse200) & {
+  headers: Headers;
+};
+export type getWorkflowResponseError = (getWorkflowResponse400 | getWorkflowResponse401 | getWorkflowResponse404) & {
+  headers: Headers;
+};
+
+export const getGetWorkflowUrl = (id: string,) => {
+
+
+
+
+  return `/api/workflows/${id}`
+}
+
+export const getWorkflow = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<getWorkflowResponseSuccess> => {
+
+  return apiFetch<getWorkflowResponseSuccess>(getGetWorkflowUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWorkflowQueryKey = (id: string,) => {
+    return [
+    `/api/workflows/${id}`
+    ] as const;
+    }
+
+
+export const getGetWorkflowQueryOptions = <TData = Awaited<ReturnType<typeof getWorkflow>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflow>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWorkflowQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWorkflow>>> = ({ signal }) => getWorkflow(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWorkflow>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWorkflowQueryResult = NonNullable<Awaited<ReturnType<typeof getWorkflow>>>
+export type GetWorkflowQueryError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>
+
+
+export function useGetWorkflow<TData = Awaited<ReturnType<typeof getWorkflow>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflow>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkflow>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkflow>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkflow<TData = Awaited<ReturnType<typeof getWorkflow>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflow>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWorkflow>>,
+          TError,
+          Awaited<ReturnType<typeof getWorkflow>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkflow<TData = Awaited<ReturnType<typeof getWorkflow>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflow>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWorkflow<TData = Awaited<ReturnType<typeof getWorkflow>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWorkflow>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWorkflowQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type updateWorkflowResponse200 = {
+  data: WorkflowDtoOutput
+  status: 200
+}
+
+export type updateWorkflowResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type updateWorkflowResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type updateWorkflowResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type updateWorkflowResponseSuccess = (updateWorkflowResponse200) & {
+  headers: Headers;
+};
+export type updateWorkflowResponseError = (updateWorkflowResponse400 | updateWorkflowResponse401 | updateWorkflowResponse404) & {
+  headers: Headers;
+};
+
+export const getUpdateWorkflowUrl = (id: string,) => {
+
+
+
+
+  return `/api/workflows/${id}`
+}
+
+export const updateWorkflow = async (id: string,
+    saveWorkflowDto: SaveWorkflowDto, options?: Parameters<typeof apiFetch>[1]): Promise<updateWorkflowResponseSuccess> => {
+
+  return apiFetch<updateWorkflowResponseSuccess>(getUpdateWorkflowUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(saveWorkflowDto)
+  }
+);}
+
+
+
+
+
+export const getUpdateWorkflowMutationKey = () => ['updateWorkflow'] as const;
+
+export const getUpdateWorkflowMutationOptions = <TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWorkflow>>, TError,UpdateWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateWorkflow>>, TError,UpdateWorkflowMutationVariables, TContext> => {
+
+const mutationKey = getUpdateWorkflowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateWorkflow>>, UpdateWorkflowMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateWorkflow(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof updateWorkflow>>>
+    export type UpdateWorkflowMutationBody = SaveWorkflowDto
+    export type UpdateWorkflowMutationError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>
+    export type UpdateWorkflowMutationVariables = {id: string;data: SaveWorkflowDto}
+
+    export const useUpdateWorkflow = <TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateWorkflow>>, TError,UpdateWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateWorkflow>>,
+        TError,
+        UpdateWorkflowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateWorkflowMutationOptions(options), queryClient);
+    }
+
+export type setWorkflowEnabledResponse200 = {
+  data: WorkflowDtoOutput
+  status: 200
+}
+
+export type setWorkflowEnabledResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type setWorkflowEnabledResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type setWorkflowEnabledResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type setWorkflowEnabledResponseSuccess = (setWorkflowEnabledResponse200) & {
+  headers: Headers;
+};
+export type setWorkflowEnabledResponseError = (setWorkflowEnabledResponse400 | setWorkflowEnabledResponse401 | setWorkflowEnabledResponse404) & {
+  headers: Headers;
+};
+
+export const getSetWorkflowEnabledUrl = (id: string,) => {
+
+
+
+
+  return `/api/workflows/${id}`
+}
+
+export const setWorkflowEnabled = async (id: string,
+    setEnabledDto: SetEnabledDto, options?: Parameters<typeof apiFetch>[1]): Promise<setWorkflowEnabledResponseSuccess> => {
+
+  return apiFetch<setWorkflowEnabledResponseSuccess>(getSetWorkflowEnabledUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(setEnabledDto)
+  }
+);}
+
+
+
+
+
+export const getSetWorkflowEnabledMutationKey = () => ['setWorkflowEnabled'] as const;
+
+export const getSetWorkflowEnabledMutationOptions = <TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWorkflowEnabled>>, TError,SetWorkflowEnabledMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setWorkflowEnabled>>, TError,SetWorkflowEnabledMutationVariables, TContext> => {
+
+const mutationKey = getSetWorkflowEnabledMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setWorkflowEnabled>>, SetWorkflowEnabledMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setWorkflowEnabled(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetWorkflowEnabledMutationResult = NonNullable<Awaited<ReturnType<typeof setWorkflowEnabled>>>
+    export type SetWorkflowEnabledMutationBody = SetEnabledDto
+    export type SetWorkflowEnabledMutationError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>
+    export type SetWorkflowEnabledMutationVariables = {id: string;data: SetEnabledDto}
+
+    export const useSetWorkflowEnabled = <TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWorkflowEnabled>>, TError,SetWorkflowEnabledMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setWorkflowEnabled>>,
+        TError,
+        SetWorkflowEnabledMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetWorkflowEnabledMutationOptions(options), queryClient);
+    }
+
+export type deleteWorkflowResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteWorkflowResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type deleteWorkflowResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type deleteWorkflowResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type deleteWorkflowResponseSuccess = (deleteWorkflowResponse204) & {
+  headers: Headers;
+};
+export type deleteWorkflowResponseError = (deleteWorkflowResponse400 | deleteWorkflowResponse401 | deleteWorkflowResponse404) & {
+  headers: Headers;
+};
+
+export const getDeleteWorkflowUrl = (id: string,) => {
+
+
+
+
+  return `/api/workflows/${id}`
+}
+
+export const deleteWorkflow = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<deleteWorkflowResponseSuccess> => {
+
+  return apiFetch<deleteWorkflowResponseSuccess>(getDeleteWorkflowUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteWorkflowMutationKey = () => ['deleteWorkflow'] as const;
+
+export const getDeleteWorkflowMutationOptions = <TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWorkflow>>, TError,DeleteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteWorkflow>>, TError,DeleteWorkflowMutationVariables, TContext> => {
+
+const mutationKey = getDeleteWorkflowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteWorkflow>>, DeleteWorkflowMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteWorkflow(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteWorkflowMutationResult = NonNullable<Awaited<ReturnType<typeof deleteWorkflow>>>
+
+    export type DeleteWorkflowMutationError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>
+    export type DeleteWorkflowMutationVariables = {id: string}
+
+    export const useDeleteWorkflow = <TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteWorkflow>>, TError,DeleteWorkflowMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteWorkflow>>,
+        TError,
+        DeleteWorkflowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteWorkflowMutationOptions(options), queryClient);
+    }

@@ -65,11 +65,12 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | **catalogue** | | | |
 | GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys, `version` (§9); names, descriptions and field labels as `{ en, fr }` (§10) |
 | **workflows** | | | |
-| GET | `/api/workflows` | 200 | plain array (§6) |
-| POST | `/api/workflows` | 201 | |
-| GET | `/api/workflows/:id` | 200 | current version |
-| PUT | `/api/workflows/:id` | 200 | saves a new version |
-| PATCH | `/api/workflows/:id` | 200 | `{ enabled }` only |
+| GET | `/api/workflows` | 200 | plain array (§6), newest first, without `nodes` |
+|  |  |  | unknown or another user's `:id` on any route below → 404 `not-found`; an `:id` that is not a UUID → 400 |
+| POST | `/api/workflows` | 201 | `{ name, nodes }` ([ADR 0007](../adr/0007-workflow-engine.md#definition-model) definition, `nodes` at the top so error pointers match the body); answers like GET `/:id` |
+| GET | `/api/workflows/:id` | 200 | current version: `{ id, name, enabled, version, createdAt, updatedAt, nodes }`, sent back as is to PUT |
+| PUT | `/api/workflows/:id` | 200 | saves a new version; same body as POST; a changed trigger gets a new subscription ([hooks-pg-boss.md](hooks-pg-boss.md#saving-a-workflow)) |
+| PATCH | `/api/workflows/:id` | 200 | `{ enabled }` only; answers like GET `/:id` |
 | DELETE | `/api/workflows/:id` | 204 | |
 | GET | `/api/workflows/:id/runs` | 200 | paginated (§6) |
 | GET | `/api/workflows/:id/runs/:runId` | 200 | with per-node status |

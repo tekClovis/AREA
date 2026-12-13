@@ -8,6 +8,7 @@ const NODE_NAME = /^[a-z][a-z0-9_]*$/;
 // Node types are not a database CHECK: this registry validates them (database.md §2).
 export class NodeRegistry {
   private readonly byType = new Map<string, NodeDefinition>();
+  private readonly providerByType = new Map<string, string>();
 
   constructor(providers: readonly Provider[]) {
     for (const provider of providers) {
@@ -24,6 +25,7 @@ export class NodeRegistry {
         // Throws on a `.transform()`, which the JSON Schema export would lose (ADR 0006).
         z.toJSONSchema(node.params);
         this.byType.set(node.type, node);
+        this.providerByType.set(node.type, provider.id);
       }
     }
   }
@@ -31,5 +33,10 @@ export class NodeRegistry {
   // undefined for an unknown type; the caller reports it.
   get(type: string): NodeDefinition | undefined {
     return this.byType.get(type);
+  }
+
+  // The provider whose connection the node needs; undefined for an unknown type.
+  providerOf(type: string): string | undefined {
+    return this.providerByType.get(type);
   }
 }
