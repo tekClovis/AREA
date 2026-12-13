@@ -129,6 +129,7 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Ma
 - **Why mobile PKCE:** any Android app can claim `area://`; without the verifier the code is useless (RFC 8252 §8.1). Code is single-use, 1 min (`login_code`); the challenge goes `oauth_state` → `login_code`.
 - **`state` bound to the browser:** `/auth/google` sets `login_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
 - **Callback channel** = `oauth_state.client` (navigations carry no `Origin`).
+- **`prompt=select_account`:** PKCE cannot stop someone who starts a mobile flow with their own challenge and sends the victim the `/auth/google` link: a rogue app claiming `area://` would get the victim's code. Google always shows the account picker, so the login is never silent. Known limit until mobile returns through a verified App Link.
 
 ### Service connections
 
