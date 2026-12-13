@@ -44,6 +44,9 @@ type BaseNode<S extends z.ZodObject, K extends string> = {
   params: S;
   // The keys `{{ <nodeId>.<key> }}` may read.
   publishes: readonly K[];
+  // Top-level params where a lone `{{ }}` keeps the value's type instead of becoming
+  // text (ADR 0007, Typing): the condition's `value`.
+  typedParams?: readonly (keyof z.infer<S> & string)[];
   // Rules spanning several fields; throws PermanentNodeError('invalid_params', …).
   validate?(params: z.infer<S>): void;
 };
