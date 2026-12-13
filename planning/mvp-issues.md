@@ -16,7 +16,7 @@ What the subject requires at M2, and the issues that cover it:
 | Requirement | Issues |
 | --- | --- |
 | A product you can deploy reproducibly (server + web + APK) | R1–R5, P1 |
-| Workflow W1 end to end: trigger + condition + 2 reactions | S18–S32 |
+| Workflow W1′ (GitHub only) end to end: trigger + condition + 2 reactions | S17–S19, S22–S32, S35, S36 |
 | Usable end to end: register → confirm → login → connect → build → run → see runs | S8–S14, W1–W8, M1–M4 |
 | Local login + OIDC login (common base) | S8–S10, S33, W2, W9, M2, M5 |
 | OpenAPI served for the MVP endpoints | S3, S4, S5 |
@@ -25,7 +25,7 @@ What the subject requires at M2, and the issues that cover it:
 | Updated plan + analysis of meaningful changes | P2, P3 |
 | ≥ ⅓ of catalogue points: SYS-SECRETS, SYS-HEALTH, SEC-DEPS, ENG-ADR, SEC-CRYPTO (6/10) | R4, R5, S1, S6, S15, D2, D4, D5, P1 |
 
-**Out of the MVP (M3):** Gmail, the other 13 nodes, W2–W5, connecting services from mobile, ENG-EXT, SYS-BACKUP, WCAG audit.
+**Out of the MVP (M3):** Gmail, Todoist and Telegram (#48, #49, #54, #55), token refresh (#50: GitHub OAuth App tokens never expire), W1 with Todoist + Telegram, the other 14 nodes, W2–W5, connecting services from mobile, the ENG-EXT write-up (`HOWTOCONTRIBUTE.md`; #152 is its first proof), SYS-BACKUP, WCAG audit.
 
 ## 0. Plan leftovers and proofs
 
@@ -82,9 +82,9 @@ Most of the work depends on these, so they come first.
 | [#45](https://github.com/tekClovis/AREA/issues/45) | S15 | `server/crypto` | Encrypt tokens with AES-256-GCM | `server/45-token-cipher` | #90, #34 | SEC-CRYPTO: cipher module, key from env, versioned key id for rotation; tests prove a one-byte change is refused. |
 | [#46](https://github.com/tekClovis/AREA/issues/46) | S11 | `server/services` | Add the generic OAuth2 connection flow | `server/46-oauth-connect` | #90, #42, #45 | `service_connection` table, connect/callback endpoints (`openid-client`), tokens stored encrypted, list/disconnect endpoints. |
 | [#47](https://github.com/tekClovis/AREA/issues/47) | S12 | `server/services` | Connect GitHub | `server/47-github-oauth` | #90, #46 | GitHub OAuth app config and scopes for issues. |
-| [#48](https://github.com/tekClovis/AREA/issues/48) | S13 | `server/services` | Connect Todoist | `server/48-todoist-oauth` | #90, #46 | Todoist OAuth config and scopes for tasks. |
-| [#49](https://github.com/tekClovis/AREA/issues/49) | S14 | `server/services` | Link Telegram with a code | `server/49-telegram-link` | #90, #46, #40 | Endpoint returns a one-time code; the bot poller handles `/start <code>` and stores `chat_id`. |
-| [#50](https://github.com/tekClovis/AREA/issues/50) | S16 | `server/services` | Refresh tokens and flag re-auth | `server/50-token-refresh` | #90, #46 | Refresh before expiry; on `invalid_grant` mark the connection `needs_reauth` and disable its subscriptions. |
+| [#48](https://github.com/tekClovis/AREA/issues/48) | S13 | `server/services` | Connect Todoist | `server/48-todoist-oauth` | #90, #46 | **Moved to M3.** Todoist OAuth config and scopes for tasks. |
+| [#49](https://github.com/tekClovis/AREA/issues/49) | S14 | `server/services` | Link Telegram with a code | `server/49-telegram-link` | #90, #46, #40 | **Moved to M3.** Endpoint returns a one-time code; the bot poller handles `/start <code>` and stores `chat_id`. |
+| [#50](https://github.com/tekClovis/AREA/issues/50) | S16 | `server/services` | Refresh tokens and flag re-auth | `server/50-token-refresh` | #90, #46 | **Moved to M3.** Refresh before expiry; on `invalid_grant` mark the connection `needs_reauth` and disable its subscriptions. |
 
 ## 5. Nodes and catalogue
 
@@ -92,10 +92,12 @@ Most of the work depends on these, so they come first.
 | --- | --- | --- | --- | --- | --- | --- |
 | [#51](https://github.com/tekClovis/AREA/issues/51) | S17 | `server/nodes` | Define the node interface and registry | `server/51-node-registry` | #90, #34, #27 | Kind, `params` Zod schema, declared published keys, `poll()` for triggers, `run()` for reactions; a registry lookup by type. |
 | [#52](https://github.com/tekClovis/AREA/issues/52) | S18 | `server/catalog` | Serve the catalogue | `server/52-catalog` | #90, #51, #36 | `GET /about.json` (root, outside `/api`): services, actions, reactions, params as JSON Schema, published keys; documented and versioned. |
-| [#53](https://github.com/tekClovis/AREA/issues/53) | S19 | `server/nodes` | Add trigger `github.new_issue` | `server/53-github-new-issue` | #90, #51, #47 | Poll with `since`/`ETag`, `external_id` = issue id, publishes `title`, `labels`, `url`, `author`. |
-| [#54](https://github.com/tekClovis/AREA/issues/54) | S20 | `server/nodes` | Add reaction `todoist.create_task` | `server/54-todoist-create-task` | #90, #51, #48 | Create a task from `content`, `due`; publishes `task_id`, `url`. |
-| [#55](https://github.com/tekClovis/AREA/issues/55) | S21 | `server/nodes` | Add reaction `telegram.send_message` | `server/55-telegram-send` | #90, #51, #49 | Send `text` to the linked chat; publishes `message_id`. |
+| [#53](https://github.com/tekClovis/AREA/issues/53) | S19 | `server/nodes` | Add trigger `github.new_issue` | `server/53-github-new-issue` | #90, #51, #47 | Poll with `since`/`ETag`, `external_id` = issue id, publishes `repo`, `number`, `title`, `labels`, `url`, `author` (`repo` and `number` let the GitHub reactions target the issue). |
+| [#54](https://github.com/tekClovis/AREA/issues/54) | S20 | `server/nodes` | Add reaction `todoist.create_task` | `server/54-todoist-create-task` | #90, #51, #48 | **Moved to M3.** Create a task from `content`, `due`; publishes `task_id`, `url`. |
+| [#55](https://github.com/tekClovis/AREA/issues/55) | S21 | `server/nodes` | Add reaction `telegram.send_message` | `server/55-telegram-send` | #90, #51, #49 | **Moved to M3.** Send `text` to the linked chat; publishes `message_id`. |
 | [#56](https://github.com/tekClovis/AREA/issues/56) | S22 | `server/nodes` | Add the condition node | `server/56-condition` | #90, #51 | Operators `equals`, `contains`, `includes` on a `{{ }}` value; two successors `then` / `else`. |
+| [#151](https://github.com/tekClovis/AREA/issues/151) | S35 | `server/nodes` | Add reaction `github.comment_issue` | `server/151-comment-issue` | #90, #51, #47 | Comment on an issue from `repo`, `number`, `body`; publishes `comment_id`, `url`. The `repo` scope already covers it. |
+| [#152](https://github.com/tekClovis/AREA/issues/152) | S36 | `server/nodes` | Add reaction `github.add_label` | `server/152-add-label` | #90, #51, #47 | Add `label` to the issue `repo`, `number`; publishes `labels`. ENG-EXT: its commit touches only the node file and the registry. |
 
 ## 6. Workflows and hooks
 
@@ -108,9 +110,9 @@ Most of the work depends on these, so they come first.
 | [#61](https://github.com/tekClovis/AREA/issues/61) | S27 | `server/engine` | Substitute `{{ }}` values | `server/61-substitution` | #90, #51, #27 | Data-only replacement, never evaluates code; missing values handled as ADR 0007 says. |
 | [#62](https://github.com/tekClovis/AREA/issues/62) | S28 | `server/hooks` | Schedule polls with `hook.tick` | `server/62-hook-tick` | #90, #40, #57 | Cron every minute; one `hook.poll` per due subscription with `singletonKey`. |
 | [#63](https://github.com/tekClovis/AREA/issues/63) | S29 | `server/hooks` | Poll, dedup and enqueue runs | `server/63-hook-poll` | #90, #62, #53 | Baseline on null cursor; `INSERT ... ON CONFLICT DO NOTHING`, runs and `workflow.run` jobs and cursor in one transaction. |
-| [#64](https://github.com/tekClovis/AREA/issues/64) | S30 | `server/engine` | Execute runs | `server/64-run-executor` | #90, #63, #61, #56, #54, #55 | Walk the version the run was created with; condition branching; `node_run` per node; resume from the first unfinished node on retry. |
+| [#64](https://github.com/tekClovis/AREA/issues/64) | S30 | `server/engine` | Execute runs | `server/64-run-executor` | #90, #63, #61, #56, #151, #152 | Walk the version the run was created with; condition branching; `node_run` per node; resume from the first unfinished node on retry. |
 | [#65](https://github.com/tekClovis/AREA/issues/65) | S31 | `server/workflows` | Expose run history | `server/65-runs-api` | #90, #64 | `GET /workflows/:id/runs` and run detail with per-node status. |
-| [#66](https://github.com/tekClovis/AREA/issues/66) | S32 | `server/engine` | Test W1 end to end | `server/66-w1-test` | #90, #64 | Testcontainers Postgres; a recorded GitHub response triggers W1; asserts both branches, dedup on a repeated poll, and no token in logs. |
+| [#66](https://github.com/tekClovis/AREA/issues/66) | S32 | `server/engine` | Test W1 end to end | `server/66-w1-test` | #90, #64 | Testcontainers Postgres; a recorded GitHub response triggers W1′ (GitHub only) and the recorded calls of both reactions; asserts both branches, dedup on a repeated poll, and no token in logs. |
 
 ## 7. Web
 
@@ -118,7 +120,7 @@ Most of the work depends on these, so they come first.
 | --- | --- | --- | --- | --- | --- | --- |
 | [#67](https://github.com/tekClovis/AREA/issues/67) | W1 | `web` | Scaffold the web app | `web/67-scaffold` | #90, #28, #37, #118 | Vite + React, Mantine, React Router, TanStack Query, i18next (en/fr), the shared client with an empty base URL (same origin; generated paths already start with `/api`), plus `allowImportingTsExtensions` and `moduleDetection: "force"` in the web tsconfig to type-check `@area/shared`; refresh cookie and cross-tab lock per `api.md` §3. |
 | [#68](https://github.com/tekClovis/AREA/issues/68) | W2 | `web/auth` | Add register, confirm, login and logout | `web/68-auth-pages` | #90, #67, #42 | Forms with react-hook-form + Zod; token refresh on 401. |
-| [#69](https://github.com/tekClovis/AREA/issues/69) | W3 | `web/services` | Add the services page | `web/69-services-page` | #90, #68, #47, #48, #49 | Connect GitHub and Todoist, show the Telegram link code, show `needs_reauth`. |
+| [#69](https://github.com/tekClovis/AREA/issues/69) | W3 | `web/services` | Add the services page | `web/69-services-page` | #90, #68, #47 | Connect and disconnect GitHub. Todoist, the Telegram link code and `needs_reauth` move to M3 with #48, #49, #50. |
 | [#70](https://github.com/tekClovis/AREA/issues/70) | W4 | `web/workflows` | List workflows | `web/70-workflow-list` | #90, #68, #60 | List, enable/disable, delete. |
 | [#71](https://github.com/tekClovis/AREA/issues/71) | W5 | `web/builder` | Add the builder canvas | `web/71-builder-canvas` | #90, #70, #52 | React Flow; nodes from `/about.json`; drawing a link sets `next`/`then`/`else`; `isValidConnection` blocks merges and cycles. |
 | [#72](https://github.com/tekClovis/AREA/issues/72) | W6 | `web/builder` | Add the node settings panel | `web/72-node-panel` | #90, #71 | Our JSON Schema → Mantine form renderer, a `{{ }}` variable picker, "Next step" dropdowns as the keyboard path. |
