@@ -10,7 +10,7 @@
 | OAuth2 services | ≥ 3 | 3 (GitHub, Gmail, Todoist), from 3 different providers |
 | Actions + REActions | ≥ 10 | 16 |
 | Components per service | ≥ 2 | ≥ 2 everywhere |
-| Workflows | MVP + one with ≥ 4 reactions | W1 + W2 |
+| Workflows | MVP + one with ≥ 4 reactions | W1′ + W1 + W2 |
 
 ## Services
 
@@ -22,13 +22,16 @@
 | **Telegram** | AREA bot token; the user links with `/start <code>` | `getUpdates` offset | `new_message`, `command` | `send_message` |
 | **Timer** | none | last time fired | `every_day`, `every_week` | none |
 
-**ENG-EXT:** `github.add_label` is added last; its commit touches only the node file and the registry.
+**ENG-EXT:** `github.add_label` (#152) proves it; its commit touches only the node file and the registry.
+
+**MVP scope (2026-12-13):** only GitHub nodes ship at the MVP: `new_issue`, `comment_issue`, `add_label`. Todoist and Telegram move to M3 (#48, #49, #54, #55), so W1′ replaces W1 until then.
 
 ## Target workflows
 
 | Id | Workflow |
 | --- | --- |
-| **W1 (MVP)** | GitHub new issue → if label `bug` → Todoist task + Telegram alert |
+| **W1′ (MVP)** | GitHub new issue → if label `bug` → GitHub comment on the issue + GitHub label `triaged` |
+| **W1 (M3)** | GitHub new issue → if label `bug` → Todoist task + Telegram alert |
 | **W2 (4 reactions)** | Gmail "deadline" → if attachment → Todoist task + Telegram alert + GitHub issue + Gmail reply |
 | **W3** | Telegram `/todo <text>` → Todoist task + Telegram "Added" |
 | **W4** | GitHub new release → Gmail to the team + Telegram |
