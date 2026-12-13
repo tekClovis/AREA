@@ -269,9 +269,9 @@ export interface UnauthorizedProblem {
 }
 
 export type ConnectionCallbackParams = {
-  error?: unknown;
-  code?: unknown;
-  state?: unknown;
+  error?: string;
+  code?: string;
+  state?: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
