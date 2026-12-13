@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { safeError } from '../config/safe-error';
 import type { OAuth2Connect } from '../integrations/provider';
-import { exchangeCode, OAuth2Error, revokeToken } from './oauth2';
+import {
+  exchangeCode,
+  OAuth2Error,
+  refreshAccessToken,
+  revokeToken,
+} from './oauth2';
 
 const connect: OAuth2Connect = {
   kind: 'oauth2',
@@ -87,5 +92,70 @@ describe('revokeToken', () => {
       client_id: 'id',
       client_secret: 'secret',
     });
+  });
+});
+
+describe('refreshAccessToken', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const refresh = () => refreshAccessToken(connect, credentials, 'old-refresh');
+
+  it('posts the refresh grant form-encoded to the token URL', async () => {
+    const fetch = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ access_token: 'new' }), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetch);
+
+    await refresh();
+
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://provider.example/token');
+    expect(Object.fromEntries(init.body as URLSearchParams)).toEqual({
+      grant_type: 'refresh_token',
+      refresh_token: 'old-refresh',
+      client_id: 'id',
+      client_secret: 'secret',
+    });
+  });
+
+  it('returns a rotated refresh token and the new lifetime', async () => {
+    answer(
+      JSON.stringify({
+        access_token: 'new',
+        refresh_token: 'rotated',
+        expires_in: 3600,
+      }),
+    );
+
+    await expect(refresh()).resolves.toEqual({
+      accessToken: 'new',
+      refreshToken: 'rotated',
+      expiresIn: 3600,
+    });
+  });
+
+  it('returns no refresh token when the provider keeps the old one', async () => {
+    answer(JSON.stringify({ access_token: 'new' }));
+
+    await expect(refresh()).resolves.toEqual({ accessToken: 'new' });
+  });
+
+  it.each([
+    ['a refused grant', '{"error":"invalid_grant"}', 400, 'invalid_grant'],
+    [
+      'a 200 naming its error',
+      '{"error":"invalid_grant"}',
+      200,
+      'invalid_grant',
+    ],
+    ['a provider outage', '<html>', 503, 'status_503'],
+  ])('refuses %s', async (_, body, status, code) => {
+    answer(body, status);
+
+    const error = await refresh().catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(OAuth2Error);
+    expect(safeError(error)).toEqual({ name: 'OAuth2Error', code });
   });
 });
