@@ -72,10 +72,7 @@ export class SessionService implements OnModuleInit {
       .where(eq(refreshToken.tokenHash, hashToken(token)));
   }
 
-  private async issue(
-    db: Pick<Database, 'insert'>,
-    userId: string,
-  ): Promise<Session> {
+  async issue(db: Pick<Database, 'insert'>, userId: string): Promise<Session> {
     const { token, hash: tokenHash } = createToken();
     await db.insert(refreshToken).values({
       tokenHash,
