@@ -102,6 +102,7 @@ describe('connections api', () => {
         clientIdEnv: 'ACME_CLIENT_ID',
         clientSecretEnv: 'ACME_CLIENT_SECRET',
       },
+      nodes: [],
     };
     const plain: Provider = {
       id: 'plain',
@@ -113,6 +114,7 @@ describe('connections api', () => {
         clientIdEnv: 'PLAIN_CLIENT_ID',
         clientSecretEnv: 'PLAIN_CLIENT_SECRET',
       },
+      nodes: [],
     };
 
     const postgres = await startPostgres();
@@ -136,6 +138,7 @@ describe('connections api', () => {
     const unset: Provider = {
       id: 'unset',
       connect: { ...plain.connect, clientIdEnv: 'UNSET_CLIENT_ID' },
+      nodes: [],
     };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PROVIDERS)
