@@ -1,4 +1,5 @@
 import type { Provider } from '../provider';
+import { githubCommentIssueReaction } from './comment-issue.reaction';
 import { githubNewIssueTrigger } from './new-issue.trigger';
 
 // A GitHub OAuth App (not a GitHub App); its callback URL is
@@ -12,10 +13,11 @@ export const github: Provider = {
     // No RFC 7009 endpoint: disconnecting deletes the token; the user revokes the grant
     // in their GitHub settings.
     // `repo` is the only OAuth App scope that reads issues of private repositories;
-    // public ones need none, but the trigger must work on both (#53).
+    // public ones need none, but the trigger must work on both (#53). It also covers
+    // commenting on an issue (#151).
     scopes: ['repo'],
     clientIdEnv: 'GITHUB_CLIENT_ID',
     clientSecretEnv: 'GITHUB_CLIENT_SECRET',
   },
-  nodes: [githubNewIssueTrigger],
+  nodes: [githubNewIssueTrigger, githubCommentIssueReaction],
 };
