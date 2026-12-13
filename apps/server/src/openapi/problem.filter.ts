@@ -39,13 +39,18 @@ export function toPointer(path: readonly PropertyKey[]): string {
   ].join('/');
 }
 
-function toIssue(issue: z.core.$ZodIssue): ProblemIssue {
+export function toIssue(issue: z.core.$ZodIssue): ProblemIssue {
   const { path, message, ...rest } = issue;
   // The rejected value is user data: never echo it back. A union's nested
   // issues (raw paths and messages) would break the pointer/code/detail shape.
   const params: Record<string, unknown> = { ...rest };
   delete params.input;
   delete params.errors;
+  // Our own codes ride in a custom issue's params (`duplicate_node_id`, …): lift them.
+  if (issue.code === 'custom') {
+    delete params.params;
+    Object.assign(params, issue.params);
+  }
   return {
     pointer: toPointer(path),
     ...params,
