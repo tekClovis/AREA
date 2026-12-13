@@ -190,8 +190,7 @@ export class WorkflowsService implements OnApplicationBootstrap {
     if (deleted.length === 0) throw new ProblemException('not-found');
   }
 
-  // Shape, node types and params, graph (#58); the schema drops `name`.
-  // `{{ }}` references (#59) join here.
+  // Shape, node types and params, graph (#58), `{{ }}` references (#59); the schema drops `name`.
   private validate(body: SaveWorkflowDto): WorkflowDefinition {
     return parseWorkflowStructure(body, this.registry);
   }
