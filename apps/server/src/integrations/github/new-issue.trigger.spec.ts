@@ -215,4 +215,18 @@ describe('github.new_issue', () => {
     expect(err).toBeInstanceOf(Error);
     expect(err).not.toBeInstanceOf(PermanentNodeError);
   });
+
+  it.each([
+    ['a timeout', new DOMException('timed out', 'TimeoutError')],
+    ['a network error', new TypeError('fetch failed')],
+  ])('lets pg-boss retry %s: a poll only reads', async (_, thrown) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw thrown;
+      }),
+    );
+    const err = await trigger.poll(params, cursor, ctx()).catch((e) => e);
+    expect(err).toBe(thrown);
+  });
 });

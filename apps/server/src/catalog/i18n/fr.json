@@ -8,6 +8,15 @@
         "params": {
           "repo": "Dépôt (propriétaire/nom)"
         }
+      },
+      "comment_issue": {
+        "name": "Commenter une issue",
+        "description": "Publie un commentaire sur une issue ou une pull request d'un dépôt.",
+        "params": {
+          "repo": "Dépôt (propriétaire/nom)",
+          "number": "Numéro de l'issue",
+          "body": "Commentaire"
+        }
       }
     }
   }
