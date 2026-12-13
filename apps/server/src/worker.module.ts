@@ -5,6 +5,7 @@ import { ConfigModule } from './config/config.module';
 import { loggerModule } from './config/logger';
 import { DbModule } from './db/db.module';
 import { HeartbeatService } from './health/heartbeat.service';
+import { HooksModule } from './hooks/hooks.module';
 import { MailModule } from './mail/mail.module';
 
 // No DbMigrationModule: the API owns migrations, the worker only uses the schema.
@@ -15,6 +16,7 @@ import { MailModule } from './mail/mail.module';
     loggerModule,
     BossModule.forRoot({ supervise: true, schedule: true }),
     MailModule,
+    HooksModule,
   ],
   providers: [HeartbeatService, ConfirmationMailService],
 })
