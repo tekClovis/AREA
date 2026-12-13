@@ -4,6 +4,7 @@ import {
   type ExceptionFilter,
   HttpException,
   Logger,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { DrizzleQueryError } from 'drizzle-orm';
@@ -68,6 +69,20 @@ function failedQuery(exception: unknown): boolean {
   return false;
 }
 
+// Matched on terminus's body, not the URL, so a query string or trailing slash cannot slip past it.
+function failedHealthCheck(
+  exception: unknown,
+): exception is ServiceUnavailableException {
+  if (!(exception instanceof ServiceUnavailableException)) return false;
+  const body = exception.getResponse();
+  return (
+    typeof body === 'object' &&
+    'status' in body &&
+    (body.status === 'error' || body.status === 'shutting_down') &&
+    'details' in body
+  );
+}
+
 // Every 4xx/5xx as RFC 9457 problem details (docs/architecture/api.md §4).
 @Catch()
 export class ProblemFilter implements ExceptionFilter {
@@ -76,6 +91,19 @@ export class ProblemFilter implements ExceptionFilter {
   constructor(private readonly adapterHost: HttpAdapterHost) {}
 
   catch(exception: unknown, host: ArgumentsHost): void {
+    const { httpAdapter } = this.adapterHost;
+    const response: unknown = host.switchToHttp().getResponse();
+
+    // /api/health returns @nestjs/terminus's 503 body directly, not RFC 9457 (docs/architecture/api.md §2, §4).
+    if (failedHealthCheck(exception)) {
+      httpAdapter.reply(
+        response,
+        exception.getResponse(),
+        exception.getStatus(),
+      );
+      return;
+    }
+
     const body = this.toProblem(exception);
     if (body.status === 500) {
       // A failed query's message holds its bound parameters (emails, hashes): log codes only.
@@ -83,8 +111,6 @@ export class ProblemFilter implements ExceptionFilter {
         this.logger.error(safeError(exception), 'Database query failed');
       else this.logger.error(exception);
     }
-    const { httpAdapter } = this.adapterHost;
-    const response: unknown = host.switchToHttp().getResponse();
     httpAdapter.setHeader(response, 'Content-Type', PROBLEM_CONTENT_TYPE);
     httpAdapter.reply(response, body, body.status);
   }
