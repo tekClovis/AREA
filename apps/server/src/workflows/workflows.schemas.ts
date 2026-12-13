@@ -1,6 +1,6 @@
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
-import { workfl0owDefinitionSchema } from './workflow-structure.schemas';
+import { workflowDefinitionSchema } from './workflow-structure.schemas';
 
 const nameSchema = z.string().trim().min(1).max(100);
 
