@@ -46,6 +46,8 @@ describe('hook.tick', () => {
       logger: false,
     });
     boss = worker.get<PgBoss>(modules.PG_BOSS);
+    // These tests inspect queued hook.poll jobs: the worker's own poll handler must not take them.
+    await boss.offWork(HOOK_POLL_QUEUE);
     const service = worker.get(modules.HookTickService);
     tick = () => service.tick();
   }, 120_000);
