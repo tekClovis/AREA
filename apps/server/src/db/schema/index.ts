@@ -4,3 +4,4 @@ export * from './refresh-token';
 export * from './service-connection';
 export * from './users';
 export * from './worker-heartbeat';
+export * from './workflows';
