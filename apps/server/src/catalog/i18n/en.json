@@ -1,5 +1,14 @@
 {
   "github": {
-    "name": "GitHub"
+    "name": "GitHub",
+    "nodes": {
+      "new_issue": {
+        "name": "New issue",
+        "description": "Triggers when a new issue is opened in a repository.",
+        "params": {
+          "repo": "Repository (owner/name)"
+        }
+      }
+    }
   }
 }

@@ -20,14 +20,27 @@ describe('catalogue', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/application\/json/);
-    // GitHub is connectable; its nodes come with #53.
     expect(res.body).toEqual({
       version: 1,
       services: [
         {
           id: 'github',
           name: { en: 'GitHub', fr: 'GitHub' },
-          actions: [],
+          actions: [
+            {
+              type: 'github.new_issue',
+              name: { en: 'New issue', fr: 'Nouvelle issue' },
+              description: {
+                en: 'Triggers when a new issue is opened in a repository.',
+                fr: "Déclenché lorsqu'une nouvelle issue est ouverte dans un dépôt.",
+              },
+              params: expect.objectContaining({
+                type: 'object',
+                required: ['repo'],
+              }),
+              publishes: ['title', 'labels', 'url', 'author'],
+            },
+          ],
           reactions: [],
         },
       ],

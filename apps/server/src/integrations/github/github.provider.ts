@@ -1,4 +1,5 @@
 import type { Provider } from '../provider';
+import { githubNewIssueTrigger } from './new-issue.trigger';
 
 // A GitHub OAuth App (not a GitHub App); its callback URL is
 // WEB_URL/api/connections/github/callback (docs/architecture/api.md §3).
@@ -16,6 +17,5 @@ export const github: Provider = {
     clientIdEnv: 'GITHUB_CLIENT_ID',
     clientSecretEnv: 'GITHUB_CLIENT_SECRET',
   },
-  // github.new_issue: #53.
-  nodes: [],
+  nodes: [githubNewIssueTrigger],
 };

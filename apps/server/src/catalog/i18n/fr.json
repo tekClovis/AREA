@@ -1,5 +1,14 @@
 {
   "github": {
-    "name": "GitHub"
+    "name": "GitHub",
+    "nodes": {
+      "new_issue": {
+        "name": "Nouvelle issue",
+        "description": "Déclenché lorsqu'une nouvelle issue est ouverte dans un dépôt.",
+        "params": {
+          "repo": "Dépôt (propriétaire/nom)"
+        }
+      }
+    }
   }
 }

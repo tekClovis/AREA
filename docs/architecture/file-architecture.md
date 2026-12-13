@@ -31,7 +31,7 @@ src/
   config/  db/schema/  crypto/  health/  openapi/  boss/
   auth/          register, login, refresh, Google OIDC
   connections/   generic connect flow: OAuth2, refresh, needs_reauth
-  integrations/  one folder per provider
+  integrations/  one folder per provider; http.ts maps HTTP errors to node errors
   nodes/         node interface, registry, condition node, value ↔ text
   catalog/  workflows/  engine/  hooks/
 drizzle/         generated SQL migrations, committed
@@ -46,6 +46,7 @@ test/            integration tests (testcontainers)
 ```
 integrations/github/
   github.provider.ts      connect: { kind: 'oauth2', urls, scopes, env names }
+  github.client.ts        API calls: base URL, headers, errors via http.ts
   new-issue.trigger.ts
 catalog/i18n/en.json      "github": { name, nodes: { new_issue: { name, description, params } } }
 catalog/i18n/fr.json      same keys; a missing one falls back to English
