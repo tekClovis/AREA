@@ -5,13 +5,22 @@
  * OpenAPI spec version: 0.0.0
  */
 import {
-  useMutation
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import { apiFetch } from './fetcher.ts';
@@ -207,6 +216,37 @@ export interface RefreshDto {
   refreshToken?: string;
 }
 
+export interface ConnectionDtoOutput {
+  provider: string;
+  connected: boolean;
+  needsReauth: boolean;
+}
+
+export type NotFoundProblemType = typeof NotFoundProblemType[keyof typeof NotFoundProblemType];
+
+
+export const NotFoundProblemType = {
+  '/errors/not-found': '/errors/not-found',
+} as const;
+
+export type NotFoundProblemStatus = typeof NotFoundProblemStatus[keyof typeof NotFoundProblemStatus];
+
+
+export const NotFoundProblemStatus = {
+  NUMBER_404: 404,
+} as const;
+
+export interface NotFoundProblem {
+  type: NotFoundProblemType;
+  title: string;
+  status: NotFoundProblemStatus;
+  detail?: string;
+}
+
+export interface StartConnectionResponseDtoOutput {
+  url: string;
+}
+
 export type UnauthorizedProblemType = typeof UnauthorizedProblemType[keyof typeof UnauthorizedProblemType];
 
 
@@ -227,6 +267,12 @@ export interface UnauthorizedProblem {
   status: UnauthorizedProblemStatus;
   detail?: string;
 }
+
+export type ConnectionCallbackParams = {
+  error?: unknown;
+  code?: unknown;
+  state?: unknown;
+};
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -251,6 +297,21 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
 
 export type registerResponse201 = {
   data: RegisterResponseDtoOutput
@@ -795,4 +856,421 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLogoutMutationOptions(options), queryClient);
+    }
+
+export type listConnectionsResponse200 = {
+  data: ConnectionDtoOutput[]
+  status: 200
+}
+
+export type listConnectionsResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type listConnectionsResponseSuccess = (listConnectionsResponse200) & {
+  headers: Headers;
+};
+export type listConnectionsResponseError = (listConnectionsResponse401) & {
+  headers: Headers;
+};
+
+export const getListConnectionsUrl = () => {
+
+
+
+
+  return `/api/connections`
+}
+
+export const listConnections = async ( options?: Parameters<typeof apiFetch>[1]): Promise<listConnectionsResponseSuccess> => {
+
+  return apiFetch<listConnectionsResponseSuccess>(getListConnectionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListConnectionsQueryKey = () => {
+    return [
+    `/api/connections`
+    ] as const;
+    }
+
+
+export const getListConnectionsQueryOptions = <TData = Awaited<ReturnType<typeof listConnections>>, TError = ErrorType<UnauthorizedProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListConnectionsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listConnections>>> = ({ signal }) => listConnections({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListConnectionsQueryResult = NonNullable<Awaited<ReturnType<typeof listConnections>>>
+export type ListConnectionsQueryError = ErrorType<UnauthorizedProblem>
+
+
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ErrorType<UnauthorizedProblem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConnections>>,
+          TError,
+          Awaited<ReturnType<typeof listConnections>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listConnections>>,
+          TError,
+          Awaited<ReturnType<typeof listConnections>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListConnections<TData = Awaited<ReturnType<typeof listConnections>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listConnections>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListConnectionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type startConnectionResponse200 = {
+  data: StartConnectionResponseDtoOutput
+  status: 200
+}
+
+export type startConnectionResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type startConnectionResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type startConnectionResponseSuccess = (startConnectionResponse200) & {
+  headers: Headers;
+};
+export type startConnectionResponseError = (startConnectionResponse401 | startConnectionResponse404) & {
+  headers: Headers;
+};
+
+export const getStartConnectionUrl = (provider: string,) => {
+
+
+
+
+  return `/api/connections/${provider}/start`
+}
+
+export const startConnection = async (provider: string, options?: Parameters<typeof apiFetch>[1]): Promise<startConnectionResponseSuccess> => {
+
+  return apiFetch<startConnectionResponseSuccess>(getStartConnectionUrl(provider),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartConnectionMutationKey = () => ['startConnection'] as const;
+
+export const getStartConnectionMutationOptions = <TError = ErrorType<UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startConnection>>, TError,StartConnectionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startConnection>>, TError,StartConnectionMutationVariables, TContext> => {
+
+const mutationKey = getStartConnectionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startConnection>>, StartConnectionMutationVariables> = (props) => {
+          const {provider} = props ?? {};
+
+          return  startConnection(provider,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartConnectionMutationResult = NonNullable<Awaited<ReturnType<typeof startConnection>>>
+
+    export type StartConnectionMutationError = ErrorType<UnauthorizedProblem | NotFoundProblem>
+    export type StartConnectionMutationVariables = {provider: string}
+
+    export const useStartConnection = <TError = ErrorType<UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startConnection>>, TError,StartConnectionMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startConnection>>,
+        TError,
+        StartConnectionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getStartConnectionMutationOptions(options), queryClient);
+    }
+
+export type connectionCallbackResponse302 = {
+  data: void
+  status: 302
+}
+
+export type connectionCallbackResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+;
+export type connectionCallbackResponseError = (connectionCallbackResponse302 | connectionCallbackResponse404) & {
+  headers: Headers;
+};
+
+export type connectionCallbackResponse = (connectionCallbackResponseError)
+
+export const getConnectionCallbackUrl = (provider: string,
+    params?: ConnectionCallbackParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/connections/${provider}/callback?${stringifiedParams}` : `/api/connections/${provider}/callback`
+}
+
+export const connectionCallback = async (provider: string,
+    params?: ConnectionCallbackParams, options?: Parameters<typeof apiFetch>[1]): Promise<connectionCallbackResponse> => {
+
+  return apiFetch<connectionCallbackResponse>(getConnectionCallbackUrl(provider,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getConnectionCallbackQueryKey = (provider: string,
+    params?: ConnectionCallbackParams,) => {
+    return [
+    `/api/connections/${provider}/callback`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getConnectionCallbackQueryOptions = <TData = Awaited<ReturnType<typeof connectionCallback>>, TError = ErrorType<void | NotFoundProblem>>(provider: string,
+    params?: ConnectionCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectionCallback>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getConnectionCallbackQueryKey(provider,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof connectionCallback>>> = ({ signal }) => connectionCallback(provider,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: provider !== null && provider !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof connectionCallback>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ConnectionCallbackQueryResult = NonNullable<Awaited<ReturnType<typeof connectionCallback>>>
+export type ConnectionCallbackQueryError = ErrorType<void | NotFoundProblem>
+
+
+export function useConnectionCallback<TData = Awaited<ReturnType<typeof connectionCallback>>, TError = ErrorType<void | NotFoundProblem>>(
+ provider: string,
+    params: undefined |  ConnectionCallbackParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectionCallback>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof connectionCallback>>,
+          TError,
+          Awaited<ReturnType<typeof connectionCallback>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConnectionCallback<TData = Awaited<ReturnType<typeof connectionCallback>>, TError = ErrorType<void | NotFoundProblem>>(
+ provider: string,
+    params?: ConnectionCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectionCallback>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof connectionCallback>>,
+          TError,
+          Awaited<ReturnType<typeof connectionCallback>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConnectionCallback<TData = Awaited<ReturnType<typeof connectionCallback>>, TError = ErrorType<void | NotFoundProblem>>(
+ provider: string,
+    params?: ConnectionCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectionCallback>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useConnectionCallback<TData = Awaited<ReturnType<typeof connectionCallback>>, TError = ErrorType<void | NotFoundProblem>>(
+ provider: string,
+    params?: ConnectionCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof connectionCallback>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getConnectionCallbackQueryOptions(provider,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type disconnectResponse204 = {
+  data: void
+  status: 204
+}
+
+export type disconnectResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type disconnectResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type disconnectResponseSuccess = (disconnectResponse204) & {
+  headers: Headers;
+};
+export type disconnectResponseError = (disconnectResponse401 | disconnectResponse404) & {
+  headers: Headers;
+};
+
+export const getDisconnectUrl = (provider: string,) => {
+
+
+
+
+  return `/api/connections/${provider}`
+}
+
+export const disconnect = async (provider: string, options?: Parameters<typeof apiFetch>[1]): Promise<disconnectResponseSuccess> => {
+
+  return apiFetch<disconnectResponseSuccess>(getDisconnectUrl(provider),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDisconnectMutationKey = () => ['disconnect'] as const;
+
+export const getDisconnectMutationOptions = <TError = ErrorType<UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnect>>, TError,DisconnectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof disconnect>>, TError,DisconnectMutationVariables, TContext> => {
+
+const mutationKey = getDisconnectMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnect>>, DisconnectMutationVariables> = (props) => {
+          const {provider} = props ?? {};
+
+          return  disconnect(provider,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DisconnectMutationResult = NonNullable<Awaited<ReturnType<typeof disconnect>>>
+
+    export type DisconnectMutationError = ErrorType<UnauthorizedProblem | NotFoundProblem>
+    export type DisconnectMutationVariables = {provider: string}
+
+    export const useDisconnect = <TError = ErrorType<UnauthorizedProblem | NotFoundProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnect>>, TError,DisconnectMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof disconnect>>,
+        TError,
+        DisconnectMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDisconnectMutationOptions(options), queryClient);
     }

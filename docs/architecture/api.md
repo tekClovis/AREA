@@ -59,7 +59,7 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | GET | `/api/connections` | 200 | one per provider, with `needsReauth` |
 |  |  |  | unknown `:provider` on any route below → 404 `not-found`; `telegram` has no `/start` or `/callback` (404) |
 | POST | `/api/connections/:provider/start` | 200 | `{ url }` to navigate to (a redirect cannot carry the Bearer) |
-| GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user, checked against the `connect_state` cookie (§3); back to the web app (web only in MVP) |
+| GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user, checked against the `connect_state` cookie (§3); back to `WEB_URL/services` (web only in MVP) |
 | DELETE | `/api/connections/:provider` | 204 | revokes at the provider, best effort; not connected → 404 |
 | POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min; client polls `GET /connections`; already linked → 409 `already-connected` |
 | **catalogue** | | | |
@@ -132,6 +132,7 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Ma
 ### Service connections
 
 `POST /connections/:provider/start` also sets `connect_state=<state>; HttpOnly; SameSite=Lax; Path=/api/connections; Max-Age=600`; the callback refuses (`?error=invalid-state`) when cookie and query `state` differ. Otherwise an attacker could send a victim the provider URL of a flow the attacker started: if the victim already authorised the app, the provider skips consent and the victim's tokens land on the attacker's account.
+- **Flow:** authorization code + PKCE S256 for every `oauth2` provider; the code is exchanged with `client_secret_post`. Redirect URI, registered at each provider and sent again at the exchange: `WEB_URL/api/connections/<provider>/callback` (via nginx). Credentials come from the env names the provider declares (`GITHUB_CLIENT_ID`, …).
 - **Redirect URIs**, one per client, both registered at Google, chosen by `oauth_state.client` and sent again at the token exchange: `GOOGLE_REDIRECT_URI_WEB` (`http://localhost:8081/api/auth/google/callback`, via nginx), `GOOGLE_REDIRECT_URI_MOBILE` (`http://localhost:8080/api/auth/google/callback`).
 - **Unverified Google email:** `?error=email-not-verified`; no user is created or linked.
 - **Known limit (#44, #80):** Google refuses http redirect URIs on an IP, and the `oauth_state` cookie only comes back to the host that set it. So for Google login the app's server address must be `http://localhost:8080`; a real phone or emulator gets there with `adb reverse tcp:8080 tcp:8080`. Any other address ends in `?error=invalid-state`.
