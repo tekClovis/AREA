@@ -1,10 +1,18 @@
 import { Box, Group } from '@mantine/core';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LanguageSelect } from './language-select.tsx';
 import { Logo } from './logo.tsx';
 
-// Logo and language selector, as at the top of the web mocks.
-export function PageHeader() {
+// Logo and language selector, as at the top of the web mocks; signed-in pages add
+// their tabs (`center`) and account buttons (`actions`).
+export function PageHeader({
+  center,
+  actions,
+}: {
+  center?: ReactNode;
+  actions?: ReactNode;
+}) {
   return (
     <Group maw={1120} mx="auto" px="lg" py="md" justify="space-between">
       <Box component={Link} to="/" c="inherit" td="none">
@@ -15,7 +23,11 @@ export function PageHeader() {
           </Box>
         </Group>
       </Box>
-      <LanguageSelect />
+      {center}
+      <Group gap="sm">
+        <LanguageSelect />
+        {actions}
+      </Group>
     </Group>
   );
 }

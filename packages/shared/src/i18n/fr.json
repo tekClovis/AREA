@@ -108,5 +108,25 @@
     "label": "Thème",
     "light": "Clair",
     "dark": "Sombre"
+  },
+  "nav": {
+    "label": "Principal",
+    "workflows": "Workflows",
+    "services": "Services"
+  },
+  "services": {
+    "title": "Services",
+    "intro": "Connectez les comptes qu'utilisent vos workflows. AREA ne fait que ce que chaque service vous permet d'autoriser, et vous pouvez vous déconnecter à tout moment.",
+    "connected": "Connecté",
+    "notConnected": "Non connecté",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "disconnectConfirm": "Déconnecter {{name}} ? Les workflows qui l'utilisent cesseront de fonctionner.",
+    "signInWith": "Connexion avec {{name}} (OAuth)",
+    "triggers": "Déclencheurs",
+    "reactions": "Réactions",
+    "loadError": "Impossible de charger vos services.",
+    "retry": "Réessayer",
+    "dismiss": "Fermer"
   }
 }

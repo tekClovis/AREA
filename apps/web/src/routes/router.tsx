@@ -1,18 +1,24 @@
 import { createBrowserRouter } from 'react-router';
+import { AppShell } from '../components/app-shell.tsx';
 import { GuestOnly, RequireSession } from '../features/auth/auth-guards.tsx';
+import { ServicesPage } from '../features/services/services-page.tsx';
 import { Confirm } from './confirm.tsx';
 import { Home } from './home.tsx';
 import { NotFound } from './not-found.tsx';
 import { SignIn } from './sign-in.tsx';
 
 export const router = createBrowserRouter([
+  // Every signed-in page shares the session guard and the header.
   {
-    path: '/',
     element: (
       <RequireSession>
-        <Home />
+        <AppShell />
       </RequireSession>
     ),
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/services', element: <ServicesPage /> },
+    ],
   },
   {
     path: '/sign-in',
