@@ -128,5 +128,23 @@
     "loadError": "Impossible de charger vos services.",
     "retry": "Réessayer",
     "dismiss": "Fermer"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "summary": "{{running}} sur {{total}} actifs",
+    "search": "Rechercher un workflow",
+    "filter": "Filtre",
+    "filterAll": "Tous",
+    "filterRunning": "Actifs",
+    "filterPaused": "En pause",
+    "toggle": "{{name}} actif",
+    "updated": "Modifié le {{date}}",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer {{name}} ? Cette action est irréversible.",
+    "empty": "Vous n'avez pas encore de workflow.",
+    "noMatch": "Aucun workflow ne correspond à votre recherche.",
+    "loadError": "Impossible de charger vos workflows.",
+    "retry": "Réessayer",
+    "dismiss": "Fermer"
   }
 }

@@ -2,8 +2,8 @@ import { createBrowserRouter } from 'react-router';
 import { AppShell } from '../components/app-shell.tsx';
 import { GuestOnly, RequireSession } from '../features/auth/auth-guards.tsx';
 import { ServicesPage } from '../features/services/services-page.tsx';
+import { WorkflowsPage } from '../features/workflows/workflows-page.tsx';
 import { Confirm } from './confirm.tsx';
-import { Home } from './home.tsx';
 import { NotFound } from './not-found.tsx';
 import { SignIn } from './sign-in.tsx';
 
@@ -16,7 +16,7 @@ export const router = createBrowserRouter([
       </RequireSession>
     ),
     children: [
-      { path: '/', element: <Home /> },
+      { path: '/', element: <WorkflowsPage /> },
       { path: '/services', element: <ServicesPage /> },
     ],
   },

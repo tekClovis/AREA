@@ -128,5 +128,23 @@
     "loadError": "We could not load your services.",
     "retry": "Try again",
     "dismiss": "Dismiss"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "summary": "{{running}} of {{total}} running",
+    "search": "Search workflows",
+    "filter": "Filter",
+    "filterAll": "All",
+    "filterRunning": "Running",
+    "filterPaused": "Paused",
+    "toggle": "{{name}} running",
+    "updated": "Updated {{date}}",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {{name}}? This cannot be undone.",
+    "empty": "You have no workflows yet.",
+    "noMatch": "No workflow matches your search.",
+    "loadError": "We could not load your workflows.",
+    "retry": "Try again",
+    "dismiss": "Dismiss"
   }
 }
