@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   type ChannelRequest,
   clearRefreshCookie,
-  type CookieResponse,
   readRefreshToken,
   resolveChannel,
   setRefreshCookie,
 } from './channel';
+import type { CookieResponse } from './cookies';
 
 const req = (
   headers: ChannelRequest['headers'] = {},

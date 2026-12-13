@@ -79,7 +79,7 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 | Migrations | `drizzle-kit generate` (dev only, writes SQL files that get committed); applied at startup by `migrate()` from `drizzle-orm` (replaces the spike's `dbmate`) |
 | Job queue, hooks | `pg-boss` (same database, same `pg` driver) |
 | Password hashing | `@node-rs/argon2` (Argon2id) |
-| OIDC login + service OAuth2 | `openid-client`, `@nestjs/passport`; service OAuth2 amended below |
+| OIDC login + service OAuth2 | `openid-client`, `@nestjs/passport`; both amended below |
 | Session tokens | `@nestjs/jwt` |
 | Confirmation email | `nodemailer`; **Mailpit** container in development; transport and provider: [0008](0008-transactional-email.md) |
 | Token encryption (SEC-CRYPTO) | Node `crypto`, AES-256-GCM, key from env (no dependency) |
@@ -93,6 +93,10 @@ The session is independent of service OAuth tokens: hooks never use it. On `inva
 ### Amendment (#46): service OAuth2 without `openid-client`
 
 The service connect flow (authorization code + PKCE S256, `client_secret_post`, RFC 7009 revocation) is written in `apps/server/src/connections/oauth2.ts` with Node `fetch` and `crypto`, like connector HTTP. Adding `openid-client` was not approved when #46 was built. Failures carry the provider's RFC 6749 `error` code (or ours) so they can be logged and so #50 can detect `invalid_grant`. Revisit at #44 (Google OIDC login, which needs ID token validation) or #50: if `openid-client` comes in then, move this flow onto it.
+
+### Amendment (#44): Google OIDC login without `openid-client`
+
+Same reasons, same tools: `apps/server/src/auth/google-oidc.ts` reads the issuer's discovery document, exchanges the code with PKCE and verifies the ID token itself: RS256 or ES256 only, signature against the JWKS (refetched once on an unknown `kid`), then `iss`, `aud`, `azp` and `exp`. Discovery and JWKS are cached for an hour. If `openid-client` is approved later, move both flows onto it.
 
 ### Database layer: Drizzle
 
