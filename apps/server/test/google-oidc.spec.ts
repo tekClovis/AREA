@@ -223,6 +223,7 @@ describe('google oidc login', () => {
     const { location } = flow;
     expect(location.origin + location.pathname).toBe(`${oidcBase}/authorize`);
     expect(location.searchParams.get('scope')).toBe('openid email profile');
+    expect(location.searchParams.get('prompt')).toBe('select_account');
     expect(location.searchParams.get('redirect_uri')).toBe(REDIRECT_WEB);
 
     const cb = await callback(flow);

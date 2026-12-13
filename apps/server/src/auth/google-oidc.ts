@@ -99,6 +99,8 @@ export class GoogleOidcClient {
     url.searchParams.set('client_id', params.clientId);
     url.searchParams.set('redirect_uri', params.redirectUri);
     url.searchParams.set('scope', 'openid email profile');
+    // Never a silent login: a link to a flow someone else started shows the account picker (api.md §3).
+    url.searchParams.set('prompt', 'select_account');
     url.searchParams.set('state', params.state);
     url.searchParams.set('code_challenge', params.codeChallenge);
     url.searchParams.set('code_challenge_method', 'S256');
