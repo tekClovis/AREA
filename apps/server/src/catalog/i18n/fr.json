@@ -1,1 +1,8 @@
-{}
+{
+  "todoist": {
+    "name": "Todoist"
+  },
+  "telegram": {
+    "name": "Telegram"
+  }
+}

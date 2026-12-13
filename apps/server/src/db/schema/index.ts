@@ -2,6 +2,8 @@ export * from './email-confirmation';
 export * from './oauth-state';
 export * from './refresh-token';
 export * from './service-connection';
+export * from './service-poller';
+export * from './telegram-link-code';
 export * from './users';
 export * from './worker-heartbeat';
 export * from './workflows';

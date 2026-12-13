@@ -43,6 +43,13 @@
       "when": 1797161326870,
       "tag": "0005_goofy_landau",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797169292867,
+      "tag": "0006_spicy_gunslinger",
+      "breakpoints": true
     }
   ]
 }
