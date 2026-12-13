@@ -137,6 +137,8 @@ jobs:
 
           report fs fs --scanners vuln,misconfig .
 
+          # apps/mobile/Dockerfile only builds the APK and is never deployed: the fs scan
+          # lints it, but its Android toolchain image is not vuln-scanned.
           n=0
           while IFS= read -r -d '' dockerfile; do
             n=$((n + 1))
@@ -150,7 +152,8 @@ jobs:
               failed=1
             fi
           done < <(git ls-files -z -- ':(glob)**/Dockerfile' ':(glob)**/Dockerfile.*' \
-            ':(glob)**/*.Dockerfile' ':(glob)**/Containerfile' ':(exclude)spikes/**')
+            ':(glob)**/*.Dockerfile' ':(glob)**/Containerfile' ':(exclude)spikes/**' \
+            ':(exclude)apps/mobile/Dockerfile')
 
           images=$(git ls-files -z -- ':(glob)**/compose.y*ml' ':(glob)**/docker-compose.y*ml' \
               ':(exclude)spikes/**' |

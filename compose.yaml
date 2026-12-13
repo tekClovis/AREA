@@ -81,6 +81,19 @@ services:
     ports: ['127.0.0.1:8025:8025', '127.0.0.1:1025:1025']
     networks: [area]
 
+  # Builds the Android APK; not part of `docker compose up`.
+  # docker compose run --rm apk   ->   out/area.apk (README)
+  apk:
+    build:
+      context: .
+      dockerfile: apps/mobile/Dockerfile
+    image: area-apk
+    profiles: [apk]
+    volumes:
+      - ./out:/out
+      - gradle-cache:/home/node/.gradle
+      - android-sdk:/opt/android-sdk
+
 networks:
   area:
     # Fixed so the web container keeps the address TRUSTED_PROXY names.
@@ -90,3 +103,5 @@ networks:
 
 volumes:
   db-data:
+  gradle-cache:
+  android-sdk:
