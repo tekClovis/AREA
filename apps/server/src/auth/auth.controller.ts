@@ -1,28 +1,22 @@
 import {
   Body,
   Controller,
-  Get,
   Headers,
   HttpCode,
   Post,
-  Query,
   Req,
   Res,
 } from '@nestjs/common';
 import {
   ApiBody,
   ApiCookieAuth,
-  ApiFoundResponse,
   ApiHeader,
   ApiNoContentResponse,
-  ApiQuery,
 } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { ApiProblem, ProblemException } from '../openapi/problem.schemas';
 import {
   ConfirmDto,
-  GoogleExchangeDto,
-  GoogleLoginQueryDto,
   LoginDto,
   RefreshDto,
   RegisterDto,
@@ -35,18 +29,14 @@ import {
   type Channel,
   type ChannelRequest,
   clearRefreshCookie,
+  type CookieResponse,
   readRefreshToken,
   resolveChannel,
   setRefreshCookie,
 } from './channel';
-import type { CookieResponse } from './cookies';
-import { GoogleAuthService } from './google-auth.service';
 import { pickLocale } from './locale';
-import { type RedirectResponse, single, stateCookie } from './oauth-redirect';
 import { Public } from './public.decorator';
 import { type Session, SessionService } from './session.service';
-
-const loginState = stateCookie('login_state', '/api/auth/google');
 
 @Public()
 @Controller('auth')
@@ -54,7 +44,6 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly sessions: SessionService,
-    private readonly google: GoogleAuthService,
   ) {}
 
   @Post('register')
@@ -145,69 +134,6 @@ export class AuthController {
     const channel = resolveChannel(req);
     await this.sessions.logout(readRefreshToken(req, channel, body));
     if (channel === 'web') clearRefreshCookie(req, res);
-  }
-
-  @Get('google')
-  @ApiFoundResponse({
-    description: 'Redirect to Google OIDC authorization endpoint',
-    headers: { Location: { schema: { type: 'string' } } },
-  })
-  @ApiProblem('validation')
-  async googleLogin(
-    @Query() query: GoogleLoginQueryDto,
-    @Req() req: ChannelRequest,
-    @Res() res: RedirectResponse,
-  ): Promise<void> {
-    const { url, state } = await this.google.start(
-      query.client,
-      query.codeChallenge,
-    );
-    loginState.set(req, res, state);
-    // No body: res.redirect would write one the contract does not declare.
-    res.status(302).location(url).end();
-  }
-
-  @Get('google/callback')
-  @ApiQuery({ name: 'state', required: false, type: String })
-  @ApiQuery({ name: 'code', required: false, type: String })
-  @ApiQuery({ name: 'error', required: false, type: String })
-  @ApiFoundResponse({
-    description:
-      'Back to web or mobile (`area://callback`); `?error=<key>` on failure',
-    headers: { Location: { schema: { type: 'string' } } },
-  })
-  async googleCallback(
-    @Query() query: Record<string, unknown>,
-    @Req() req: ChannelRequest,
-    @Res() res: RedirectResponse,
-  ): Promise<void> {
-    const result = await this.google.callback(
-      {
-        state: single(query.state),
-        code: single(query.code),
-        error: single(query.error),
-      },
-      loginState.read(req),
-    );
-    loginState.clear(req, res);
-    if (result.kind === 'web-session') {
-      setRefreshCookie(req, res, result.session.refreshToken);
-    }
-    res.status(302).location(result.location).end();
-  }
-
-  @Post('google/exchange')
-  @HttpCode(200)
-  @ZodResponse({ status: 200, type: SessionResponseDto })
-  @ApiProblem('validation', 'invalid-token', 'forbidden-origin')
-  googleExchange(
-    @Body() body: GoogleExchangeDto,
-    @Req() req: ChannelRequest,
-  ): Promise<SessionResponseDto> {
-    if (resolveChannel(req) !== 'mobile') {
-      throw new ProblemException('forbidden-origin');
-    }
-    return this.google.exchange(body.code, body.codeVerifier);
   }
 
   // The refresh token leaves only through the channel's own carrier (api.md §3).

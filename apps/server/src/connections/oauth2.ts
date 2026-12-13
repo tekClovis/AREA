@@ -34,15 +34,11 @@ function providerError(body: unknown): string | undefined {
     : undefined;
 }
 
-// RFC 7636 S256: the challenge a verifier must match.
-export function s256(verifier: string): string {
-  return createHash('sha256').update(verifier).digest('base64url');
-}
-
 // RFC 7636: 32 random bytes as the verifier, its SHA-256 as the S256 challenge.
 export function createPkce(): { verifier: string; challenge: string } {
   const verifier = randomBytes(32).toString('base64url');
-  return { verifier, challenge: s256(verifier) };
+  const challenge = createHash('sha256').update(verifier).digest('base64url');
+  return { verifier, challenge };
 }
 
 export function buildAuthorizationUrl(

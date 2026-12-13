@@ -127,7 +127,7 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Ma
 - **Web:** `/auth/google?client=web` → Google → callback sets the refresh cookie, redirects to the app → app calls `/auth/refresh`.
 - **Mobile:** app makes a PKCE pair → `expo-web-browser` opens `/auth/google?client=mobile&codeChallenge=<S256>` → callback redirects to `area://callback?code=<one-time code>` → app posts `{ code, codeVerifier }` to `/auth/google/exchange`.
 - **Why mobile PKCE:** any Android app can claim `area://`; without the verifier the code is useless (RFC 8252 §8.1). Code is single-use, 1 min (`login_code`); the challenge goes `oauth_state` → `login_code`.
-- **`state` bound to the browser:** `/auth/google` sets `login_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
+- **`state` bound to the browser:** `/auth/google` sets `oauth_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
 - **Callback channel** = `oauth_state.client` (navigations carry no `Origin`).
 
 ### Service connections
@@ -136,7 +136,7 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Ma
 - **Flow:** authorization code + PKCE S256 for every `oauth2` provider; the code is exchanged with `client_secret_post`. Redirect URI, registered at each provider and sent again at the exchange: `WEB_URL/api/connections/<provider>/callback` (via nginx). Credentials come from the env names the provider declares (`GITHUB_CLIENT_ID`, …).
 - **Redirect URIs**, one per client, both registered at Google, chosen by `oauth_state.client` and sent again at the token exchange: `GOOGLE_REDIRECT_URI_WEB` (`http://localhost:8081/api/auth/google/callback`, via nginx), `GOOGLE_REDIRECT_URI_MOBILE` (`http://localhost:8080/api/auth/google/callback`).
 - **Unverified Google email:** `?error=email-not-verified`; no user is created or linked.
-- **Known limit (#44, #80):** Google refuses http redirect URIs on an IP, and the `login_state` cookie only comes back to the host that set it. So for Google login the app's server address must be `http://localhost:8080`; a real phone or emulator gets there with `adb reverse tcp:8080 tcp:8080`. Any other address ends in `?error=invalid-state`.
+- **Known limit (#44, #80):** Google refuses http redirect URIs on an IP, and the `oauth_state` cookie only comes back to the host that set it. So for Google login the app's server address must be `http://localhost:8080`; a real phone or emulator gets there with `adb reverse tcp:8080 tcp:8080`. Any other address ends in `?error=invalid-state`.
 
 ## 4. Errors: RFC 9457
 

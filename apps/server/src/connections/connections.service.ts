@@ -2,7 +2,6 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { createToken, hashToken } from '../auth/confirmation-token';
-import { STATE_TTL_SECONDS } from '../auth/oauth-redirect';
 import { safeError } from '../config/safe-error';
 import { TokenCipher } from '../crypto/token-cipher';
 import { DRIZZLE_DB } from '../db/db.constants';
@@ -10,6 +9,7 @@ import type { Database } from '../db/db.module';
 import { oauthState, serviceConnection } from '../db/schema';
 import type { Provider } from '../integrations/provider';
 import { ProblemException } from '../openapi/problem.schemas';
+import { CONNECT_STATE_TTL_SECONDS } from './connect-state';
 import { providerCredentials } from './credentials';
 import type { ConnectionDto } from './connections.schemas';
 import {
@@ -78,7 +78,7 @@ export class ConnectionsService {
       // Web only in the MVP (api.md §2).
       client: 'web',
       codeVerifier: pkce.verifier,
-      expiresAt: sql`now() + ${STATE_TTL_SECONDS} * interval '1 second'`,
+      expiresAt: sql`now() + ${CONNECT_STATE_TTL_SECONDS} * interval '1 second'`,
     });
     const url = buildAuthorizationUrl(
       provider.connect,

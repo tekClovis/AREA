@@ -16,21 +16,31 @@ import {
 } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { type AuthUser, CurrentUser } from '../auth/current-user.decorator';
-import type { CookieRequest, CookieResponse } from '../auth/cookies';
-import {
-  type RedirectResponse,
-  single,
-  stateCookie,
-} from '../auth/oauth-redirect';
 import { Public } from '../auth/public.decorator';
 import { ApiProblem } from '../openapi/problem.schemas';
+import {
+  clearConnectState,
+  readConnectState,
+  setConnectState,
+  type StateRequest,
+  type StateResponse,
+} from './connect-state';
 import {
   ConnectionDto,
   StartConnectionResponseDto,
 } from './connections.schemas';
 import { type CallbackQuery, ConnectionsService } from './connections.service';
 
-const connectState = stateCookie('connect_state', '/api/connections');
+type RedirectResponse = StateResponse & {
+  status(code: number): RedirectResponse;
+  location(url: string): RedirectResponse;
+  end(): void;
+};
+
+// Keeps a query value only when it is a single string: a repeated key is an array.
+function single(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
 
 // Service connections (docs/architecture/api.md §2, §3).
 @Controller('connections')
@@ -50,11 +60,11 @@ export class ConnectionsController {
   async startConnection(
     @CurrentUser() user: AuthUser,
     @Param('provider') provider: string,
-    @Req() req: CookieRequest,
-    @Res({ passthrough: true }) res: CookieResponse,
+    @Req() req: StateRequest,
+    @Res({ passthrough: true }) res: StateResponse,
   ): Promise<StartConnectionResponseDto> {
     const { url, state } = await this.connections.start(user.id, provider);
-    connectState.set(req, res, state);
+    setConnectState(req, res, state);
     return { url };
   }
 
@@ -72,7 +82,7 @@ export class ConnectionsController {
   async connectionCallback(
     @Param('provider') provider: string,
     @Query() query: Record<string, unknown>,
-    @Req() req: CookieRequest,
+    @Req() req: StateRequest,
     @Res() res: RedirectResponse,
   ): Promise<void> {
     const parsed: CallbackQuery = {
@@ -83,9 +93,9 @@ export class ConnectionsController {
     const location = await this.connections.callback(
       provider,
       parsed,
-      connectState.read(req),
+      readConnectState(req),
     );
-    connectState.clear(req, res);
+    clearConnectState(req, res);
     // No body: res.redirect would write one the contract does not declare.
     res.status(302).location(location).end();
   }
