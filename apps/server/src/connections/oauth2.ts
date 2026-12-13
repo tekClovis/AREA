@@ -15,7 +15,7 @@ export type TokenSet = {
 
 // The provider refused or answered off-spec. Carries no response body (it may echo the
 // code), only `code`, which safeError logs: the provider's RFC 6749 §5.2 `error`
-// (e.g. invalid_grant, which #50 acts on) or one of ours: status_<n>, no_access_token,
+// (e.g. invalid_grant, which the token refresh acts on) or one of ours: status_<n>, no_access_token,
 // invalid_json, not_an_object.
 export class OAuth2Error extends Error {
   constructor(readonly code: string) {
@@ -61,23 +61,8 @@ export function buildAuthorizationUrl(
   return url.toString();
 }
 
-// RFC 6749 §4.1.3, client_secret_post: GitHub, Todoist and Google all accept it.
-export async function exchangeCode(
-  connect: OAuth2Connect,
-  credentials: ClientCredentials,
-  redirectUri: string,
-  code: string,
-  codeVerifier: string,
-): Promise<TokenSet> {
-  const body = await post(connect.tokenUrl, {
-    grant_type: 'authorization_code',
-    code,
-    redirect_uri: redirectUri,
-    code_verifier: codeVerifier,
-    client_id: credentials.clientId,
-    client_secret: credentials.clientSecret,
-  });
-  // GitHub answers 200 with { error } on a bad code: the access token is the only proof.
+// GitHub answers 200 with { error } on a bad code or token: the access token is the only proof.
+function tokenSet(body: Record<string, unknown>): TokenSet {
   const { access_token, refresh_token, expires_in } = body;
   if (typeof access_token !== 'string' || access_token === '') {
     throw new OAuth2Error(providerError(body) ?? 'no_access_token');
@@ -91,6 +76,44 @@ export async function exchangeCode(
       ? { expiresIn: expires_in }
       : {}),
   };
+}
+
+// RFC 6749 §4.1.3, client_secret_post: GitHub, Todoist and Google all accept it.
+export async function exchangeCode(
+  connect: OAuth2Connect,
+  credentials: ClientCredentials,
+  redirectUri: string,
+  code: string,
+  codeVerifier: string,
+): Promise<TokenSet> {
+  return tokenSet(
+    await post(connect.tokenUrl, {
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: redirectUri,
+      code_verifier: codeVerifier,
+      client_id: credentials.clientId,
+      client_secret: credentials.clientSecret,
+    }),
+  );
+}
+
+// RFC 6749 §6. A refused refresh token is an OAuth2Error whose `code` is `invalid_grant`
+// (GitHub: `bad_refresh_token`).
+// `refreshToken` in the result is a rotated one; without it the old one stays valid.
+export async function refreshAccessToken(
+  connect: OAuth2Connect,
+  credentials: ClientCredentials,
+  refreshToken: string,
+): Promise<TokenSet> {
+  return tokenSet(
+    await post(connect.tokenUrl, {
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: credentials.clientId,
+      client_secret: credentials.clientSecret,
+    }),
+  );
 }
 
 // RFC 7009. The caller decides what a failure means: disconnecting goes on regardless.

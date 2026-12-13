@@ -10,6 +10,7 @@ import { oauthState, serviceConnection } from '../db/schema';
 import type { Provider } from '../integrations/provider';
 import { ProblemException } from '../openapi/problem.schemas';
 import { CONNECT_STATE_TTL_SECONDS } from './connect-state';
+import { providerCredentials } from './credentials';
 import type { ConnectionDto } from './connections.schemas';
 import {
   buildAuthorizationUrl,
@@ -220,14 +221,6 @@ export class ConnectionsService {
 
   // Read from the env names the provider declares; the message names the variable, never its value.
   private credentials(provider: Provider): ClientCredentials {
-    const { clientIdEnv, clientSecretEnv } = provider.connect;
-    const clientId = this.config.get<string>(clientIdEnv);
-    const clientSecret = this.config.get<string>(clientSecretEnv);
-    if (!clientId || !clientSecret) {
-      throw new Error(
-        `${clientIdEnv} and ${clientSecretEnv} must be set to connect ${provider.id}`,
-      );
-    }
-    return { clientId, clientSecret };
+    return providerCredentials(this.config, provider);
   }
 }
