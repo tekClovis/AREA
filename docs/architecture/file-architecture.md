@@ -41,15 +41,17 @@ test/            integration tests (testcontainers)
 - One Nest module per folder: `<x>.module.ts`, `.controller.ts`, `.service.ts`, `.schemas.ts` (Zod).
 - All tables are in `db/schema/`; applied migrations are never edited.
 
-**Adding a service** = one folder, nothing else changes:
+**Adding a service** = one folder, plus its texts:
 
 ```
 integrations/github/
   github.provider.ts      connect: { kind: 'oauth2', urls, scopes, env names }
   new-issue.trigger.ts
+catalog/i18n/en.json      "github": { name, nodes: { new_issue: { name, description, params } } }
+catalog/i18n/fr.json      same keys; a missing one falls back to English
 ```
 
-`connections/` runs the flow for every `oauth2` provider. Non-OAuth providers (Telegram) declare another `kind` and keep their handler in their folder. Register the folder in `integrations/integrations.ts`. Shapes: #46, #51.
+`connections/` runs the flow for every `oauth2` provider. Non-OAuth providers (Telegram) declare another `kind` and keep their handler in their folder. Register the folder in `integrations/integrations.ts`. Shapes: #46, #51. Texts: [api.md §10](api.md#10-catalogue-languages).
 
 ## Shared, web, mobile
 

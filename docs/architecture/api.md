@@ -7,7 +7,7 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 ## 1. Basics
 
 - Port **8080**; every route under **`/api`**, except `GET /about.json`.
-- **Web** calls its own origin; its nginx proxies `/api/` to `api:8080`. No CORS headers.
+- **Web** calls its own origin; its nginx (and Vite's dev proxy) passes `/api/` and `/about.json` to `api:8080`. No CORS headers.
 - **Mobile** calls `http://<server address>:8080/api`; the address is a user setting.
 - `trust proxy` = `TRUSTED_PROXY` (the `web` container's pinned address): only its `X-Forwarded-*` is trusted, so a direct caller cannot fake `req.ip` (§7).
 
@@ -63,7 +63,7 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | DELETE | `/api/connections/:provider` | 204 | revokes at the provider, best effort; not connected → 404 |
 | POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min; client polls `GET /connections`; already linked → 409 `already-connected` |
 | **catalogue** | | | |
-| GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys, `version` (§9) |
+| GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys, `version` (§9); names, descriptions and field labels as `{ en, fr }` (§10) |
 | **workflows** | | | |
 | GET | `/api/workflows` | 200 | plain array (§6) |
 | POST | `/api/workflows` | 201 | |
@@ -235,3 +235,11 @@ The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYP
 - No URL version. Web and server ship together; the defense uses a fresh APK, so **an older APK against a newer server is unsupported**.
 - Never remove or rename a field without regenerating the client in the same PR.
 - `/about.json` has its own `version` so clients detect an unknown catalogue (#83).
+
+## 10. Catalogue languages
+
+- The server sends every catalogue text in each client language, `{ "en": …, "fr": … }`, so a new node needs no client release (subject: clients discover the catalogue without hard-coding it).
+- Texts live in `apps/server/src/catalog/i18n/<lang>.json`, keyed by provider, then node and param: `github.name`, `github.nodes.new_issue.{name,description}`, `github.nodes.new_issue.params.repo`. Nodes carry no text.
+- **English is required:** a missing or empty `en` text stops the server at startup, naming the key (`Missing translation: en:github.nodes.new_issue.name`).
+- **Other languages fall back to English:** a missing or empty `fr` text is served as the `en` one. The response always holds every language, so clients never fall back themselves.
+- A field's label is set on the field in `params` (`properties.repo.label`), whatever its Zod shape (optional, nullable, defaulted).

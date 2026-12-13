@@ -1,8 +1,5 @@
 import type { z } from 'zod';
 
-// Text clients show, in every language they ship.
-export type LocalizedText = { en: string; fr: string };
-
 // node_run.error codes (ADR 0007, Failures); clients translate them.
 export type NodeErrorCode =
   | 'missing_value'
@@ -42,11 +39,8 @@ export type Published<K extends string> = Record<K, unknown>;
 type BaseNode<S extends z.ZodObject, K extends string> = {
   // `<provider>.<snake_name>`, e.g. `github.new_issue`.
   type: string;
-  name: LocalizedText;
-  description: LocalizedText;
   // Plain shapes only, so the JSON Schema export is lossless (ADR 0006); the registry
-  // refuses a `.transform()`; only review catches a custom `.refine()`. Each top-level
-  // field carries `.meta({ label: LocalizedText })`, which the registry checks.
+  // refuses a `.transform()`; only review catches a custom `.refine()`.
   params: S;
   // The keys `{{ <nodeId>.<key> }}` may read.
   publishes: readonly K[];

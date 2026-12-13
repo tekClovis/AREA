@@ -5,14 +5,6 @@ import type { NodeDefinition } from './node';
 // The `<snake_name>` after `<provider>.` (docs/architecture/file-architecture.md).
 const NODE_NAME = /^[a-z][a-z0-9_]*$/;
 
-// Clients draw a field from its label: both languages, neither empty.
-function isLocalized(text: unknown): boolean {
-  const { en, fr } = (text ?? {}) as { en?: unknown; fr?: unknown };
-  return (
-    typeof en === 'string' && en !== '' && typeof fr === 'string' && fr !== ''
-  );
-}
-
 // Node types are not a database CHECK: this registry validates them (database.md §2).
 export class NodeRegistry {
   private readonly byType = new Map<string, NodeDefinition>();
@@ -29,14 +21,8 @@ export class NodeRegistry {
           throw new Error(`Invalid node type for ${provider.id}: ${node.type}`);
         if (this.byType.has(node.type))
           throw new Error(`Duplicate node type: ${node.type}`);
-        // The output side throws on a `.transform()`, which ADR 0006 rules out.
+        // Throws on a `.transform()`, which the JSON Schema export would lose (ADR 0006).
         z.toJSONSchema(node.params);
-        // Labels are read where the catalogue reads them: the input side.
-        const schema = z.toJSONSchema(node.params, { io: 'input' });
-        for (const [key, field] of Object.entries(schema.properties ?? {})) {
-          if (!isLocalized((field as { label?: unknown }).label))
-            throw new Error(`Missing en/fr label: ${node.type}.${key}`);
-        }
         this.byType.set(node.type, node);
       }
     }

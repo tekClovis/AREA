@@ -93,7 +93,6 @@ describe('connections api', () => {
     base = `http://127.0.0.1:${(provider.server.address() as AddressInfo).port}`;
     const acme: Provider = {
       id: 'acme',
-      name: { en: 'Acme', fr: 'Acme' },
       connect: {
         kind: 'oauth2',
         authorizationUrl: `${base}/authorize?prompt=consent`,
@@ -107,7 +106,6 @@ describe('connections api', () => {
     };
     const plain: Provider = {
       id: 'plain',
-      name: { en: 'Plain', fr: 'Plain' },
       connect: {
         kind: 'oauth2',
         authorizationUrl: `${base}/authorize`,
@@ -137,15 +135,18 @@ describe('connections api', () => {
     const { configureApp } = await import('../src/app.js');
     const { PROVIDERS } =
       await import('../src/connections/connections.service.js');
+    const { CATALOG } = await import('../src/catalog/catalog.controller.js');
     const unset: Provider = {
       id: 'unset',
-      name: { en: 'Unset', fr: 'Unset' },
       connect: { ...plain.connect, clientIdEnv: 'UNSET_CLIENT_ID' },
       nodes: [],
     };
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PROVIDERS)
       .useValue([acme, plain, unset])
+      // The fake providers have no translations; the catalogue is not under test here.
+      .overrideProvider(CATALOG)
+      .useValue({ version: 1, services: [] })
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bufferLogs: true,

@@ -4,8 +4,6 @@ import { checkPublished, defineReaction, PermanentNodeError } from './node';
 
 const reaction = defineReaction({
   type: 'acme.create_task',
-  name: { en: 'Create a task', fr: 'Créer une tâche' },
-  description: { en: 'Adds a task', fr: 'Ajoute une tâche' },
   params: z.object({ content: z.string() }),
   publishes: ['task_id', 'url'],
   run: async ({ content }) => ({ task_id: content, url: '' }),
