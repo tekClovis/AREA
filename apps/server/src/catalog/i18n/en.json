@@ -8,6 +8,15 @@
         "params": {
           "repo": "Repository (owner/name)"
         }
+      },
+      "comment_issue": {
+        "name": "Comment on an issue",
+        "description": "Posts a comment on an issue or pull request of a repository.",
+        "params": {
+          "repo": "Repository (owner/name)",
+          "number": "Issue number",
+          "body": "Comment"
+        }
       }
     }
   }

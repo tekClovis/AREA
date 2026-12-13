@@ -41,7 +41,21 @@ describe('catalogue', () => {
               publishes: ['title', 'labels', 'url', 'author'],
             },
           ],
-          reactions: [],
+          reactions: [
+            {
+              type: 'github.comment_issue',
+              name: { en: 'Comment on an issue', fr: 'Commenter une issue' },
+              description: {
+                en: 'Posts a comment on an issue or pull request of a repository.',
+                fr: "Publie un commentaire sur une issue ou une pull request d'un dépôt.",
+              },
+              params: expect.objectContaining({
+                type: 'object',
+                required: ['repo', 'number', 'body'],
+              }),
+              publishes: ['comment_id', 'url'],
+            },
+          ],
         },
       ],
     });
