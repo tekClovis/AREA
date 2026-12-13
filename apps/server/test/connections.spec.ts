@@ -135,6 +135,7 @@ describe('connections api', () => {
     const { configureApp } = await import('../src/app.js');
     const { PROVIDERS } =
       await import('../src/connections/connections.service.js');
+    const { CATALOG } = await import('../src/catalog/catalog.controller.js');
     const unset: Provider = {
       id: 'unset',
       connect: { ...plain.connect, clientIdEnv: 'UNSET_CLIENT_ID' },
@@ -143,6 +144,9 @@ describe('connections api', () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(PROVIDERS)
       .useValue([acme, plain, unset])
+      // The fake providers have no translations; the catalogue is not under test here.
+      .overrideProvider(CATALOG)
+      .useValue({ version: 1, services: [] })
       .compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({
       bufferLogs: true,

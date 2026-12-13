@@ -247,6 +247,67 @@ export interface StartConnectionResponseDtoOutput {
   url: string;
 }
 
+export type CatalogDtoOutputServicesItemName = {
+  en: string;
+  fr: string;
+};
+
+export type CatalogDtoOutputServicesItemActionsItemName = {
+  en: string;
+  fr: string;
+};
+
+export type CatalogDtoOutputServicesItemActionsItemDescription = {
+  en: string;
+  fr: string;
+};
+
+export type CatalogDtoOutputServicesItemActionsItemParams = {[key: string]: unknown};
+
+export type CatalogDtoOutputServicesItemActionsItem = {
+  type: string;
+  name: CatalogDtoOutputServicesItemActionsItemName;
+  description: CatalogDtoOutputServicesItemActionsItemDescription;
+  params: CatalogDtoOutputServicesItemActionsItemParams;
+  publishes: string[];
+};
+
+export type CatalogDtoOutputServicesItemReactionsItemName = {
+  en: string;
+  fr: string;
+};
+
+export type CatalogDtoOutputServicesItemReactionsItemDescription = {
+  en: string;
+  fr: string;
+};
+
+export type CatalogDtoOutputServicesItemReactionsItemParams = {[key: string]: unknown};
+
+export type CatalogDtoOutputServicesItemReactionsItem = {
+  type: string;
+  name: CatalogDtoOutputServicesItemReactionsItemName;
+  description: CatalogDtoOutputServicesItemReactionsItemDescription;
+  params: CatalogDtoOutputServicesItemReactionsItemParams;
+  publishes: string[];
+};
+
+export type CatalogDtoOutputServicesItem = {
+  id: string;
+  name: CatalogDtoOutputServicesItemName;
+  actions: CatalogDtoOutputServicesItemActionsItem[];
+  reactions: CatalogDtoOutputServicesItemReactionsItem[];
+};
+
+export interface CatalogDtoOutput {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  version: number;
+  services: CatalogDtoOutputServicesItem[];
+}
+
 /**
  * The status of this health indicator
  */
@@ -1354,6 +1415,110 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getDisconnectMutationOptions(options), queryClient);
     }
+
+export type getCatalogResponse200 = {
+  data: CatalogDtoOutput
+  status: 200
+}
+
+export type getCatalogResponseSuccess = (getCatalogResponse200) & {
+  headers: Headers;
+};
+;
+
+export const getGetCatalogUrl = () => {
+
+
+
+
+  return `/about.json`
+}
+
+export const getCatalog = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getCatalogResponseSuccess> => {
+
+  return apiFetch<getCatalogResponseSuccess>(getGetCatalogUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCatalogQueryKey = () => {
+    return [
+    `/about.json`
+    ] as const;
+    }
+
+
+export const getGetCatalogQueryOptions = <TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalog>>> = ({ signal }) => getCatalog({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCatalogQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalog>>>
+export type GetCatalogQueryError = ErrorType<unknown>
+
+
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCatalog>>,
+          TError,
+          Awaited<ReturnType<typeof getCatalog>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCatalog<TData = Awaited<ReturnType<typeof getCatalog>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCatalog>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCatalogQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type getHealthResponse200 = {
   data: GetHealth200

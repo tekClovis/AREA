@@ -524,6 +524,25 @@
         ]
       }
     },
+    "/about.json": {
+      "get": {
+        "operationId": "getCatalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogDto_Output"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["catalog"]
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "getHealth",
@@ -911,6 +930,154 @@
           }
         },
         "required": ["url"],
+        "additionalProperties": false
+      },
+      "CatalogDto_Output": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "object",
+                  "properties": {
+                    "en": {
+                      "type": "string"
+                    },
+                    "fr": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["en", "fr"],
+                  "additionalProperties": false
+                },
+                "actions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "type": "string"
+                          },
+                          "fr": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["en", "fr"],
+                        "additionalProperties": false
+                      },
+                      "description": {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "type": "string"
+                          },
+                          "fr": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["en", "fr"],
+                        "additionalProperties": false
+                      },
+                      "params": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      },
+                      "publishes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "description",
+                      "params",
+                      "publishes"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "reactions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "type": "string"
+                          },
+                          "fr": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["en", "fr"],
+                        "additionalProperties": false
+                      },
+                      "description": {
+                        "type": "object",
+                        "properties": {
+                          "en": {
+                            "type": "string"
+                          },
+                          "fr": {
+                            "type": "string"
+                          }
+                        },
+                        "required": ["en", "fr"],
+                        "additionalProperties": false
+                      },
+                      "params": {
+                        "type": "object",
+                        "additionalProperties": {}
+                      },
+                      "publishes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "name",
+                      "description",
+                      "params",
+                      "publishes"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": ["id", "name", "actions", "reactions"],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": ["version", "services"],
         "additionalProperties": false
       },
       "TerminusHealthIndicatorResult": {
