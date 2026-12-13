@@ -5,7 +5,7 @@ import {
   type OnApplicationBootstrap,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, ne, sql } from 'drizzle-orm';
 import type { PgBoss } from 'pg-boss';
 import { hashToken } from '../../auth/confirmation-token';
 import { PG_BOSS } from '../../boss/boss.constants';
@@ -46,6 +46,12 @@ function linkReply(languageCode: string | undefined): string {
   return languageCode?.toLowerCase().startsWith('fr')
     ? 'Votre compte AREA est maintenant lié à ce chat Telegram.'
     : 'Your AREA account is now linked to this Telegram chat.';
+}
+
+function alreadyLinkedReply(languageCode: string | undefined): string {
+  return languageCode?.toLowerCase().startsWith('fr')
+    ? 'Ce chat Telegram est déjà lié à un autre compte AREA.'
+    : 'This Telegram chat is already linked to another AREA account.';
 }
 
 @Injectable()
@@ -112,7 +118,7 @@ export class TelegramPollerService implements OnApplicationBootstrap {
     if (updates.length === 0) return;
 
     const nextOffset = Math.max(...updates.map((u) => u.update_id)) + 1;
-    const replies: Array<{ chatId: number; languageCode?: string }> = [];
+    const replies: Array<{ chatId: number; text: string }> = [];
 
     await this.db.transaction(async (tx) => {
       for (const update of updates) {
@@ -137,6 +143,26 @@ export class TelegramPollerService implements OnApplicationBootstrap {
         if (!claimed) continue;
 
         const chatId = String(message.chat.id);
+        const [otherUser] = await tx
+          .select({ id: serviceConnection.id })
+          .from(serviceConnection)
+          .where(
+            and(
+              eq(serviceConnection.provider, telegramProvider.id),
+              eq(serviceConnection.externalAccountId, chatId),
+              ne(serviceConnection.userId, claimed.userId),
+            ),
+          )
+          .limit(1);
+
+        if (otherUser) {
+          replies.push({
+            chatId: message.chat.id,
+            text: alreadyLinkedReply(message.from?.language_code),
+          });
+          continue;
+        }
+
         await tx
           .insert(serviceConnection)
           .values({
@@ -162,7 +188,7 @@ export class TelegramPollerService implements OnApplicationBootstrap {
 
         replies.push({
           chatId: message.chat.id,
-          languageCode: message.from?.language_code,
+          text: linkReply(message.from?.language_code),
         });
       }
 
@@ -183,11 +209,7 @@ export class TelegramPollerService implements OnApplicationBootstrap {
 
     // Best-effort confirmation after commit so a send failure never rolls back the link.
     for (const reply of replies) {
-      await this.sendMessage(
-        token,
-        reply.chatId,
-        linkReply(reply.languageCode),
-      ).catch((err) => {
+      await this.sendMessage(token, reply.chatId, reply.text).catch((err) => {
         this.logger.warn(
           safeError(err),
           'Failed to send Telegram link confirmation',
@@ -206,13 +228,18 @@ export class TelegramPollerService implements OnApplicationBootstrap {
       url.searchParams.set('offset', String(offset));
     }
 
-    const res = await fetch(url, {
-      method: 'GET',
-      redirect: 'error',
-      signal: AbortSignal.timeout(
-        this.longPollSeconds * 1000 + REQUEST_TIMEOUT_BUFFER_MS,
-      ),
-    });
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: 'GET',
+        redirect: 'error',
+        signal: AbortSignal.timeout(
+          this.longPollSeconds * 1000 + REQUEST_TIMEOUT_BUFFER_MS,
+        ),
+      });
+    } catch {
+      throw new Error('Telegram getUpdates request failed');
+    }
 
     if (!res.ok) {
       throw new Error(`Telegram getUpdates HTTP ${res.status}`);
@@ -232,13 +259,18 @@ export class TelegramPollerService implements OnApplicationBootstrap {
     chatId: number,
     text: string,
   ): Promise<void> {
-    const res = await fetch(`${this.apiBase}/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chatId, text }),
-      redirect: 'error',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_BUFFER_MS),
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${this.apiBase}/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: chatId, text }),
+        redirect: 'error',
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_BUFFER_MS),
+      });
+    } catch {
+      throw new Error('Telegram sendMessage request failed');
+    }
     if (!res.ok) {
       throw new Error(`Telegram sendMessage HTTP ${res.status}`);
     }

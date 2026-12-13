@@ -378,6 +378,49 @@ describe('telegram link & poller', () => {
     expect(poller.rows[0]?.cursor).toEqual({ offset: 56 });
   });
 
+  it('refuses linking a chat_id that is already linked to another user', async () => {
+    const otherUserId = randomUUID();
+    await pool.query(
+      'INSERT INTO users (id, email, email_verified_at) VALUES ($1, $2, now())',
+      [otherUserId, `${otherUserId}@example.com`],
+    );
+    await pool.query(
+      "INSERT INTO service_connection (user_id, provider, external_account_id) VALUES ($1, 'telegram', '888777')",
+      [otherUserId],
+    );
+
+    const res = await request(app.getHttpServer())
+      .post('/api/connections/telegram/code')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(201);
+
+    telegram.setUpdates([
+      {
+        update_id: 60,
+        message: {
+          message_id: 1,
+          chat: { id: 888777, type: 'private' },
+          from: { language_code: 'en' },
+          text: `/start ${res.body.code}`,
+        },
+      },
+    ]);
+
+    await poll();
+
+    const conns = await pool.query(
+      "SELECT 1 FROM service_connection WHERE user_id = $1 AND provider = 'telegram'",
+      [userId],
+    );
+    expect(conns.rows).toHaveLength(0);
+    expect(telegram.sentMessages).toEqual([
+      {
+        chat_id: 888777,
+        text: 'This Telegram chat is already linked to another AREA account.',
+      },
+    ]);
+  });
+
   it('registers telegram.poll as an exclusive pg-boss queue and processes jobs', async () => {
     const queue = await boss.getQueue(TELEGRAM_POLL_QUEUE);
     expect(queue).toMatchObject({ policy: 'exclusive' });
