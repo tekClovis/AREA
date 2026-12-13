@@ -20,8 +20,18 @@ describe('catalogue', () => {
 
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/application\/json/);
-    // No integration is registered yet (#53–#55).
-    expect(res.body).toEqual({ version: 1, services: [] });
+    // GitHub is connectable; its nodes come with #53.
+    expect(res.body).toEqual({
+      version: 1,
+      services: [
+        {
+          id: 'github',
+          name: { en: 'GitHub', fr: 'GitHub' },
+          actions: [],
+          reactions: [],
+        },
+      ],
+    });
   });
 
   it('is not under /api', async () => {
