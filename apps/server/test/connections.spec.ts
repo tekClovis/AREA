@@ -104,7 +104,7 @@ describe('connections api', () => {
       },
       nodes: [],
     };
-    const plain: Provider = {
+    const plain = {
       id: 'plain',
       connect: {
         kind: 'oauth2',
@@ -115,7 +115,7 @@ describe('connections api', () => {
         clientSecretEnv: 'PLAIN_CLIENT_SECRET',
       },
       nodes: [],
-    };
+    } satisfies Provider;
 
     const postgres = await startPostgres();
     stopPostgres = postgres.stop;

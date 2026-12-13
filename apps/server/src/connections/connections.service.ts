@@ -7,7 +7,7 @@ import { TokenCipher } from '../crypto/token-cipher';
 import { DRIZZLE_DB } from '../db/db.constants';
 import type { Database } from '../db/db.module';
 import { oauthState, serviceConnection } from '../db/schema';
-import type { Provider } from '../integrations/provider';
+import type { OAuth2Connect, Provider } from '../integrations/provider';
 import { ProblemException } from '../openapi/problem.schemas';
 import { CONNECT_STATE_TTL_SECONDS } from './connect-state';
 import type { ConnectionDto } from './connections.schemas';
@@ -65,8 +65,8 @@ export class ConnectionsService {
     userId: string,
     providerId: string,
   ): Promise<{ url: string; state: string }> {
-    const provider = this.find(providerId);
-    const credentials = this.credentials(provider);
+    const provider = this.findOAuth2(providerId);
+    const credentials = this.credentials(provider.connect, provider.id);
     const { token: state, hash: stateHash } = createToken();
     const pkce = createPkce();
     await this.db.insert(oauthState).values({
@@ -96,7 +96,7 @@ export class ConnectionsService {
     query: CallbackQuery,
     cookieState: string | undefined,
   ): Promise<string> {
-    const provider = this.find(providerId);
+    const provider = this.findOAuth2(providerId);
     const fail = (error: CallbackError) =>
       `${this.webUrl}/services?error=${error}`;
 
@@ -125,7 +125,7 @@ export class ConnectionsService {
       return fail('provider-error');
     }
 
-    const credentials = this.credentials(provider);
+    const credentials = this.credentials(provider.connect, provider.id);
     const tokens = await exchangeCode(
       provider.connect,
       credentials,
@@ -179,6 +179,7 @@ export class ConnectionsService {
       });
     if (!row) throw new ProblemException('not-found');
 
+    if (provider.connect.kind !== 'oauth2') return;
     const { revocationUrl } = provider.connect;
     if (revocationUrl === undefined) return;
     try {
@@ -186,14 +187,14 @@ export class ConnectionsService {
       if (row.refreshTokenEnc) {
         await revokeToken(
           revocationUrl,
-          this.credentials(provider),
+          this.credentials(provider.connect, provider.id),
           this.cipher.decrypt(row.refreshTokenEnc),
           'refresh_token',
         );
       } else if (row.accessTokenEnc) {
         await revokeToken(
           revocationUrl,
-          this.credentials(provider),
+          this.credentials(provider.connect, provider.id),
           this.cipher.decrypt(row.accessTokenEnc),
           'access_token',
         );
@@ -213,19 +214,33 @@ export class ConnectionsService {
     return provider;
   }
 
+  // Unknown provider or non-OAuth2 provider → 404 on /start and /callback (api.md §2).
+  private findOAuth2(
+    providerId: string,
+  ): Provider & { connect: OAuth2Connect } {
+    const provider = this.find(providerId);
+    if (provider.connect.kind !== 'oauth2') {
+      throw new ProblemException('not-found');
+    }
+    return provider as Provider & { connect: OAuth2Connect };
+  }
+
   // Web only in the MVP: the provider sends the browser back through the web app's nginx.
   private redirectUri(provider: Provider): string {
     return `${this.webUrl}/api/connections/${provider.id}/callback`;
   }
 
   // Read from the env names the provider declares; the message names the variable, never its value.
-  private credentials(provider: Provider): ClientCredentials {
-    const { clientIdEnv, clientSecretEnv } = provider.connect;
+  private credentials(
+    connect: OAuth2Connect,
+    providerId: string,
+  ): ClientCredentials {
+    const { clientIdEnv, clientSecretEnv } = connect;
     const clientId = this.config.get<string>(clientIdEnv);
     const clientSecret = this.config.get<string>(clientSecretEnv);
     if (!clientId || !clientSecret) {
       throw new Error(
-        `${clientIdEnv} and ${clientSecretEnv} must be set to connect ${provider.id}`,
+        `${clientIdEnv} and ${clientSecretEnv} must be set to connect ${providerId}`,
       );
     }
     return { clientId, clientSecret };

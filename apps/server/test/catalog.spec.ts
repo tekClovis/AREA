@@ -29,6 +29,12 @@ describe('catalogue', () => {
           actions: [],
           reactions: [],
         },
+        {
+          id: 'telegram',
+          name: { en: 'Telegram', fr: 'Telegram' },
+          actions: [],
+          reactions: [],
+        },
       ],
     });
   });

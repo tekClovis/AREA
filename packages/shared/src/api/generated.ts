@@ -247,6 +247,33 @@ export interface StartConnectionResponseDtoOutput {
   url: string;
 }
 
+export type AlreadyConnectedProblemType = typeof AlreadyConnectedProblemType[keyof typeof AlreadyConnectedProblemType];
+
+
+export const AlreadyConnectedProblemType = {
+  '/errors/already-connected': '/errors/already-connected',
+} as const;
+
+export type AlreadyConnectedProblemStatus = typeof AlreadyConnectedProblemStatus[keyof typeof AlreadyConnectedProblemStatus];
+
+
+export const AlreadyConnectedProblemStatus = {
+  NUMBER_409: 409,
+} as const;
+
+export interface AlreadyConnectedProblem {
+  type: AlreadyConnectedProblemType;
+  title: string;
+  status: AlreadyConnectedProblemStatus;
+  detail?: string;
+}
+
+export interface TelegramLinkCodeDtoOutput {
+  code: string;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  expiresAt: string;
+}
+
 export type CatalogDtoOutputServicesItemName = {
   en: string;
   fr: string;
@@ -1414,6 +1441,96 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getDisconnectMutationOptions(options), queryClient);
+    }
+
+export type createTelegramCodeResponse201 = {
+  data: TelegramLinkCodeDtoOutput
+  status: 201
+}
+
+export type createTelegramCodeResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type createTelegramCodeResponse409 = {
+  data: AlreadyConnectedProblem
+  status: 409
+}
+
+export type createTelegramCodeResponseSuccess = (createTelegramCodeResponse201) & {
+  headers: Headers;
+};
+export type createTelegramCodeResponseError = (createTelegramCodeResponse401 | createTelegramCodeResponse409) & {
+  headers: Headers;
+};
+
+export const getCreateTelegramCodeUrl = () => {
+
+
+
+
+  return `/api/connections/telegram/code`
+}
+
+export const createTelegramCode = async ( options?: Parameters<typeof apiFetch>[1]): Promise<createTelegramCodeResponseSuccess> => {
+
+  return apiFetch<createTelegramCodeResponseSuccess>(getCreateTelegramCodeUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCreateTelegramCodeMutationKey = () => ['createTelegramCode'] as const;
+
+export const getCreateTelegramCodeMutationOptions = <TError = ErrorType<UnauthorizedProblem | AlreadyConnectedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTelegramCode>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createTelegramCode>>, TError,void, TContext> => {
+
+const mutationKey = getCreateTelegramCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createTelegramCode>>, void> = () => {
+
+
+          return  createTelegramCode(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateTelegramCodeMutationResult = NonNullable<Awaited<ReturnType<typeof createTelegramCode>>>
+
+    export type CreateTelegramCodeMutationError = ErrorType<UnauthorizedProblem | AlreadyConnectedProblem>
+
+
+    export const useCreateTelegramCode = <TError = ErrorType<UnauthorizedProblem | AlreadyConnectedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createTelegramCode>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createTelegramCode>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCreateTelegramCodeMutationOptions(options), queryClient);
     }
 
 export type getCatalogResponse200 = {
