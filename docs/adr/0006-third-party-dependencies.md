@@ -176,7 +176,7 @@ This settles the "Prisma / TypeORM" item left open in [0004](0004-persistence-po
 | Server unit tests | Vitest + `unplugin-swc` |
 | Commit format | `.githooks/commit-msg` ([0005](0005-project-management-kanban-github.md)) |
 | Dependency scanning (SEC-DEPS) | **Trivy** on lockfiles and images, blocking at `HIGH,CRITICAL`, SARIF report in the GitHub Security tab. `npm audit` ([0001](0001-backend-typescript-nestjs.md)) stays a local convenience, not the gate. |
-| Secret scanning (SYS-SECRETS) | **gitleaks** on the full git history; Trivy on files and images |
+| Secret scanning (SYS-SECRETS) | **gitleaks** on every pushed commit, and again before it is mirrored; Trivy on files and images |
 | Backups (SYS-BACKUP) | No dependency: a `postgres:17` container running a cron `pg_dump -Fc` into `./backups/`, plus `restore.sh` (`pg_restore --clean`) |
 
 | Scanner option | Verdict |

@@ -8,7 +8,7 @@ export async function startMailpit(): Promise<{
   messages: (to: string) => Promise<Mail[]>;
   stop: () => Promise<void>;
 }> {
-  const container = await new GenericContainer('axllent/mailpit:v1.31')
+  const container = await new GenericContainer('axllent/mailpit:v1.35')
     .withExposedPorts(1025, 8025)
     .start();
   const api = `http://${container.getHost()}:${container.getMappedPort(8025)}/api/v1`;
