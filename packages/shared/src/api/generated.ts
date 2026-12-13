@@ -216,6 +216,19 @@ export interface RefreshDto {
   refreshToken?: string;
 }
 
+export interface GoogleExchangeDto {
+  /**
+     * @minLength 1
+     * @maxLength 128
+     */
+  code: string;
+  /**
+     * @minLength 43
+     * @maxLength 128
+     */
+  codeVerifier: string;
+}
+
 export interface ConnectionDtoOutput {
   provider: string;
   connected: boolean;
@@ -380,6 +393,29 @@ export interface UnauthorizedProblem {
   status: UnauthorizedProblemStatus;
   detail?: string;
 }
+
+export type GoogleLoginParams = {
+  client: GoogleLoginClient;
+  /**
+   * @minLength 43
+   * @maxLength 128
+   */
+  codeChallenge?: string;
+};
+
+export type GoogleLoginClient = typeof GoogleLoginClient[keyof typeof GoogleLoginClient];
+
+
+export const GoogleLoginClient = {
+  web: 'web',
+  mobile: 'mobile',
+} as const;
+
+export type GoogleCallbackParams = {
+  error?: string;
+  code?: string;
+  state?: string;
+};
 
 export type ConnectionCallbackParams = {
   error?: string;
@@ -997,6 +1033,332 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getLogoutMutationOptions(options), queryClient);
+    }
+
+export type googleLoginResponse302 = {
+  data: void
+  status: 302
+}
+
+export type googleLoginResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+;
+export type googleLoginResponseError = (googleLoginResponse302 | googleLoginResponse400) & {
+  headers: Headers;
+};
+
+export type googleLoginResponse = (googleLoginResponseError)
+
+export const getGoogleLoginUrl = (params: GoogleLoginParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/auth/google?${stringifiedParams}` : `/api/auth/google`
+}
+
+export const googleLogin = async (params: GoogleLoginParams, options?: Parameters<typeof apiFetch>[1]): Promise<googleLoginResponse> => {
+
+  return apiFetch<googleLoginResponse>(getGoogleLoginUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGoogleLoginQueryKey = (params?: GoogleLoginParams,) => {
+    return [
+    `/api/auth/google`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGoogleLoginQueryOptions = <TData = Awaited<ReturnType<typeof googleLogin>>, TError = ErrorType<void | ValidationProblem>>(params: GoogleLoginParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleLogin>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGoogleLoginQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof googleLogin>>> = ({ signal }) => googleLogin(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof googleLogin>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GoogleLoginQueryResult = NonNullable<Awaited<ReturnType<typeof googleLogin>>>
+export type GoogleLoginQueryError = ErrorType<void | ValidationProblem>
+
+
+export function useGoogleLogin<TData = Awaited<ReturnType<typeof googleLogin>>, TError = ErrorType<void | ValidationProblem>>(
+ params: GoogleLoginParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleLogin>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof googleLogin>>,
+          TError,
+          Awaited<ReturnType<typeof googleLogin>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGoogleLogin<TData = Awaited<ReturnType<typeof googleLogin>>, TError = ErrorType<void | ValidationProblem>>(
+ params: GoogleLoginParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleLogin>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof googleLogin>>,
+          TError,
+          Awaited<ReturnType<typeof googleLogin>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGoogleLogin<TData = Awaited<ReturnType<typeof googleLogin>>, TError = ErrorType<void | ValidationProblem>>(
+ params: GoogleLoginParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleLogin>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGoogleLogin<TData = Awaited<ReturnType<typeof googleLogin>>, TError = ErrorType<void | ValidationProblem>>(
+ params: GoogleLoginParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleLogin>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGoogleLoginQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type googleCallbackResponse302 = {
+  data: void
+  status: 302
+}
+
+;
+export type googleCallbackResponseError = (googleCallbackResponse302) & {
+  headers: Headers;
+};
+
+export type googleCallbackResponse = (googleCallbackResponseError)
+
+export const getGoogleCallbackUrl = (params?: GoogleCallbackParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/auth/google/callback?${stringifiedParams}` : `/api/auth/google/callback`
+}
+
+export const googleCallback = async (params?: GoogleCallbackParams, options?: Parameters<typeof apiFetch>[1]): Promise<googleCallbackResponse> => {
+
+  return apiFetch<googleCallbackResponse>(getGoogleCallbackUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGoogleCallbackQueryKey = (params?: GoogleCallbackParams,) => {
+    return [
+    `/api/auth/google/callback`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGoogleCallbackQueryOptions = <TData = Awaited<ReturnType<typeof googleCallback>>, TError = ErrorType<void>>(params?: GoogleCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleCallback>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGoogleCallbackQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof googleCallback>>> = ({ signal }) => googleCallback(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof googleCallback>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GoogleCallbackQueryResult = NonNullable<Awaited<ReturnType<typeof googleCallback>>>
+export type GoogleCallbackQueryError = ErrorType<void>
+
+
+export function useGoogleCallback<TData = Awaited<ReturnType<typeof googleCallback>>, TError = ErrorType<void>>(
+ params: undefined |  GoogleCallbackParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleCallback>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof googleCallback>>,
+          TError,
+          Awaited<ReturnType<typeof googleCallback>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGoogleCallback<TData = Awaited<ReturnType<typeof googleCallback>>, TError = ErrorType<void>>(
+ params?: GoogleCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleCallback>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof googleCallback>>,
+          TError,
+          Awaited<ReturnType<typeof googleCallback>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGoogleCallback<TData = Awaited<ReturnType<typeof googleCallback>>, TError = ErrorType<void>>(
+ params?: GoogleCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleCallback>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGoogleCallback<TData = Awaited<ReturnType<typeof googleCallback>>, TError = ErrorType<void>>(
+ params?: GoogleCallbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof googleCallback>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGoogleCallbackQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type googleExchangeResponse200 = {
+  data: SessionResponseDtoOutput
+  status: 200
+}
+
+export type googleExchangeResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type googleExchangeResponse401 = {
+  data: InvalidTokenProblem
+  status: 401
+}
+
+export type googleExchangeResponse403 = {
+  data: ForbiddenOriginProblem
+  status: 403
+}
+
+export type googleExchangeResponseSuccess = (googleExchangeResponse200) & {
+  headers: Headers;
+};
+export type googleExchangeResponseError = (googleExchangeResponse400 | googleExchangeResponse401 | googleExchangeResponse403) & {
+  headers: Headers;
+};
+
+export const getGoogleExchangeUrl = () => {
+
+
+
+
+  return `/api/auth/google/exchange`
+}
+
+export const googleExchange = async (googleExchangeDto: GoogleExchangeDto, options?: Parameters<typeof apiFetch>[1]): Promise<googleExchangeResponseSuccess> => {
+
+  return apiFetch<googleExchangeResponseSuccess>(getGoogleExchangeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(googleExchangeDto)
+  }
+);}
+
+
+
+
+
+export const getGoogleExchangeMutationKey = () => ['googleExchange'] as const;
+
+export const getGoogleExchangeMutationOptions = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof googleExchange>>, TError,GoogleExchangeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof googleExchange>>, TError,GoogleExchangeMutationVariables, TContext> => {
+
+const mutationKey = getGoogleExchangeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof googleExchange>>, GoogleExchangeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  googleExchange(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GoogleExchangeMutationResult = NonNullable<Awaited<ReturnType<typeof googleExchange>>>
+    export type GoogleExchangeMutationBody = GoogleExchangeDto
+    export type GoogleExchangeMutationError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>
+    export type GoogleExchangeMutationVariables = {data: GoogleExchangeDto}
+
+    export const useGoogleExchange = <TError = ErrorType<ValidationProblem | InvalidTokenProblem | ForbiddenOriginProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof googleExchange>>, TError,GoogleExchangeMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof googleExchange>>,
+        TError,
+        GoogleExchangeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGoogleExchangeMutationOptions(options), queryClient);
     }
 
 export type listConnectionsResponse200 = {

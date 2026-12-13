@@ -37,3 +37,26 @@ export class RefreshDto extends createZodDto(
 export class SessionResponseDto extends createZodDto(
   z.object({ accessToken: z.string(), refreshToken: z.string().optional() }),
 ) {}
+
+export class GoogleLoginQueryDto extends createZodDto(
+  z
+    .object({
+      client: z.enum(['web', 'mobile']),
+      codeChallenge: z.string().min(43).max(128).optional(),
+    })
+    .refine((val) => val.client !== 'mobile' || !!val.codeChallenge, {
+      path: ['codeChallenge'],
+      message: 'codeChallenge is required for mobile login',
+    })
+    .refine((val) => val.client !== 'web' || val.codeChallenge === undefined, {
+      path: ['codeChallenge'],
+      message: 'codeChallenge is only allowed for mobile login',
+    }),
+) {}
+
+export class GoogleExchangeDto extends createZodDto(
+  z.object({
+    code: z.string().min(1).max(128),
+    codeVerifier: z.string().min(43).max(128),
+  }),
+) {}
