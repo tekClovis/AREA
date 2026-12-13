@@ -29,3 +29,24 @@ describe('checkPublished', () => {
     expect(check).toThrow('missing_value: acme.create_task.url');
   });
 });
+
+describe('typedParams', () => {
+  // A compile-time check: tsc fails if the `@ts-expect-error` below has no error.
+  it('only names keys of the params schema', () => {
+    defineReaction({
+      type: 'acme.check',
+      params: z.object({ value: z.string(), operand: z.string() }),
+      publishes: [],
+      typedParams: ['value'],
+      run: async () => ({}),
+    });
+    defineReaction({
+      type: 'acme.check',
+      params: z.object({ value: z.string() }),
+      publishes: [],
+      // @ts-expect-error `other` is not a param.
+      typedParams: ['other'],
+      run: async () => ({}),
+    });
+  });
+});
