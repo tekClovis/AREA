@@ -38,6 +38,8 @@ describe('NodeRegistry', () => {
 
     expect(registry.get('acme.new_issue')).toBe(node);
     expect(registry.get('acme.unknown')).toBeUndefined();
+    expect(registry.providerOf('other.new_issue')).toBe('other');
+    expect(registry.providerOf('acme.unknown')).toBeUndefined();
   });
 
   it.each([

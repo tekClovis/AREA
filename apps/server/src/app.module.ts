@@ -13,6 +13,7 @@ import { DbMigrationModule } from './db/db-migration.module';
 import { DbModule } from './db/db.module';
 import { HealthModule } from './health/health.module';
 import { ProblemFilter } from './openapi/problem.filter';
+import { WorkflowsModule } from './workflows/workflows.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { ProblemFilter } from './openapi/problem.filter';
     ConnectionsModule,
     CatalogModule,
     HealthModule,
+    WorkflowsModule,
     // The worker supervises and schedules; the api only sends and creates queues.
     BossModule.forRoot({ supervise: false, schedule: false }),
   ],
