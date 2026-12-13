@@ -10,6 +10,7 @@ import { request } from './contract';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { httpLoggerOptions } from '../src/config/logger';
 import { startPostgres } from './postgres';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 const PASSWORD = 'correct horse battery';
 // The web app's own origin, as nginx forwards it (Host kept, docs/architecture/api.md §1).
@@ -47,7 +48,10 @@ describe('session api', () => {
     const { configureApp } = await import('../src/app.js');
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideGuard(ThrottlerGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
     const started = moduleRef.createNestApplication<NestExpressApplication>({
       bufferLogs: true,
     });
