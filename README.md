@@ -5,7 +5,8 @@ An automation platform in the style of IFTTT and Zapier, built for Epitech's 3rd
 background worker), a web client and an Android client, in English and French.
 
 **Status:** accounts, sign-in, connecting GitHub and the web workflow builder (list, build, save,
-turn on and off) are in place, with GitHub's "New issue" Action and "Comment on an issue" REAction.
+turn on and off) are in place, with GitHub's "New issue" Action and "Comment on an issue" and "Add label"
+REActions.
 Run history, Google sign-in in the clients and the other services are not implemented yet. See
 [planning/services.md](planning/services.md) and [planning/features.md](planning/features.md) for what
 is planned.
