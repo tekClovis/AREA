@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { PermanentNodeError } from '../../nodes/node';
 import { toNodeError } from '../http';
 
@@ -6,6 +7,27 @@ const API = 'https://api.github.com';
 // `owner/name` as GitHub allows them, so a param can never change the request's path or
 // query (`../user`, `a/b?x=`).
 export const REPO = /^[A-Za-z0-9-]+\/(?!\.\.?$)[A-Za-z0-9._-]+$/;
+
+// Checked in issuePath(): on save the param may still be `{{ trigger.number }}`.
+const ISSUE_NUMBER = /^[1-9]\d{0,9}$/;
+
+// The params of a node acting on an issue or a pull request: GitHub numbers them together.
+// `number` is text, so it can hold a `{{ }}` reference (ADR 0007, Where).
+export const issueParams = {
+  repo: z.string().regex(REPO),
+  number: z.string().min(1),
+};
+
+// `/repos/<repo>/issues/<number>/<rest>`. The number check also keeps the value from
+// changing the request path (`1/../../user`).
+export function issuePath(repo: string, number: string, rest: string): string {
+  if (!ISSUE_NUMBER.test(number))
+    throw new PermanentNodeError(
+      'invalid_params',
+      'number: not an issue number',
+    );
+  return `/repos/${repo}/issues/${number}/${rest}`;
+}
 
 type CallOptions = { etag?: string; json?: unknown };
 
