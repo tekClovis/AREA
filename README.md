@@ -4,9 +4,12 @@ An automation platform in the style of IFTTT and Zapier, built for Epitech's 3rd
 **Action** from one service to a **REAction** in another. AREA has an application server (REST API and
 background worker), a web client and an Android client, in English and French.
 
-**Status:** accounts, sign-in and the platform are in place. Services, Actions, REActions, workflows,
-run history and Google sign-in are not implemented yet. See [planning/services.md](planning/services.md)
-and [planning/features.md](planning/features.md) for what is planned.
+**Status:** accounts, sign-in, connecting GitHub and the web workflow builder (list, build, save,
+turn on and off) are in place, with GitHub's "New issue" Action and "Comment on an issue" and "Add label"
+REActions.
+Run history, Google sign-in in the clients and the other services are not implemented yet. See
+[planning/services.md](planning/services.md) and [planning/features.md](planning/features.md) for what
+is planned.
 
 ## Tech stack
 
@@ -80,7 +83,7 @@ Without adb, copy the APK to the phone, then set **Settings → Server address**
 ## Usage
 
 1. Choose **Create account** on the web or in the app. The password needs at least 12 characters.
-2. Open the confirmation email in Mailpit and follow its link.
+2. Open the confirmation email in Mailpit, follow its link and enter your password again.
 3. Sign in.
 
 You can change the language in the web header, or in **Settings → Language** on mobile.
@@ -127,6 +130,7 @@ Commit subjects follow `[F.LA][scope] type: description`. To enforce it, run
 | `password authentication failed for user "area"` | the database keeps the password it was created with: put the old one back, or `docker compose down -v` |
 | `Pool overlaps with other one on this address space` | another Docker network overlaps `172.20.0.0/24`: remove it with `docker network rm <name>` |
 | `port is already allocated` | free port 8080, 8081, 8025 or 1025 |
+| A second checkout uses the first one's database | the Compose project is always named `area`: stop the other checkout with `docker compose down` first, or start this one with `docker compose -p <other name> up` (the `172.20.0.0/24` network must then be free) |
 | `out/ is not writable` | `mkdir -p out` (if it belongs to root, `sudo rm -r out` first) |
 | The mobile app can't reach the server | check **Settings → Server address**, rerun `adb reverse`, or use your computer's IP |
 

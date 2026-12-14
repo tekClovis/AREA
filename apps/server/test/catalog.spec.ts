@@ -38,7 +38,7 @@ describe('catalogue', () => {
                 type: 'object',
                 required: ['repo'],
               }),
-              publishes: ['title', 'labels', 'url', 'author'],
+              publishes: ['title', 'number', 'labels', 'url', 'author'],
             },
           ],
           reactions: [

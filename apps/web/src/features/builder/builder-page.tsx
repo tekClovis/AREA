@@ -1,12 +1,18 @@
 import '@xyflow/react/dist/style.css';
 import {
+  getGetWorkflowQueryKey,
+  getListWorkflowsQueryKey,
+  useCreateWorkflow,
   useGetCatalog,
   useGetWorkflow,
+  useUpdateWorkflow,
   type CatalogDtoOutput,
   type Language,
+  type WorkflowDtoOutput,
 } from '@area/shared';
 import {
   ActionIcon,
+  Alert,
   Anchor,
   Box,
   Button,
@@ -16,8 +22,10 @@ import {
   Stack,
   Text,
   TextInput,
+  UnstyledButton,
   useComputedColorScheme,
 } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Background,
   BackgroundVariant,
@@ -33,14 +41,17 @@ import {
   type NodeChangeset,
 } from '@xyflow/react';
 import {
+  useEffect,
+  useRef,
   useState,
   type CSSProperties,
   type Dispatch,
   type SetStateAction,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { FormError } from '../auth/form-error.tsx';
+import { problemType, toFormProblem } from '../auth/problem.ts';
 import { describeStep, menuGroups } from './catalog.ts';
 import {
   addStep,
@@ -64,6 +75,17 @@ import {
   type DefNode,
   type Handle,
 } from './graph.ts';
+import { problemText } from './problem-text.ts';
+import {
+  afterSave,
+  isDirty,
+  placeProblems,
+  problemInputs,
+  problemsOf,
+  resolved,
+  type Draft,
+  type Problem,
+} from './problems.ts';
 import { SettingsPanel } from './settings-panel.tsx';
 import {
   AddNode,
@@ -126,12 +148,14 @@ function Canvas({
   selected,
   setSelected,
   catalog,
+  problems,
 }: {
   nodes: DefNode[];
   setNodes: Dispatch<SetStateAction<DefNode[]>>;
   selected: string | null;
   setSelected: Dispatch<SetStateAction<string | null>>;
   catalog: CatalogDtoOutput | undefined;
+  problems: Problem[];
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Language;
@@ -170,6 +194,7 @@ function Canvas({
               : node.type,
         service: found?.service,
         triggerGroups,
+        problems: problemsOf(problems, node.id).length,
         onChooseTrigger: (type) =>
           setNodes((prev) => setTriggerType(prev, type)),
       },
@@ -326,26 +351,194 @@ function Canvas({
   );
 }
 
-function Editor({ name, initial }: { name: string; initial: DefNode[] }) {
-  const { t } = useTranslation();
+// The draft being edited, the copy last saved, and the problems of the last save (#73).
+function Editor({
+  id,
+  name,
+  initial,
+}: {
+  id?: string;
+  name: string;
+  initial: DefNode[];
+}) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language as Language;
+  const location = useLocation();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [title, setTitle] = useState(name);
   // The definition is the only state; the canvas and the panel both edit it.
   const [nodes, setNodes] = useState(initial);
   const [selected, setSelected] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Draft>({ name, nodes: initial });
+  const [problems, setProblems] = useState<Problem[]>([]);
+  const [failure, setFailure] = useState<string | null>(null);
+  // A new workflow reopens here after its first save, with the notice in the history state.
+  const [notice, setNotice] = useState(
+    (location.state as { saved?: boolean } | null)?.saved === true,
+  );
+  const [tried, setTried] = useState(false);
   const catalog = useGetCatalog({ query: { staleTime: Infinity } }).data?.data;
+
+  // An edit drops the problems placed on what it changed; the next save re-checks.
+  const last = useRef<Draft>({ name, nodes: initial });
+  useEffect(() => {
+    const before = last.current;
+    if (before.name === title && before.nodes === nodes) return;
+    last.current = { name: title, nodes };
+    setProblems((ps) => resolved(ps, before, { name: title, nodes }));
+  }, [title, nodes]);
+
+  const draft: Draft = { name: title, nodes };
+  const onSaved = (
+    { data }: { data: WorkflowDtoOutput },
+    sent: { data: Draft },
+  ) => {
+    setProblems([]);
+    setFailure(null);
+    void queryClient.invalidateQueries({
+      queryKey: getListWorkflowsQueryKey(),
+    });
+    // Reopening this workflow reads this cache entry (staleTime: Infinity): keep it current.
+    queryClient.setQueryData(getGetWorkflowQueryKey(data.id), {
+      data,
+      status: 200,
+      headers: new Headers(),
+    });
+    if (id === undefined) {
+      void navigate(`/workflows/${data.id}`, {
+        replace: true,
+        state: { saved: true },
+      });
+      return;
+    }
+    // The server keeps only the params a node declares: show what it stored, unless
+    // the user edited while the request was in flight.
+    const next = afterSave(last.current, sent.data, {
+      name: data.name,
+      nodes: data.nodes,
+    });
+    setSaved(next.saved);
+    setTitle(next.draft.name);
+    setNodes(next.draft.nodes);
+    setNotice(true);
+  };
+  // Placed against the nodes that were sent: the user may have edited since.
+  const onFailed = (err: unknown, sent: { data: Draft }) => {
+    setNotice(false);
+    const info = (err as { info?: { errors?: unknown } } | null)?.info;
+    const placed =
+      problemType(err) === '/errors/validation'
+        ? placeProblems(problemInputs(info?.errors), sent.data.nodes)
+        : [];
+    // Edits made while the request was in flight may already fix some of them.
+    const open = resolved(placed, sent.data, last.current);
+    if (placed.length > 0) {
+      setProblems(open);
+      // Everything it reported was edited meanwhile: say the save failed all the same.
+      setFailure(open.length === 0 ? 'builder.saveAgain' : null);
+      const first = open.find((p) => 'id' in p.where);
+      if (first && 'id' in first.where) setSelected(first.where.id);
+      return;
+    }
+    setProblems([]);
+    setFailure(toFormProblem(err, []).root ?? 'errors.internal');
+  };
+  // Set before the request starts: a double click lands before `isPending` re-renders.
+  const sending = useRef(false);
+  const done = () => {
+    sending.current = false;
+  };
+  const create = useCreateWorkflow({
+    mutation: { onSuccess: onSaved, onError: onFailed, onSettled: done },
+  });
+  const update = useUpdateWorkflow({
+    mutation: { onSuccess: onSaved, onError: onFailed, onSettled: done },
+  });
+  const saving = create.isPending || update.isPending;
+  const save = () => {
+    setTried(true);
+    if (title.trim() === '' || sending.current) return;
+    sending.current = true;
+    const data = { name: title, nodes };
+    if (id === undefined) create.mutate({ data });
+    else update.mutate({ id, data });
+  };
+
+  const say = (p: Problem) =>
+    problemText(
+      p,
+      nodes,
+      catalog,
+      lang,
+      (k, o) => (o ? t(k, o) : t(k)),
+      (k) => i18n.exists(k),
+    );
+  const nameProblem = problems.find((p) => p.where.kind === 'name');
+  const nameError = nameProblem
+    ? say(nameProblem).message
+    : tried && title.trim() === ''
+      ? t('builder.nameRequired')
+      : undefined;
+
   return (
     <Stack gap="md">
       <Group gap="sm" align="flex-end">
         <TextInput
           label={t('builder.name')}
           value={title}
+          error={nameError}
           onChange={(e) => setTitle(e.currentTarget.value)}
           style={{ flex: '1 1 240px' }}
         />
         <Button component={Link} to="/" variant="outline">
           {t('builder.discard')}
         </Button>
+        <Button
+          loading={saving}
+          disabled={!isDirty(saved, draft) && id !== undefined}
+          onClick={save}
+        >
+          {t('builder.save')}
+        </Button>
       </Group>
+      {notice && (
+        <Alert
+          variant="outline"
+          color="var(--area-ink)"
+          withCloseButton
+          closeButtonLabel={t('builder.dismiss')}
+          onClose={() => setNotice(false)}
+        >
+          {t('builder.saved')}
+        </Alert>
+      )}
+      {failure !== null && <FormError>{t(failure)}</FormError>}
+      {problems.length > 0 && (
+        <FormError title={t('builder.notSaved', { count: problems.length })}>
+          <Stack gap={4}>
+            {problems.map((p, i) => {
+              const { where, message, step } = say(p);
+              const line = t('builder.problemLine', { where, message });
+              return step === undefined ? (
+                <Text key={i} size="sm">
+                  {line}
+                </Text>
+              ) : (
+                <UnstyledButton
+                  key={i}
+                  fz="sm"
+                  td="underline"
+                  ta="left"
+                  onClick={() => setSelected(step)}
+                >
+                  {line}
+                </UnstyledButton>
+              );
+            })}
+          </Stack>
+        </FormError>
+      )}
       <Text size="sm" c="dimmed">
         {t('builder.hint')}
       </Text>
@@ -358,6 +551,7 @@ function Editor({ name, initial }: { name: string; initial: DefNode[] }) {
               selected={selected}
               setSelected={setSelected}
               catalog={catalog}
+              problems={problems}
             />
           </Grid.Col>
           <Grid.Col span={{ base: 12, md: 4 }}>
@@ -381,6 +575,7 @@ function Editor({ name, initial }: { name: string; initial: DefNode[] }) {
                   catalog={catalog}
                   setNodes={setNodes}
                   onRemoved={() => setSelected(null)}
+                  problems={problems}
                 />
               </Box>
             </Box>
@@ -410,10 +605,10 @@ function Existing({ id }: { id: string }) {
       <Loader aria-label={t('builder.canvas')} />
     );
   const { name, nodes } = workflow.data.data;
-  return <Editor key={id} name={name} initial={nodes} />;
+  return <Editor key={id} id={id} name={name} initial={nodes} />;
 }
 
-// Build a workflow on a canvas with a settings panel (mock "builder"). Saving: #73.
+// Build, then save, a workflow on a canvas with a settings panel (mock "builder").
 export function BuilderPage() {
   const { t } = useTranslation();
   const { id } = useParams();
