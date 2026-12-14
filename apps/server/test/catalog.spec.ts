@@ -55,6 +55,19 @@ describe('catalogue', () => {
               }),
               publishes: ['comment_id', 'url'],
             },
+            {
+              type: 'github.add_label',
+              name: { en: 'Add label', fr: 'Ajouter un label' },
+              description: {
+                en: 'Adds a label to an issue or pull request of a repository.',
+                fr: "Ajoute un label à une issue ou une pull request d'un dépôt.",
+              },
+              params: expect.objectContaining({
+                type: 'object',
+                required: ['repo', 'number', 'label'],
+              }),
+              publishes: ['labels'],
+            },
           ],
         },
       ],

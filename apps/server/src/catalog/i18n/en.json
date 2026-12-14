@@ -17,6 +17,15 @@
           "number": "Issue number",
           "body": "Comment"
         }
+      },
+      "add_label": {
+        "name": "Add label",
+        "description": "Adds a label to an issue or pull request of a repository.",
+        "params": {
+          "repo": "Repository (owner/name)",
+          "number": "Issue number",
+          "label": "Label"
+        }
       }
     }
   }

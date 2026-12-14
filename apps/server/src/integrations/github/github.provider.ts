@@ -1,4 +1,5 @@
 import type { Provider } from '../provider';
+import { githubAddLabelReaction } from './add-label.reaction';
 import { githubCommentIssueReaction } from './comment-issue.reaction';
 import { githubNewIssueTrigger } from './new-issue.trigger';
 
@@ -19,5 +20,9 @@ export const github: Provider = {
     clientIdEnv: 'GITHUB_CLIENT_ID',
     clientSecretEnv: 'GITHUB_CLIENT_SECRET',
   },
-  nodes: [githubNewIssueTrigger, githubCommentIssueReaction],
+  nodes: [
+    githubNewIssueTrigger,
+    githubCommentIssueReaction,
+    githubAddLabelReaction,
+  ],
 };
