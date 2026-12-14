@@ -18,7 +18,8 @@ export function AppShell() {
   const tabs = (
     <Tabs
       variant="pills"
-      value={pathname}
+      // The builder's pages belong to the Workflows tab.
+      value={pathname.startsWith('/workflows/') ? '/' : pathname}
       onChange={(path) => {
         if (path !== null) void navigate(path);
       }}

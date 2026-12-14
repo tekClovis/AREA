@@ -141,6 +141,29 @@
     "empty": "Vous n'avez encore aucun workflow.",
     "loadError": "Impossible de charger vos workflows.",
     "retry": "Réessayer",
-    "dismiss": "Fermer"
+    "dismiss": "Fermer",
+    "new": "Nouveau workflow",
+    "edit": "Modifier"
+  },
+  "builder": {
+    "allWorkflows": "Tous les workflows",
+    "name": "Nom du workflow",
+    "discard": "Annuler",
+    "hint": "Ajoutez des étapes avec « + Ajouter une étape », ou tirez depuis le point d'une étape vers une autre pour les relier.",
+    "canvas": "Canevas du workflow",
+    "stepLabel": "{{number}}. {{kind}}",
+    "trigger": "Déclencheur",
+    "condition": "Condition",
+    "reaction": "Réaction",
+    "conditionHint": "Alors ou Sinon",
+    "then": "Alors",
+    "else": "Sinon",
+    "next": "Étape suivante",
+    "addStep": "+ Ajouter une étape",
+    "chooseTrigger": "Choisir le déclencheur",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "loadError": "Impossible de charger ce workflow."
   }
 }

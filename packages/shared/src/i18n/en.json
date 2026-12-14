@@ -141,6 +141,29 @@
     "empty": "You have no workflows yet.",
     "loadError": "We could not load your workflows.",
     "retry": "Try again",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "new": "New workflow",
+    "edit": "Edit"
+  },
+  "builder": {
+    "allWorkflows": "All workflows",
+    "name": "Workflow name",
+    "discard": "Discard",
+    "hint": "Add steps with “+ Add a step”, or drag from a step's dot to another step to link them.",
+    "canvas": "Workflow canvas",
+    "stepLabel": "{{number}}. {{kind}}",
+    "trigger": "Trigger",
+    "condition": "Condition",
+    "reaction": "Reaction",
+    "conditionHint": "Then or Else",
+    "then": "Then",
+    "else": "Else",
+    "next": "Next step",
+    "addStep": "+ Add a step",
+    "chooseTrigger": "Choose the trigger",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "loadError": "We could not load this workflow."
   }
 }
