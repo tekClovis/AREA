@@ -18,6 +18,7 @@ import {
   hookEvent,
   hookSubscription,
   type JsonObject,
+  nodeRun,
   serviceConnection,
   workflow,
   workflowRun,
@@ -202,6 +203,14 @@ export class HookPollService implements OnApplicationBootstrap {
             hookEventId: stored.id,
           })
           .returning({ id: workflowRun.id });
+        // The engine reads the payload here, never from hook_event (ADR 0007, Failures).
+        await tx.insert(nodeRun).values({
+          runId: run!.id,
+          nodeId: 'trigger',
+          status: 'succeeded',
+          output: event.payload,
+          finishedAt: sql`now()`,
+        });
         await this.boss.send(
           WORKFLOW_RUN_QUEUE,
           { runId: run!.id } satisfies WorkflowRunJob,
