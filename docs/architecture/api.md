@@ -7,7 +7,7 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 ## 1. Basics
 
 - Port **8080**; every route under **`/api`**, except `GET /about.json`.
-- **Web** calls its own origin; its nginx proxies `/api/` to `api:8080`. No CORS headers.
+- **Web** calls its own origin; its nginx (and Vite's dev proxy) passes `/api/` and `/about.json` to `api:8080`. No CORS headers.
 - **Mobile** calls `http://<server address>:8080/api`; the address is a user setting.
 - `trust proxy` = `TRUSTED_PROXY` (the `web` container's pinned address): only its `X-Forwarded-*` is trusted, so a direct caller cannot fake `req.ip` (§7).
 
@@ -46,9 +46,9 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | Method | Path | OK | Notes |
 | --- | --- | --- | --- |
 | **auth** | | | |
-| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` does reveal that an account exists (accepted: clearer for users, and rate-limited, §7) |
-| POST | `/api/auth/confirm` 🔓 | 204 | `{ token }` |
-| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; replaces any live token |
+| POST | `/api/auth/register` 🔓 | 201 | sends the confirmation mail; 409 `email-taken` only for a confirmed account (reveals it exists, accepted: clearer for users, rate-limited, §7); an unconfirmed one is replaced (new password, same links, mail throttled to one per minute); re-registering a pending address resets it (griefing accepted), but confirm needs the current password, so no takeover |
+| POST | `/api/auth/confirm` 🔓 | 204 | `{ token, password }`; the password too, so confirming needs the inbox and the password (an unconfirmed account can be re-registered); wrong password → 401 `invalid-credentials`, link kept |
+| POST | `/api/auth/confirm/resend` 🔓 | 204 | `{ email }`; always 204, never reveals whether the account exists; one mail per account per minute; the new link replaces the previous one when it is sent |
 | POST | `/api/auth/login` 🔓 | 200 | §3 |
 | POST | `/api/auth/refresh` 🔓 | 200 | §3 |
 | POST | `/api/auth/logout` 🔓 | 204 | §3; revokes the refresh token |
@@ -59,17 +59,18 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | GET | `/api/connections` | 200 | one per provider, with `needsReauth` |
 |  |  |  | unknown `:provider` on any route below → 404 `not-found`; `telegram` has no `/start` or `/callback` (404) |
 | POST | `/api/connections/:provider/start` | 200 | `{ url }` to navigate to (a redirect cannot carry the Bearer) |
-| GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user, checked against the `connect_state` cookie (§3); back to the web app (web only in MVP) |
+| GET | `/api/connections/:provider/callback` 🔓 | 302 | `state` identifies the user, checked against the `connect_state` cookie (§3); back to `WEB_URL/services` (web only in MVP) |
 | DELETE | `/api/connections/:provider` | 204 | revokes at the provider, best effort; not connected → 404 |
 | POST | `/api/connections/telegram/code` | 201 | `{ code, expiresAt }`, 10 min; client polls `GET /connections`; already linked → 409 `already-connected` |
 | **catalogue** | | | |
-| GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys, `version` (§9) |
+| GET | `/about.json` 🔓 | 200 | services, actions, reactions, params as JSON Schema, published keys, `version` (§9); names, descriptions and field labels as `{ en, fr }` (§10) |
 | **workflows** | | | |
-| GET | `/api/workflows` | 200 | plain array (§6) |
-| POST | `/api/workflows` | 201 | |
-| GET | `/api/workflows/:id` | 200 | current version |
-| PUT | `/api/workflows/:id` | 200 | saves a new version |
-| PATCH | `/api/workflows/:id` | 200 | `{ enabled }` only |
+| GET | `/api/workflows` | 200 | plain array (§6), newest first, without `nodes` |
+|  |  |  | unknown or another user's `:id` on any route below → 404 `not-found`; an `:id` that is not a UUID → 400 |
+| POST | `/api/workflows` | 201 | `{ name, nodes }` ([ADR 0007](../adr/0007-workflow-engine.md#definition-model) definition, `nodes` at the top so error pointers match the body); answers like GET `/:id` |
+| GET | `/api/workflows/:id` | 200 | current version: `{ id, name, enabled, version, createdAt, updatedAt, nodes }`, sent back as is to PUT |
+| PUT | `/api/workflows/:id` | 200 | saves a new version; same body as POST; a changed trigger gets a new subscription ([hooks-pg-boss.md](hooks-pg-boss.md#saving-a-workflow)) |
+| PATCH | `/api/workflows/:id` | 200 | `{ enabled }` only; answers like GET `/:id` |
 | DELETE | `/api/workflows/:id` | 204 | |
 | GET | `/api/workflows/:id/runs` | 200 | paginated (§6) |
 | GET | `/api/workflows/:id/runs/:runId` | 200 | with per-node status |
@@ -126,15 +127,17 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Ma
 - **Web:** `/auth/google?client=web` → Google → callback sets the refresh cookie, redirects to the app → app calls `/auth/refresh`.
 - **Mobile:** app makes a PKCE pair → `expo-web-browser` opens `/auth/google?client=mobile&codeChallenge=<S256>` → callback redirects to `area://callback?code=<one-time code>` → app posts `{ code, codeVerifier }` to `/auth/google/exchange`.
 - **Why mobile PKCE:** any Android app can claim `area://`; without the verifier the code is useless (RFC 8252 §8.1). Code is single-use, 1 min (`login_code`); the challenge goes `oauth_state` → `login_code`.
-- **`state` bound to the browser:** `/auth/google` sets `oauth_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
+- **`state` bound to the browser:** `/auth/google` sets `login_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
 - **Callback channel** = `oauth_state.client` (navigations carry no `Origin`).
+- **`prompt=select_account`:** PKCE cannot stop someone who starts a mobile flow with their own challenge and sends the victim the `/auth/google` link: a rogue app claiming `area://` would get the victim's code. Google always shows the account picker, so the login is never silent. Known limit until mobile returns through a verified App Link.
 
 ### Service connections
 
 `POST /connections/:provider/start` also sets `connect_state=<state>; HttpOnly; SameSite=Lax; Path=/api/connections; Max-Age=600`; the callback refuses (`?error=invalid-state`) when cookie and query `state` differ. Otherwise an attacker could send a victim the provider URL of a flow the attacker started: if the victim already authorised the app, the provider skips consent and the victim's tokens land on the attacker's account.
+- **Flow:** authorization code + PKCE S256 for every `oauth2` provider; the code is exchanged with `client_secret_post`. Redirect URI, registered at each provider and sent again at the exchange: `WEB_URL/api/connections/<provider>/callback` (via nginx). Credentials come from the env names the provider declares (`GITHUB_CLIENT_ID`, …).
 - **Redirect URIs**, one per client, both registered at Google, chosen by `oauth_state.client` and sent again at the token exchange: `GOOGLE_REDIRECT_URI_WEB` (`http://localhost:8081/api/auth/google/callback`, via nginx), `GOOGLE_REDIRECT_URI_MOBILE` (`http://localhost:8080/api/auth/google/callback`).
 - **Unverified Google email:** `?error=email-not-verified`; no user is created or linked.
-- **Known limit (#44, #80):** Google refuses http redirect URIs on an IP, and the `oauth_state` cookie only comes back to the host that set it. So for Google login the app's server address must be `http://localhost:8080`; a real phone or emulator gets there with `adb reverse tcp:8080 tcp:8080`. Any other address ends in `?error=invalid-state`.
+- **Known limit (#44, #80):** Google refuses http redirect URIs on an IP, and the `login_state` cookie only comes back to the host that set it. So for Google login the app's server address must be `http://localhost:8080`; a real phone or emulator gets there with `adb reverse tcp:8080 tcp:8080`. Any other address ends in `?error=invalid-state`.
 
 ## 4. Errors: RFC 9457
 
@@ -166,13 +169,16 @@ One global exception filter maps `nestjs-zod` errors, `HttpException`s and anyth
 | --- | --- | --- |
 | `validation` | 400 | invalid body, query or params |
 | `unauthorized` | 401 | missing, expired or invalid access token |
-| `invalid-credentials` | 401 | wrong email or password |
+| `invalid-credentials` | 401 | wrong email or password (login, confirm) |
 | `invalid-token` | 401 | refresh/confirmation token or one-time code unknown, used, expired; wrong `codeVerifier` |
+| `forbidden` | 403 | refused by a guard, no more specific type |
 | `email-not-confirmed` | 403 | login before confirming |
 | `forbidden-origin` | 403 | §3 |
 | `not-found` | 404 | §1 |
 | `email-taken` | 409 | register |
 | `already-connected` | 409 | Telegram already linked |
+| `payload-too-large` | 413 | body over the 100 kB parser limit |
+| `unsupported-media-type` | 415 | body encoding or charset the parser does not support |
 | `rate-limited` | 429 | §7 |
 | `internal` | 500 | unexpected |
 
@@ -191,8 +197,10 @@ A new `type` = its row here + en/fr messages in `@area/shared`, same PR.
 - `operationId` = controller method name (`operationIdFactory: (_, method) => method`), unique: `register`, `listWorkflows`, `getRun`.
 - One tag per module: `auth`, `connections`, `catalog`, `workflows`, `health`.
 - **Every response declared:** §4 types with literal `status`; 401 on protected routes, 429 on throttled ones, 302 + `Location` on redirects; `/about.json` included.
+- **Contract test:** server tests send requests through `request` from `apps/server/test/contract.ts` (ESLint forbids importing `supertest` directly). Each response to a route of the committed `openapi.json` must have a declared status and content type and a body that matches its schema, or the test fails. Routes absent from the document, such as test-only probes, are not checked.
 - Security schemes: `bearer` (JWT) on protected routes; `refreshCookie` (cookie `refresh_token`) on refresh and logout.
-- Check at #36: if Orval does not type `application/problem+json`, declare errors as `application/json`; the wire stays RFC 9457.
+- Errors are declared as `application/problem+json` with `@ApiProblem(...types)` (`src/openapi/problem.schemas.ts`). Checked at #37: Orval 8.52.0 types them like `application/json` (hooks throw `ErrorType<ValidationProblem | EmailTakenProblem>`), so the wire stays RFC 9457.
+- `npm run generate` writes `openapi.json` then the Orval client (`packages/shared/src/api/generated.ts`); CI reruns it and fails on diff of both.
 
 ## 6. Lists
 
@@ -220,6 +228,7 @@ pino redacts:
 - body fields `password`, `accessToken`, `refreshToken`, `token`, `code`, `codeVerifier`;
 - response header `location` (302s carry `code` and `state`);
 - query strings: a custom `req` serializer drops the query from `req.url` (`redact` cannot; OAuth callbacks carry `code` and `state` there).
+- errors: a failed query (`DrizzleQueryError`) or a mail error is logged as name + codes only (`safeError`), never its message, parameters or recipient; the worker rethrows a bare error so `pgboss.job.output` holds no personal data either.
 
 The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYPTO, SYS-SECRETS).
 
@@ -228,3 +237,11 @@ The W1 end-to-end test (#66) greps the logs for every token it handled (SEC-CRYP
 - No URL version. Web and server ship together; the defense uses a fresh APK, so **an older APK against a newer server is unsupported**.
 - Never remove or rename a field without regenerating the client in the same PR.
 - `/about.json` has its own `version` so clients detect an unknown catalogue (#83).
+
+## 10. Catalogue languages
+
+- The server sends every catalogue text in each client language, `{ "en": …, "fr": … }`, so a new node needs no client release (subject: clients discover the catalogue without hard-coding it).
+- Texts live in `apps/server/src/catalog/i18n/<lang>.json`, keyed by provider, then node and param: `github.name`, `github.nodes.new_issue.{name,description}`, `github.nodes.new_issue.params.repo`. Nodes carry no text.
+- **English is required:** a missing or empty `en` text stops the server at startup, naming the key (`Missing translation: en:github.nodes.new_issue.name`).
+- **Other languages fall back to English:** a missing or empty `fr` text is served as the `en` one. The response always holds every language, so clients never fall back themselves.
+- A field's label is set on the field in `params` (`properties.repo.label`), whatever its Zod shape (optional, nullable, defaulted).

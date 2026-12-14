@@ -32,7 +32,7 @@ flowchart LR
 - **worker** is the same codebase and image with a different entry point. It runs every job. We can start 1..N of them.
 - **pg-boss** creates its own schema `pgboss` in the same database. Its jobs are rows there. There is no Redis.
 
-## 2. Four job types
+## 2. Six job types
 
 | Queue | Who sends it | When | What the handler does |
 | --- | --- | --- | --- |
@@ -40,6 +40,8 @@ flowchart LR
 | `hook.poll` | `hook.tick`, and the api right after a workflow is saved (baseline) | per due subscription, `singletonKey = subscription id` | Calls the service, dedups, creates runs |
 | `telegram.poll` | `boss.schedule('telegram.poll', '* * * * *')` | every minute (cron), `singletonKey = 'telegram'` | Long-polls `getUpdates` from `service_poller.cursor`; handles `/start <code>` links and routes messages by `chat_id`. Events, runs, link-code deletes and the new offset are written in one transaction. |
 | `workflow.run` | `hook.poll`, `telegram.poll` | per new event | Walks the workflow's nodes |
+| `worker.heartbeat` | `boss.schedule('worker.heartbeat', '* * * * *')`, by the worker on start | every minute (cron), `exclusive`, no retry | Upserts `worker_heartbeat.beat_at = now()` ([§7.1](#71-worker-heartbeat-sys-health)) |
+| `mail.send_confirmation` | api: register (in its transaction) and resend | per request, `singletonKey` = user id (random when no user), `exclusive`, 5 retries with backoff; register and resend share one mail per user per 60 s slot | Replaces the user's `email_confirmation` row, mails the link ([ADR 0008](../adr/0008-transactional-email.md)) |
 
 `hook.poll` and `telegram.poll` use the **`exclusive`** queue policy: a second job with the same `singletonKey` is refused while one is queued **or running** (proven in [spike #23](../../spikes/persistence/pgboss-drizzle/SPIKE.md)). This covers a poll that takes longer than a minute, and for Telegram it matters more: concurrent `getUpdates` calls get a `409`.
 
@@ -211,7 +213,16 @@ stateDiagram-v2
 | Token expired | Refresh with `refresh_token`, re-encrypt, save. If the refresh fails, set `needs_reauth`; the tick skips its hooks until the user reconnects ([database.md](database.md) §4). |
 | Worker killed mid-job | The job stays `active` until its expiry, then goes back to `retry` and another worker takes it. |
 | Discord down during `workflow.run` | The job retries. Nodes already `succeeded` in `node_run` are not run again; only the node that was mid-flight can happen twice ([database.md](database.md) §5, [ADR 0007](../adr/0007-workflow-engine.md#failures)). |
-| Database down | Everything stops. The health check reports `database: down`, and `hook runner: down` because the worker heartbeat is stale (SYS-HEALTH). |
+| Database down | Everything stops. The health check reports `database: down`, and `hook runner: down` because the worker heartbeat is stale ([§7.1](#71-worker-heartbeat-sys-health)). |
+
+### 7.1 Worker heartbeat (SYS-HEALTH)
+
+The api cannot see the worker, so a dead worker would be silent. The heartbeat is itself a pg-boss job: it proves a worker **processes jobs**, not just that its process is alive.
+
+- **Write:** the `worker.heartbeat` handler upserts the single `worker_heartbeat` row with `beat_at = now()` (database clock, never the container's).
+- **Read (#39):** no row, or `now() - beat_at` > **3 min** (two missed beats) → `hook runner: down`.
+- **1..N workers:** one shared row; "up" = at least one worker runs jobs. `exclusive` + no retry, so a down period leaves no backlog.
+- A provider failing is not a worker outage: it shows in `last_error` / `needs_reauth`.
 
 ## 8. Why pg-boss and not the alternatives
 

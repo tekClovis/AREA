@@ -1,0 +1,32 @@
+{
+  "github": {
+    "name": "GitHub",
+    "nodes": {
+      "new_issue": {
+        "name": "Nouvelle issue",
+        "description": "Déclenché lorsqu'une nouvelle issue est ouverte dans un dépôt.",
+        "params": {
+          "repo": "Dépôt (propriétaire/nom)"
+        }
+      },
+      "comment_issue": {
+        "name": "Commenter une issue",
+        "description": "Publie un commentaire sur une issue ou une pull request d'un dépôt.",
+        "params": {
+          "repo": "Dépôt (propriétaire/nom)",
+          "number": "Numéro de l'issue",
+          "body": "Commentaire"
+        }
+      },
+      "add_label": {
+        "name": "Ajouter un label",
+        "description": "Ajoute un label à une issue ou une pull request d'un dépôt.",
+        "params": {
+          "repo": "Dépôt (propriétaire/nom)",
+          "number": "Numéro de l'issue",
+          "label": "Label"
+        }
+      }
+    }
+  }
+}

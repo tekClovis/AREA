@@ -1,0 +1,7 @@
+# Findings gitleaks must accept, one fingerprint per line.
+#
+# Add a fingerprint only for a secret that is already revoked, or for a false
+# positive. Write a comment above it: the date, who checked it, and why it is safe.
+#
+# gitleaks prints the fingerprint with each finding:
+#   <commit>:<file>:<rule>:<line>

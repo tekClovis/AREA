@@ -1,0 +1,274 @@
+name: ci
+
+on:
+  pull_request:
+    branches: [dev, main]
+  push:
+    branches: ['**']
+    tags: ['**']
+  delete:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TARGET_REPO: /EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14
+  GITLEAKS_VERSION: 8.30.1
+  GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+
+jobs:
+  checks:
+    if: github.event_name != 'delete'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: checks-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      # openapi.json and the Orval client generated from it must match the code.
+      - run: npm run generate && git diff --exit-code openapi.json packages/shared/src/api/generated.ts
+
+  secrets:
+    if: github.event_name != 'delete'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: secrets-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive"
+
+      - name: Scan the new commits
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) range="$BASE_SHA..$HEAD_SHA" ;;
+            workflow_dispatch) range="--all" ;;
+            *)
+              if git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+                range="$BEFORE_SHA..$GITHUB_SHA"
+              else
+                range="$GITHUB_SHA --not --exclude=origin/$GITHUB_REF_NAME --remotes=origin"
+              fi
+              ;;
+          esac
+          echo "Scanning $range"
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose --log-opts="$range" .
+
+  trivy:
+    if: >-
+      github.event_name != 'delete'
+      && (github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/'))
+      && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    concurrency:
+      group: trivy-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      TRIVY_SEVERITY: HIGH,CRITICAL
+      TRIVY_EXIT_CODE: 1
+      TRIVY_IGNOREFILE: .trivyignore.yaml
+      TRIVY_SKIP_DIRS: spikes
+      TRIVY_INCLUDE_DEV_DEPS: true
+      TRIVY_NO_PROGRESS: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Trivy
+        working-directory: ${{ runner.temp }}
+        env:
+          VERSION: 0.77.0
+          SHA256: c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6
+        run: |
+          archive="trivy_${VERSION}_Linux-64bit.tar.gz"
+          curl -fsSLO "https://github.com/aquasecurity/trivy/releases/download/v${VERSION}/${archive}"
+          echo "${SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive" trivy
+
+      - name: Scan the lockfiles, Dockerfiles and images
+        id: scan
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/reports" "$RUNNER_TEMP/sarif"
+          failed=0
+          report() {
+            local name="${1//[^A-Za-z0-9._-]/-}"
+            shift
+            local json="$RUNNER_TEMP/reports/$name.json" sarif="$RUNNER_TEMP/sarif/$name.sarif"
+            "$RUNNER_TEMP/trivy" "$@" --exit-code 0 --format json --output "$json" || { failed=1; return; }
+            if ! "$RUNNER_TEMP/trivy" convert --format table "$json"; then
+              echo "::error title=Trivy::$name has HIGH or CRITICAL findings, see the table above."
+              failed=1
+            fi
+            if ! { "$RUNNER_TEMP/trivy" convert --exit-code 0 --format sarif --output "$json.sarif" "$json" &&
+              jq --arg id "trivy/$name/" '.runs[].automationDetails.id = $id' "$json.sarif" > "$sarif"; }; then
+              rm -f "$sarif"
+              failed=1
+            fi
+          }
+
+          report fs fs --scanners vuln,misconfig .
+
+          # apps/mobile/Dockerfile only builds the APK and is never deployed: the fs scan
+          # lints it, but its Android toolchain image is not vuln-scanned.
+          n=0
+          while IFS= read -r -d '' dockerfile; do
+            n=$((n + 1))
+            echo "::group::Build $dockerfile"
+            if docker build --file "$dockerfile" --tag "area-scan:$n" .; then
+              echo "::endgroup::"
+              report "$dockerfile" image --scanners vuln "area-scan:$n"
+            else
+              echo "::endgroup::"
+              echo "::error file=$dockerfile::This Dockerfile does not build from the repo root."
+              failed=1
+            fi
+          done < <(git ls-files -z -- ':(glob)**/Dockerfile' ':(glob)**/Dockerfile.*' \
+            ':(glob)**/*.Dockerfile' ':(glob)**/Containerfile' ':(exclude)spikes/**' \
+            ':(exclude)apps/mobile/Dockerfile')
+
+          images=$(git ls-files -z -- ':(glob)**/compose.y*ml' ':(glob)**/docker-compose.y*ml' \
+              ':(exclude)spikes/**' |
+            xargs -0 -I{} docker compose -f {} --profile '*' config --no-interpolate --format json |
+            jq -r '.services[] | select(.build == null) | .image // empty' | sort -u)
+          for image in $images; do
+            name=$(sed -E 's/@.*//; s/:[^:/]*$//' <<< "$image")
+            if [ -e "$RUNNER_TEMP/sarif/${name//[^A-Za-z0-9._-]/-}.sarif" ]; then
+              name=$image
+            fi
+            report "$name" image --scanners vuln "$image"
+          done
+
+          exit "$failed"
+
+      - name: Upload the reports to the Security tab
+        if: ${{ !cancelled() && steps.scan.outcome != 'skipped' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/sarif
+
+  mirror:
+    needs: [checks, secrets, trivy]
+    if: >-
+      !cancelled()
+      && github.event_name != 'pull_request'
+      && github.repository != 'EpitechPGE3-2026/G-YEP-500-LIL-5-1-area-14'
+      && ((needs.checks.result == 'success' && needs.secrets.result == 'success'
+      && contains(fromJSON('["success", "skipped"]'), needs.trivy.result))
+      || github.event_name == 'delete')
+    runs-on: ubuntu-latest
+    concurrency:
+      group: >-
+        mirror-${{ github.event_name != 'delete' && github.ref
+        || format(github.event.ref_type == 'tag' && 'refs/tags/{0}' || 'refs/heads/{0}', github.event.ref) }}
+      cancel-in-progress: false
+    env:
+      GIT_SSH_COMMAND: ssh -i ~/.ssh/id_mirror -o IdentitiesOnly=yes
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check --strict
+          tar -xzf "$archive"
+
+      - name: Set up SSH key
+        env:
+          SSH_KEY: ${{ secrets.GIT_SSH_PRIVATE_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_mirror
+          chmod 600 ~/.ssh/id_mirror
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+      - name: Mirror the pushed branch or tag
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          TARGET="git@github.com:${TARGET_REPO}.git"
+
+          git fetch --no-tags "$TARGET" \
+            '+refs/heads/*:refs/mirror/heads/*' '+refs/tags/*:refs/mirror/tags/*'
+
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose \
+            --log-opts="$GITHUB_SHA --not --glob=refs/mirror/*" .
+
+          case "$GITHUB_REF" in
+            refs/tags/*) src=$GITHUB_REF ;;
+            *) src=$GITHUB_SHA ;;
+          esac
+          git push "$TARGET" --force "$src:$GITHUB_REF"
+
+      - name: Delete the branch or tag on the mirror
+        if: github.event_name == 'delete'
+        env:
+          REF: ${{ github.event.ref_type == 'tag' && 'refs/tags/' || 'refs/heads/' }}${{ github.event.ref }}
+        run: |
+          set -euo pipefail
+          TARGET="git@github.com:${TARGET_REPO}.git"
+          found=0
+          git ls-remote --exit-code "$TARGET" "$REF" > /dev/null || found=$?
+          case "$found" in
+            0) git push "$TARGET" --delete "$REF" ;;
+            2) echo "$REF is not on the mirror." ;;
+            *) exit "$found" ;;
+          esac
+
+      - name: Sync all branches and tags
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          TARGET="git@github.com:${TARGET_REPO}.git"
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*' --prune --tags --force
+          git remote set-head origin -d 2>/dev/null || true
+
+          if [[ -z "$(git for-each-ref refs/remotes/origin)" ]]; then
+            echo "::error::No branches found on the mirror, aborting."
+            exit 1
+          fi
+
+          git for-each-ref --format='%(refname)' refs/remotes/origin |
+            while read -r ref; do
+              git show "$ref:.gitleaksignore" 2>/dev/null || true
+              echo
+            done > "$RUNNER_TEMP/gitleaksignore"
+          "$RUNNER_TEMP/gitleaks" git --redact --verbose \
+            --gitleaks-ignore-path "$RUNNER_TEMP/gitleaksignore" \
+            --log-opts="--remotes=origin --tags" .
+
+          git push "$TARGET" --force --prune \
+            'refs/remotes/origin/*:refs/heads/*' \
+            'refs/tags/*:refs/tags/*'

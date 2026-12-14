@@ -1,0 +1,227 @@
+{
+  "errors": {
+    "validation": "Certains champs ne sont pas valides. Vérifiez-les et réessayez.",
+    "unauthorized": "Votre session a expiré. Veuillez vous reconnecter.",
+    "invalid-credentials": "Adresse e-mail ou mot de passe incorrect.",
+    "invalid-token": "Ce lien ou ce code est invalide ou a expiré.",
+    "email-not-confirmed": "Veuillez confirmer votre adresse e-mail avant de vous connecter.",
+    "forbidden-origin": "Cette requête a été refusée. Rechargez l'application et réessayez.",
+    "not-found": "Nous n'avons pas trouvé ce que vous cherchiez.",
+    "email-taken": "Un compte existe déjà avec cette adresse e-mail.",
+    "already-connected": "Ce compte Telegram est déjà lié.",
+    "rate-limited": "Trop de tentatives. Attendez une minute et réessayez.",
+    "internal": "Une erreur est survenue de notre côté. Réessayez plus tard.",
+    "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
+    "payload-too-large": "Les données envoyées sont trop volumineuses (100 ko maximum).",
+    "unsupported-media-type": "Le format des données envoyées n'est pas pris en charge."
+  },
+  "oauthErrors": {
+    "invalid-state": "La tentative de connexion n'a pas pu être vérifiée. Recommencez.",
+    "access-denied": "L'accès a été refusé, rien n'a été connecté.",
+    "email-not-verified": "Votre adresse e-mail Google n'est pas vérifiée, nous ne pouvons pas vous connecter.",
+    "provider-error": "Le service a rencontré un problème. Réessayez plus tard."
+  },
+  "app": {
+    "name": "AREA"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "body": "Cette page n’existe pas ou a été déplacée.",
+    "home": "Retour à l’accueil"
+  },
+  "language": {
+    "label": "Langue"
+  },
+  "home": {
+    "settings": "Paramètres",
+    "serverAddress": "Serveur : {{address}}"
+  },
+  "settings": {
+    "title": "Paramètres",
+    "save": "Enregistrer",
+    "serverAddress": {
+      "label": "Adresse du serveur",
+      "hint": "Incluez http:// ou https://, et le port pour http.",
+      "invalid": "Saisissez une adresse comme http://192.168.1.10:8080.",
+      "saved": "Adresse du serveur enregistrée.",
+      "saveFailed": "L’adresse n’a pas pu être enregistrée. Réessayez."
+    }
+  },
+  "auth": {
+    "tabs": {
+      "label": "Se connecter ou créer un compte",
+      "signIn": "Connexion",
+      "register": "Créer un compte"
+    },
+    "signIn": {
+      "title": "Connexion à AREA",
+      "subtitle": "Construisez vos workflows ici. Suivez-les en déplacement avec l’application AREA.",
+      "submit": "Se connecter",
+      "confirmed": "Votre adresse e-mail est confirmée. Vous pouvez vous connecter."
+    },
+    "register": {
+      "title": "Créez votre compte AREA",
+      "subtitle": "Construisez vos workflows ici. Suivez-les en déplacement avec l’application AREA.",
+      "submit": "Créer un compte"
+    },
+    "fields": {
+      "email": "Adresse e-mail",
+      "password": "Mot de passe",
+      "passwordHint": "12 caractères minimum."
+    },
+    "validation": {
+      "emailRequired": "Saisissez votre adresse e-mail.",
+      "emailInvalid": "Cette adresse e-mail n’est pas valide.",
+      "passwordRequired": "Saisissez votre mot de passe.",
+      "passwordTooShort": "Utilisez au moins 12 caractères.",
+      "passwordTooLong": "Utilisez 128 caractères au maximum."
+    },
+    "confirmEmail": {
+      "title": "Confirmez votre adresse e-mail",
+      "body": "Nous avons envoyé un lien à <strong>{{email}}</strong>. Ouvrez-le sur n’importe quel appareil pour activer votre compte, puis connectez-vous.",
+      "resend": "Renvoyer le lien",
+      "resent": "Si ce compte attend sa confirmation, un nouveau lien est en route.",
+      "goToSignIn": "Aller à la connexion",
+      "noEmail": "Pas d’e-mail après quelques minutes ? Vérifiez vos courriers indésirables ou <link>utilisez une autre adresse</link>."
+    },
+    "confirm": {
+      "title": "Activez votre compte",
+      "body": "Saisissez votre mot de passe pour terminer la confirmation de votre adresse e-mail.",
+      "submit": "Confirmer le compte",
+      "wrongPassword": "Mot de passe incorrect."
+    },
+    "logout": "Se déconnecter",
+    "example": {
+      "label": "Exemple de workflow",
+      "title": "Quand quelque chose se passe dans une application, AREA s’occupe des étapes suivantes.",
+      "when": "Quand",
+      "if": "Si",
+      "then": "Alors",
+      "and": "Et",
+      "trigger": "une issue est ouverte sur GitHub",
+      "condition": "ses étiquettes contiennent « bug »",
+      "reaction": "créer une tâche Todoist",
+      "alert": "prévenir l’équipe sur Telegram"
+    }
+  },
+  "colorScheme": {
+    "label": "Thème",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
+  "nav": {
+    "label": "Principal",
+    "workflows": "Workflows",
+    "services": "Services"
+  },
+  "services": {
+    "title": "Services",
+    "intro": "Connectez les comptes qu'utilisent vos workflows. AREA ne fait que ce que chaque service vous permet d'autoriser, et vous pouvez vous déconnecter à tout moment.",
+    "connected": "Connecté",
+    "notConnected": "Non connecté",
+    "connect": "Connecter",
+    "disconnect": "Déconnecter",
+    "disconnectConfirm": "Déconnecter {{name}} ? Les workflows qui l'utilisent cesseront de fonctionner.",
+    "signInWith": "Connexion avec {{name}} (OAuth)",
+    "triggers": "Déclencheurs",
+    "reactions": "Réactions",
+    "loadError": "Impossible de charger vos services.",
+    "retry": "Réessayer",
+    "dismiss": "Fermer"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "runningCount": "{{running}} sur {{total}} actifs",
+    "running": "{{name}} actif",
+    "on": "Actif",
+    "paused": "En pause",
+    "updated": "Modifié le {{date}}",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer {{name}} ? Cette action est définitive.",
+    "empty": "Vous n'avez encore aucun workflow.",
+    "loadError": "Impossible de charger vos workflows.",
+    "retry": "Réessayer",
+    "dismiss": "Fermer",
+    "new": "Nouveau workflow",
+    "edit": "Modifier"
+  },
+  "builder": {
+    "allWorkflows": "Tous les workflows",
+    "name": "Nom du workflow",
+    "discard": "Annuler",
+    "hint": "Ajoutez des étapes avec « + Ajouter une étape » et sélectionnez une étape pour la modifier. Reliez les étapes en tirant depuis un point, ou avec les champs « Étape suivante ».",
+    "canvas": "Canevas du workflow",
+    "stepLabel": "{{number}}. {{kind}}",
+    "trigger": "Déclencheur",
+    "condition": "Condition",
+    "reaction": "Réaction",
+    "conditionHint": "Alors ou Sinon",
+    "then": "Alors",
+    "else": "Sinon",
+    "next": "Étape suivante",
+    "addStep": "+ Ajouter une étape",
+    "chooseTrigger": "Choisir le déclencheur",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "loadError": "Impossible de charger ce workflow.",
+    "settings": "Réglages de l'étape",
+    "selectStep": "Sélectionnez une étape pour la modifier.",
+    "stepName": "Étape {{number}}, {{title}}",
+    "event": "Événement",
+    "conditionValue": "Valeur à tester",
+    "operator": "Test",
+    "operators": {
+      "equals": "est égal à",
+      "contains": "contient",
+      "includes": "inclut (liste)"
+    },
+    "operand": "Comparé à",
+    "end": "Fin",
+    "values": "Valeurs des étapes précédentes",
+    "valuesHint": "Choisissez une valeur pour l'insérer dans le champ en cours. Elle est remplacée par du texte à l'exécution, jamais exécutée comme du code.",
+    "insertValue": "Insérer {{value}} de l'étape {{step}}",
+    "deleteStep": "Supprimer l'étape",
+    "unsupported": "non modifiable ici",
+    "errors": {
+      "required": "Obligatoire",
+      "pattern": "Ce format n'est pas accepté",
+      "tooShort": "Trop court",
+      "tooLong": "Trop long",
+      "tooSmall": "Trop petit",
+      "tooLarge": "Trop grand"
+    },
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "dismiss": "Fermer",
+    "nameRequired": "Donnez un nom au workflow",
+    "notSaved_one": "Non enregistré : 1 problème à corriger",
+    "notSaved_other": "Non enregistré : {{count}} problèmes à corriger",
+    "problemLine": "{{where}} : {{message}}",
+    "workflowLevel": "Workflow",
+    "problemCount_one": "1 problème",
+    "problemCount_other": "{{count}} problèmes",
+    "problems": {
+      "too_small": "trop court ou manquant",
+      "too_big": "trop long ou trop grand",
+      "invalid_format": "ce format n'est pas accepté",
+      "invalid_type": "manquant ou d'un type incorrect",
+      "invalid_value": "cette valeur ne fait pas partie des choix",
+      "unknown_reference": "utilise une valeur qu'aucune étape précédente ne publie",
+      "reserved_trigger_id": "seul le déclencheur peut utiliser cet identifiant",
+      "duplicate_node_id": "deux étapes ont le même identifiant",
+      "empty_condition": "la condition a besoin d'une étape dans Alors ou Sinon",
+      "unknown_node_type": "cette étape n'existe plus",
+      "invalid_node_kind": "cette étape n'est pas à sa place",
+      "invalid_trigger_count": "un workflow a besoin d'un seul déclencheur",
+      "too_many_conditions": "un workflow ne peut avoir qu'une condition",
+      "missing_reaction": "ajoutez au moins une réaction",
+      "unknown_node_target": "mène à une étape qui n'existe pas",
+      "merge_not_allowed": "deux étapes mènent à la même étape",
+      "cycle_detected": "les étapes reviennent en boucle",
+      "unreachable_node": "aucun chemin depuis le déclencheur n'atteint cette étape",
+      "other": "non accepté ({{detail}})"
+    },
+    "saveAgain": "Non enregistré. Vos modifications depuis peuvent corriger cela : enregistrez à nouveau."
+  }
+}

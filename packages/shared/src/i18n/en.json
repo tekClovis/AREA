@@ -1,0 +1,227 @@
+{
+  "errors": {
+    "validation": "Some fields are not valid. Check them and try again.",
+    "unauthorized": "Your session has expired. Please log in again.",
+    "invalid-credentials": "Incorrect email or password.",
+    "invalid-token": "This link or code is invalid or has expired.",
+    "email-not-confirmed": "Please confirm your email address before logging in.",
+    "forbidden-origin": "This request was refused. Reload the app and try again.",
+    "not-found": "We could not find what you were looking for.",
+    "email-taken": "An account already exists with this email address.",
+    "already-connected": "This Telegram account is already linked.",
+    "rate-limited": "Too many attempts. Wait a minute and try again.",
+    "internal": "Something went wrong on our side. Please try again later.",
+    "forbidden": "You are not allowed to do this.",
+    "payload-too-large": "The data you sent is too large (100 kB maximum).",
+    "unsupported-media-type": "The format of the data you sent is not supported."
+  },
+  "oauthErrors": {
+    "invalid-state": "The sign-in attempt could not be verified. Please start again.",
+    "access-denied": "Access was refused, so nothing was connected.",
+    "email-not-verified": "Your Google email address is not verified, so we cannot sign you in.",
+    "provider-error": "The service had a problem. Please try again later."
+  },
+  "app": {
+    "name": "AREA"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "body": "This page does not exist or was moved.",
+    "home": "Back to home"
+  },
+  "language": {
+    "label": "Language"
+  },
+  "home": {
+    "settings": "Settings",
+    "serverAddress": "Server: {{address}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "save": "Save",
+    "serverAddress": {
+      "label": "Server address",
+      "hint": "Include http:// or https://, and the port for http.",
+      "invalid": "Enter an address like http://192.168.1.10:8080.",
+      "saved": "Server address saved.",
+      "saveFailed": "The address could not be saved. Try again."
+    }
+  },
+  "auth": {
+    "tabs": {
+      "label": "Sign in or create an account",
+      "signIn": "Sign in",
+      "register": "Create account"
+    },
+    "signIn": {
+      "title": "Sign in to AREA",
+      "subtitle": "Build workflows here. Follow them on the go with the AREA app.",
+      "submit": "Sign in",
+      "confirmed": "Your email is confirmed. You can sign in now."
+    },
+    "register": {
+      "title": "Create your AREA account",
+      "subtitle": "Build workflows here. Follow them on the go with the AREA app.",
+      "submit": "Create account"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "passwordHint": "At least 12 characters."
+    },
+    "validation": {
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "This email address is not valid.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooShort": "Use at least 12 characters.",
+      "passwordTooLong": "Use at most 128 characters."
+    },
+    "confirmEmail": {
+      "title": "Confirm your email",
+      "body": "We sent a link to <strong>{{email}}</strong>. Open it on any device to activate your account, then sign in.",
+      "resend": "Resend the link",
+      "resent": "If this account is waiting for confirmation, a new link is on its way.",
+      "goToSignIn": "Go to sign in",
+      "noEmail": "No email after a few minutes? Check your spam folder, or <link>use a different address</link>."
+    },
+    "confirm": {
+      "title": "Activate your account",
+      "body": "Enter your password to finish confirming your email address.",
+      "submit": "Confirm account",
+      "wrongPassword": "Incorrect password."
+    },
+    "logout": "Log out",
+    "example": {
+      "label": "Example workflow",
+      "title": "When something happens in one app, AREA does the next steps for you.",
+      "when": "When",
+      "if": "If",
+      "then": "Then",
+      "and": "And",
+      "trigger": "an issue opens on GitHub",
+      "condition": "its labels include “bug”",
+      "reaction": "create a Todoist task",
+      "alert": "alert the team on Telegram"
+    }
+  },
+  "colorScheme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "nav": {
+    "label": "Main",
+    "workflows": "Workflows",
+    "services": "Services"
+  },
+  "services": {
+    "title": "Services",
+    "intro": "Connect the accounts your workflows use. AREA only does what each service lets you grant, and you can disconnect at any time.",
+    "connected": "Connected",
+    "notConnected": "Not connected",
+    "connect": "Connect",
+    "disconnect": "Disconnect",
+    "disconnectConfirm": "Disconnect {{name}}? Workflows that use it will stop working.",
+    "signInWith": "Sign in with {{name}} (OAuth)",
+    "triggers": "Triggers",
+    "reactions": "Reactions",
+    "loadError": "We could not load your services.",
+    "retry": "Try again",
+    "dismiss": "Dismiss"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "runningCount": "{{running}} of {{total}} running",
+    "running": "{{name}} running",
+    "on": "Running",
+    "paused": "Paused",
+    "updated": "Updated {{date}}",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {{name}}? This cannot be undone.",
+    "empty": "You have no workflows yet.",
+    "loadError": "We could not load your workflows.",
+    "retry": "Try again",
+    "dismiss": "Dismiss",
+    "new": "New workflow",
+    "edit": "Edit"
+  },
+  "builder": {
+    "allWorkflows": "All workflows",
+    "name": "Workflow name",
+    "discard": "Discard",
+    "hint": "Add steps with “+ Add a step” and select a step to edit it. Link steps by dragging from a dot, or with the “Next step” fields.",
+    "canvas": "Workflow canvas",
+    "stepLabel": "{{number}}. {{kind}}",
+    "trigger": "Trigger",
+    "condition": "Condition",
+    "reaction": "Reaction",
+    "conditionHint": "Then or Else",
+    "then": "Then",
+    "else": "Else",
+    "next": "Next step",
+    "addStep": "+ Add a step",
+    "chooseTrigger": "Choose the trigger",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "loadError": "We could not load this workflow.",
+    "settings": "Step settings",
+    "selectStep": "Select a step to edit it.",
+    "stepName": "Step {{number}}, {{title}}",
+    "event": "Event",
+    "conditionValue": "Value to test",
+    "operator": "Test",
+    "operators": {
+      "equals": "equals",
+      "contains": "contains",
+      "includes": "includes (list)"
+    },
+    "operand": "Compared with",
+    "end": "End",
+    "values": "Values from earlier steps",
+    "valuesHint": "Pick a value to insert it in the field you are editing. It is replaced by text when the workflow runs, never run as code.",
+    "insertValue": "Insert {{value}} from step {{step}}",
+    "deleteStep": "Delete step",
+    "unsupported": "not editable here",
+    "errors": {
+      "required": "Required",
+      "pattern": "This format is not accepted",
+      "tooShort": "Too short",
+      "tooLong": "Too long",
+      "tooSmall": "Too small",
+      "tooLarge": "Too large"
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "dismiss": "Dismiss",
+    "nameRequired": "Give the workflow a name",
+    "notSaved_one": "Not saved: 1 problem to fix",
+    "notSaved_other": "Not saved: {{count}} problems to fix",
+    "problemLine": "{{where}}: {{message}}",
+    "workflowLevel": "Workflow",
+    "problemCount_one": "1 problem",
+    "problemCount_other": "{{count}} problems",
+    "problems": {
+      "too_small": "too short or missing",
+      "too_big": "too long or too large",
+      "invalid_format": "this format is not accepted",
+      "invalid_type": "missing or of the wrong kind",
+      "invalid_value": "this value is not one of the choices",
+      "unknown_reference": "uses a value that no earlier step publishes",
+      "reserved_trigger_id": "only the trigger may use this id",
+      "duplicate_node_id": "two steps share an id",
+      "empty_condition": "the condition needs a step on Then or Else",
+      "unknown_node_type": "this step no longer exists",
+      "invalid_node_kind": "this step is in the wrong place",
+      "invalid_trigger_count": "a workflow needs exactly one trigger",
+      "too_many_conditions": "a workflow can have only one condition",
+      "missing_reaction": "add at least one reaction",
+      "unknown_node_target": "links to a step that does not exist",
+      "merge_not_allowed": "two steps lead to the same step",
+      "cycle_detected": "the steps loop back",
+      "unreachable_node": "no path from the trigger reaches this step",
+      "other": "not accepted ({{detail}})"
+    },
+    "saveAgain": "Not saved. Your changes since may fix it: save again."
+  }
+}

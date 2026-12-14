@@ -26,12 +26,13 @@ docs/  planning/  spikes/ (never imported)
 ```
 src/
   main.ts  app.module.ts         api: HTTP, only sends jobs
+  app.ts                         HTTP setup (helmet, proxy, prefix), shared with tests
   worker.ts  worker.module.ts    worker: pg-boss handlers, no HTTP
-  config/  db/schema/  crypto/  health/  openapi/
+  config/  db/schema/  crypto/  health/  openapi/  boss/
   auth/          register, login, refresh, Google OIDC
   connections/   generic connect flow: OAuth2, refresh, needs_reauth
-  integrations/  one folder per provider
-  nodes/         node interface, registry, condition node
+  integrations/  one folder per provider; http.ts maps HTTP errors to node errors
+  nodes/         node interface, registry, condition node, value ↔ text
   catalog/  workflows/  engine/  hooks/
 drizzle/         generated SQL migrations, committed
 test/            integration tests (testcontainers)
@@ -40,15 +41,18 @@ test/            integration tests (testcontainers)
 - One Nest module per folder: `<x>.module.ts`, `.controller.ts`, `.service.ts`, `.schemas.ts` (Zod).
 - All tables are in `db/schema/`; applied migrations are never edited.
 
-**Adding a service** = one folder, nothing else changes:
+**Adding a service** = one folder, plus its texts:
 
 ```
 integrations/github/
   github.provider.ts      connect: { kind: 'oauth2', urls, scopes, env names }
+  github.client.ts        API calls: base URL, headers, errors via http.ts
   new-issue.trigger.ts
+catalog/i18n/en.json      "github": { name, nodes: { new_issue: { name, description, params } } }
+catalog/i18n/fr.json      same keys; a missing one falls back to English
 ```
 
-`connections/` runs the flow for every `oauth2` provider. Non-OAuth providers (Telegram) declare another `kind` and keep their handler in their folder. Register the folder in `integrations/integrations.ts`. Shapes: #46, #51.
+`connections/` runs the flow for every `oauth2` provider. Non-OAuth providers (Telegram) declare another `kind` and keep their handler in their folder. Register the folder in `integrations/integrations.ts`. Shapes: #46, #51. Texts: [api.md §10](api.md#10-catalogue-languages).
 
 ## Shared, web, mobile
 
