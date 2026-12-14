@@ -16,6 +16,8 @@ const cursorSchema = z.object({
 
 const issueSchema = z.object({
   id: z.number(),
+  // The repo's "#n", which github.comment_issue takes; `id` is GitHub-wide.
+  number: z.number(),
   title: z.string(),
   html_url: z.string(),
   created_at: z.iso.datetime(),
@@ -40,7 +42,7 @@ const serverNow = (res: Response): string => {
 export const githubNewIssueTrigger = defineTrigger({
   type: 'github.new_issue',
   params: githubNewIssueParamsSchema,
-  publishes: ['title', 'labels', 'url', 'author'],
+  publishes: ['title', 'number', 'labels', 'url', 'author'],
 
   async poll({ repo }, rawCursor, context) {
     const token = requireToken(context, 'GitHub');
@@ -86,6 +88,7 @@ export const githubNewIssueTrigger = defineTrigger({
         externalId: String(issue.id),
         payload: {
           title: issue.title,
+          number: issue.number,
           labels: issue.labels.map((l) => (typeof l === 'string' ? l : l.name)),
           url: issue.html_url,
           author: issue.user?.login ?? '',

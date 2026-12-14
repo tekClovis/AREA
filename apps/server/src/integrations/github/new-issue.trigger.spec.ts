@@ -35,8 +35,10 @@ const json = (body: unknown, headers: Record<string, string> = {}) =>
 const status = (code: number, headers: Record<string, string> = {}) =>
   new Response(code === 304 ? null : '{}', { status: code, headers });
 
+// `number` (the repo's "#n") differs from `id` (GitHub-wide) on purpose.
 const issue = (id: number, created: string, extra: object = {}) => ({
   id,
+  number: id + 100,
   title: `Issue ${id}`,
   html_url: `https://github.com/tekClovis/AREA/issues/${id}`,
   created_at: created,
@@ -135,6 +137,7 @@ describe('github.new_issue', () => {
         externalId: '2',
         payload: {
           title: 'Issue 2',
+          number: 102,
           labels: ['bug', 'ui'],
           url: 'https://github.com/tekClovis/AREA/issues/2',
           author: 'alice',
@@ -144,6 +147,7 @@ describe('github.new_issue', () => {
         externalId: '3',
         payload: {
           title: 'Issue 3',
+          number: 103,
           labels: ['plain'],
           url: 'https://github.com/tekClovis/AREA/issues/3',
           author: '',
