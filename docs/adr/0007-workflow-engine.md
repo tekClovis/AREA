@@ -61,7 +61,7 @@ One `node_run` row per node, keyed `(run_id, node_id)`, `status` ∈ `running` /
 
 - **The trigger is a row:** the poll transaction creating the run writes `node_run(trigger, succeeded, output = payload)`. Nodes read every value **only from `node_run`**, never `hook_event`, so a run keeps its data when an edited trigger deletes old events.
 - **Unfinished** = no row, `running` or `failed`; a retry upserts it back to `running`.
-- **`error`** = a code from a closed list + detail (`missing_value: trigger.due`). Codes: `missing_value`, `invalid_params`, `provider_error`, `needs_reauth`, `timeout`, `internal`. Clients translate the code; the detail may quote provider data, **never a token**.
+- **`error`** = a code from a closed list + detail (`missing_value: trigger.due`). Codes: `missing_value`, `invalid_params`, `provider_error`, `needs_reauth`, `not_connected`, `timeout`, `internal`. Clients translate the code; the detail may quote provider data, **never a token**.
 
 | Case | What happens |
 | --- | --- |

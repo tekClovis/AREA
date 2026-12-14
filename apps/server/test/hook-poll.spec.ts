@@ -72,6 +72,8 @@ describe('hook.poll', () => {
     // registry has no test.trigger) must not touch the seeded subscriptions.
     await boss.offWork('hook.tick');
     await boss.offWork('hook.poll');
+    // Queued runs must stay queued: the tests read them.
+    await boss.offWork('workflow.run');
     // A provider of our own, so each test decides what the trigger's poll returns.
     const trigger = modules.defineTrigger({
       type: 'test.trigger',
@@ -239,6 +241,14 @@ describe('hook.poll', () => {
       { external_id: 'b', status: 'queued', workflow_version: 1 },
     ]);
     expect((await runJobs()).sort()).toEqual(created.map((r) => r.id).sort());
+    // Each run starts with its trigger's node_run, which the engine reads.
+    const { rows } = await pool.query(
+      "SELECT node_id, status, output FROM node_run ORDER BY output->>'title'",
+    );
+    expect(rows).toEqual([
+      { node_id: 'trigger', status: 'succeeded', output: { title: 'A' } },
+      { node_id: 'trigger', status: 'succeeded', output: { title: 'B' } },
+    ]);
     expect((await subscription(subId))?.cursor).toEqual({ at: 2 });
   });
 

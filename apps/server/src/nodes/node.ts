@@ -6,6 +6,7 @@ export type NodeErrorCode =
   | 'invalid_params'
   | 'provider_error'
   | 'needs_reauth'
+  | 'not_connected'
   | 'timeout'
   | 'internal';
 
