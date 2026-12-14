@@ -190,6 +190,38 @@
       "tooLong": "Too long",
       "tooSmall": "Too small",
       "tooLarge": "Too large"
-    }
+    },
+    "save": "Save",
+    "saved": "Saved.",
+    "dismiss": "Dismiss",
+    "nameRequired": "Give the workflow a name",
+    "notSaved_one": "Not saved: 1 problem to fix",
+    "notSaved_other": "Not saved: {{count}} problems to fix",
+    "problemLine": "{{where}}: {{message}}",
+    "workflowLevel": "Workflow",
+    "problemCount_one": "1 problem",
+    "problemCount_other": "{{count}} problems",
+    "problems": {
+      "too_small": "too short or missing",
+      "too_big": "too long or too large",
+      "invalid_format": "this format is not accepted",
+      "invalid_type": "missing or of the wrong kind",
+      "invalid_value": "this value is not one of the choices",
+      "unknown_reference": "uses a value that no earlier step publishes",
+      "reserved_trigger_id": "only the trigger may use this id",
+      "duplicate_node_id": "two steps share an id",
+      "empty_condition": "the condition needs a step on Then or Else",
+      "unknown_node_type": "this step no longer exists",
+      "invalid_node_kind": "this step is in the wrong place",
+      "invalid_trigger_count": "a workflow needs exactly one trigger",
+      "too_many_conditions": "a workflow can have only one condition",
+      "missing_reaction": "add at least one reaction",
+      "unknown_node_target": "links to a step that does not exist",
+      "merge_not_allowed": "two steps lead to the same step",
+      "cycle_detected": "the steps loop back",
+      "unreachable_node": "no path from the trigger reaches this step",
+      "other": "not accepted ({{detail}})"
+    },
+    "saveAgain": "Not saved. Your changes since may fix it: save again."
   }
 }

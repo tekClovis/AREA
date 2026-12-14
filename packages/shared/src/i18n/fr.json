@@ -190,6 +190,38 @@
       "tooLong": "Trop long",
       "tooSmall": "Trop petit",
       "tooLarge": "Trop grand"
-    }
+    },
+    "save": "Enregistrer",
+    "saved": "Enregistré.",
+    "dismiss": "Fermer",
+    "nameRequired": "Donnez un nom au workflow",
+    "notSaved_one": "Non enregistré : 1 problème à corriger",
+    "notSaved_other": "Non enregistré : {{count}} problèmes à corriger",
+    "problemLine": "{{where}} : {{message}}",
+    "workflowLevel": "Workflow",
+    "problemCount_one": "1 problème",
+    "problemCount_other": "{{count}} problèmes",
+    "problems": {
+      "too_small": "trop court ou manquant",
+      "too_big": "trop long ou trop grand",
+      "invalid_format": "ce format n'est pas accepté",
+      "invalid_type": "manquant ou d'un type incorrect",
+      "invalid_value": "cette valeur ne fait pas partie des choix",
+      "unknown_reference": "utilise une valeur qu'aucune étape précédente ne publie",
+      "reserved_trigger_id": "seul le déclencheur peut utiliser cet identifiant",
+      "duplicate_node_id": "deux étapes ont le même identifiant",
+      "empty_condition": "la condition a besoin d'une étape dans Alors ou Sinon",
+      "unknown_node_type": "cette étape n'existe plus",
+      "invalid_node_kind": "cette étape n'est pas à sa place",
+      "invalid_trigger_count": "un workflow a besoin d'un seul déclencheur",
+      "too_many_conditions": "un workflow ne peut avoir qu'une condition",
+      "missing_reaction": "ajoutez au moins une réaction",
+      "unknown_node_target": "mène à une étape qui n'existe pas",
+      "merge_not_allowed": "deux étapes mènent à la même étape",
+      "cycle_detected": "les étapes reviennent en boucle",
+      "unreachable_node": "aucun chemin depuis le déclencheur n'atteint cette étape",
+      "other": "non accepté ({{detail}})"
+    },
+    "saveAgain": "Non enregistré. Vos modifications depuis peuvent corriger cela : enregistrez à nouveau."
   }
 }

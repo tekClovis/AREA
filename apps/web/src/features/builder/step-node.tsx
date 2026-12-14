@@ -23,6 +23,8 @@ export type StepData = {
   service: string | undefined;
   // Offered by an untyped trigger.
   triggerGroups: MenuGroup[];
+  // Save problems on this step (#73), shown as the mock's "1 problem" badge.
+  problems: number;
   onChooseTrigger: (type: string) => void;
 };
 export type StepNodeType = Node<StepData, 'step'>;
@@ -117,10 +119,26 @@ export function StepNode({ data, selected }: NodeProps<StepNodeType>) {
       w={STEP_WIDTH}
       style={{
         borderColor: 'var(--area-ink)',
-        borderWidth: selected ? 3 : 1,
+        borderWidth: selected || data.problems > 0 ? 3 : 1,
         background: 'var(--area-canvas)',
+        overflow: 'visible',
       }}
     >
+      {data.problems > 0 && (
+        <Box
+          pos="absolute"
+          top={-11}
+          right={12}
+          px={8}
+          fz="xs"
+          fw={600}
+          bg="var(--area-ink)"
+          c="var(--area-canvas)"
+          style={{ borderRadius: 999 }}
+        >
+          {t('builder.problemCount', { count: data.problems })}
+        </Box>
+      )}
       {node.kind !== 'trigger' && (
         <Handle type="target" position={Position.Top} style={handleStyle} />
       )}

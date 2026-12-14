@@ -20,6 +20,8 @@ import {
   setTriggerType,
 } from './edit.ts';
 import { outputs, type DefNode, type Handle } from './graph.ts';
+import { problemText } from './problem-text.ts';
+import { problemsOf, type Problem } from './problems.ts';
 import { SchemaField, type TextTarget } from './schema-fields.tsx';
 import { fieldsOf } from './schema-form.ts';
 import { insertAt, insertKey, targetOptions, valueGroups } from './scope.ts';
@@ -35,12 +37,15 @@ export function SettingsPanel({
   catalog,
   setNodes,
   onRemoved,
+  problems,
 }: {
   nodes: DefNode[];
   selected: string | null;
   catalog: CatalogDtoOutput | undefined;
   setNodes: Dispatch<SetStateAction<DefNode[]>>;
   onRemoved: () => void;
+  // Every save problem; the panel shows this step's under their fields (#73).
+  problems: Problem[];
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Language;
@@ -114,6 +119,28 @@ export function SettingsPanel({
       });
   };
 
+  // The first problem's message per field, and the step-level ones.
+  const mine = problemsOf(problems, node.id);
+  const say = (p: Problem) =>
+    problemText(
+      p,
+      nodes,
+      catalog,
+      lang,
+      (k, o) => (o ? t(k, o) : t(k)),
+      (k) => i18n.exists(k),
+    ).message;
+  const paramError = (key: string) => {
+    const p = mine.find((x) => x.where.kind === 'param' && x.where.key === key);
+    return p && say(p);
+  };
+  const outputError = (handle: Handle) => {
+    const p = mine.find(
+      (x) => x.where.kind === 'output' && x.where.handle === handle,
+    );
+    return p && say(p);
+  };
+  const stepErrors = mine.filter((p) => p.where.kind === 'step').map(say);
   const groups = valueGroups(nodes, node.id, catalog, lang);
   const kind = t(`builder.${node.kind}`);
 
@@ -127,6 +154,12 @@ export function SettingsPanel({
           {titleOf(node)}
         </Title>
       </div>
+
+      {stepErrors.length > 0 && (
+        <Text size="sm" fw={600} role="alert">
+          {stepErrors.join(' ')}
+        </Text>
+      )}
 
       {node.kind === 'trigger' && (
         <Select
@@ -148,12 +181,14 @@ export function SettingsPanel({
           <TextInput
             label={t('builder.conditionValue')}
             required
+            error={paramError('value')}
             value={node.params.value}
             onFocus={(e) => remember('value')(e.currentTarget)}
             onChange={(e) => write('value', e.currentTarget.value)}
           />
           <Select
             label={t('builder.operator')}
+            error={paramError('operator')}
             data={OPERATORS.map((o) => ({
               value: o,
               label: t(`builder.operators.${o}`),
@@ -170,6 +205,7 @@ export function SettingsPanel({
           />
           <TextInput
             label={t('builder.operand')}
+            error={paramError('operand')}
             value={node.params.operand}
             onFocus={(e) => remember('operand')(e.currentTarget)}
             onChange={(e) => write('operand', e.currentTarget.value)}
@@ -182,6 +218,7 @@ export function SettingsPanel({
             field={field}
             value={node.params[field.key]}
             onFocusText={remember(field.key)}
+            error={paramError(field.key)}
             onChange={(value) =>
               setNodes((prev) => setParam(prev, node.id, field.key, value))
             }
@@ -193,6 +230,7 @@ export function SettingsPanel({
         <Select
           key={handle}
           label={t(`builder.${handle}`)}
+          error={outputError(handle)}
           data={[
             { value: END, label: t('builder.end') },
             ...targetOptions(nodes, node.id, handle).map((id) => ({
