@@ -6,6 +6,7 @@ import {
 } from '@area/shared';
 import { Button, Card, Group, Stack, Switch, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { formatDate } from './workflows.ts';
 
 // One workflow, as in the "workflows" mock: name, on/off switch, then delete.
@@ -66,15 +67,25 @@ export function WorkflowCard({
               date: formatDate(updatedAt, i18n.language as Language),
             })}
           </Text>
-          <Button
-            size="sm"
-            variant="outline"
-            loading={remove.isPending}
-            disabled={toggle.isPending}
-            onClick={confirmDelete}
-          >
-            {t('workflows.delete')}
-          </Button>
+          <Group gap="xs">
+            <Button
+              size="sm"
+              variant="outline"
+              component={Link}
+              to={`/workflows/${id}`}
+            >
+              {t('workflows.edit')}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              loading={remove.isPending}
+              disabled={toggle.isPending}
+              onClick={confirmDelete}
+            >
+              {t('workflows.delete')}
+            </Button>
+          </Group>
         </Group>
       </Stack>
     </Card>
