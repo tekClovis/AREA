@@ -1,6 +1,6 @@
 import type { CatalogDtoOutput } from '@area/shared';
 import { describe, expect, it } from 'vitest';
-import { describeStep, menuGroups } from './catalog.ts';
+import { describeStep, menuGroups, paramsSchema } from './catalog.ts';
 
 const text = (en: string, fr = en) => ({ en, fr });
 const node = (type: string, en: string, fr: string) => ({
@@ -74,5 +74,16 @@ describe('describeStep', () => {
 
   it('is undefined without a catalogue', () => {
     expect(describeStep(undefined, 'en', 'github.new_issue')).toBeUndefined();
+  });
+});
+
+describe('paramsSchema', () => {
+  it('returns the schema of a node type', () => {
+    expect(paramsSchema(catalog, 'github.create_issue')).toEqual({});
+  });
+
+  it('is undefined for an unknown type or no catalogue', () => {
+    expect(paramsSchema(catalog, 'gone.node')).toBeUndefined();
+    expect(paramsSchema(undefined, 'github.create_issue')).toBeUndefined();
   });
 });

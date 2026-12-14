@@ -144,7 +144,7 @@ This settles the "Prisma / TypeORM" item left open in [0004](0004-persistence-po
 - **Links are not stored.** Drawing a link sets `next` / `then` / `else` on the source node, and the canvas redraws links from those fields.
 - **`isValidConnection` rejects** an output that already has a link, a merge and a cycle. The server re-validates on save.
 - **Keyboard path for WCAG AA:** a side panel shows the selected node's settings form and "Next step" dropdowns, which edit the same fields.
-- **Node forms** are drawn by **our own renderer** (JSON Schema from `/about.json` → Mantine inputs + react-hook-form, with a `{{ }}` variable picker), not `@rjsf/core`.
+- **Node forms** are drawn by **our own renderer** (JSON Schema from `/about.json` → Mantine inputs, with a `{{ }}` variable picker), not `@rjsf/core`. The inputs write straight into the workflow definition the canvas draws, with no react-hook-form copy: there is no submit per node, and a second copy would have to be kept in sync with the canvas (#72).
 - **Positions** are stored as an optional `ui: { x, y }` per node and ignored by the engine and by mobile.
 
 | Builder option | Verdict |

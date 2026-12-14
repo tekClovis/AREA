@@ -149,7 +149,7 @@
     "allWorkflows": "All workflows",
     "name": "Workflow name",
     "discard": "Discard",
-    "hint": "Add steps with “+ Add a step”, or drag from a step's dot to another step to link them.",
+    "hint": "Add steps with “+ Add a step” and select a step to edit it. Link steps by dragging from a dot, or with the “Next step” fields.",
     "canvas": "Workflow canvas",
     "stepLabel": "{{number}}. {{kind}}",
     "trigger": "Trigger",
@@ -164,6 +164,32 @@
     "zoom": "Zoom",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "loadError": "We could not load this workflow."
+    "loadError": "We could not load this workflow.",
+    "settings": "Step settings",
+    "selectStep": "Select a step to edit it.",
+    "stepName": "Step {{number}}, {{title}}",
+    "event": "Event",
+    "conditionValue": "Value to test",
+    "operator": "Test",
+    "operators": {
+      "equals": "equals",
+      "contains": "contains",
+      "includes": "includes (list)"
+    },
+    "operand": "Compared with",
+    "end": "End",
+    "values": "Values from earlier steps",
+    "valuesHint": "Pick a value to insert it in the field you are editing. It is replaced by text when the workflow runs, never run as code.",
+    "insertValue": "Insert {{value}} from step {{step}}",
+    "deleteStep": "Delete step",
+    "unsupported": "not editable here",
+    "errors": {
+      "required": "Required",
+      "pattern": "This format is not accepted",
+      "tooShort": "Too short",
+      "tooLong": "Too long",
+      "tooSmall": "Too small",
+      "tooLarge": "Too large"
+    }
   }
 }

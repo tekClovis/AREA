@@ -149,7 +149,7 @@
     "allWorkflows": "Tous les workflows",
     "name": "Nom du workflow",
     "discard": "Annuler",
-    "hint": "Ajoutez des étapes avec « + Ajouter une étape », ou tirez depuis le point d'une étape vers une autre pour les relier.",
+    "hint": "Ajoutez des étapes avec « + Ajouter une étape » et sélectionnez une étape pour la modifier. Reliez les étapes en tirant depuis un point, ou avec les champs « Étape suivante ».",
     "canvas": "Canevas du workflow",
     "stepLabel": "{{number}}. {{kind}}",
     "trigger": "Déclencheur",
@@ -164,6 +164,32 @@
     "zoom": "Zoom",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",
-    "loadError": "Impossible de charger ce workflow."
+    "loadError": "Impossible de charger ce workflow.",
+    "settings": "Réglages de l'étape",
+    "selectStep": "Sélectionnez une étape pour la modifier.",
+    "stepName": "Étape {{number}}, {{title}}",
+    "event": "Événement",
+    "conditionValue": "Valeur à tester",
+    "operator": "Test",
+    "operators": {
+      "equals": "est égal à",
+      "contains": "contient",
+      "includes": "inclut (liste)"
+    },
+    "operand": "Comparé à",
+    "end": "Fin",
+    "values": "Valeurs des étapes précédentes",
+    "valuesHint": "Choisissez une valeur pour l'insérer dans le champ en cours. Elle est remplacée par du texte à l'exécution, jamais exécutée comme du code.",
+    "insertValue": "Insérer {{value}} de l'étape {{step}}",
+    "deleteStep": "Supprimer l'étape",
+    "unsupported": "non modifiable ici",
+    "errors": {
+      "required": "Obligatoire",
+      "pattern": "Ce format n'est pas accepté",
+      "tooShort": "Trop court",
+      "tooLong": "Trop long",
+      "tooSmall": "Trop petit",
+      "tooLarge": "Trop grand"
+    }
   }
 }

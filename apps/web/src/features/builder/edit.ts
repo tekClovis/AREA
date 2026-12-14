@@ -138,3 +138,50 @@ export function hasCondition(nodes: DefNode[]): boolean {
 export function moveNode(nodes: DefNode[], id: string, at: Point): DefNode[] {
   return nodes.map((n) => (n.id === id ? { ...n, ui: at } : n));
 }
+
+// Re-points one output; `null` ends the branch. A refused link keeps the old one.
+export function setTarget(
+  nodes: DefNode[],
+  id: string,
+  handle: Handle,
+  to: string | null,
+): DefNode[] {
+  const cleared = disconnect(nodes, id, handle);
+  if (to === null) return cleared;
+  const linked = connect(cleared, { source: id, handle, target: to });
+  return linked === cleared ? nodes : linked;
+}
+
+// A trigger's or reaction's param; a cleared value is removed, not saved as "".
+export function setParam(
+  nodes: DefNode[],
+  id: string,
+  key: string,
+  value: unknown,
+): DefNode[] {
+  return nodes.map((n) => {
+    if (n.id !== id || n.kind === 'condition') return n;
+    const rest = Object.fromEntries(
+      Object.entries(n.params).filter(([k]) => k !== key),
+    );
+    return {
+      ...n,
+      params:
+        value === '' || value === undefined ? rest : { ...rest, [key]: value },
+    };
+  });
+}
+
+type ConditionParams = Extract<DefNode, { kind: 'condition' }>['params'];
+
+export function setCondition(
+  nodes: DefNode[],
+  id: string,
+  patch: Partial<ConditionParams>,
+): DefNode[] {
+  return nodes.map((n) =>
+    n.id === id && n.kind === 'condition'
+      ? { ...n, params: { ...n.params, ...patch } }
+      : n,
+  );
+}
