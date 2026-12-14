@@ -128,5 +128,19 @@
     "loadError": "We could not load your services.",
     "retry": "Try again",
     "dismiss": "Dismiss"
+  },
+  "workflows": {
+    "title": "Workflows",
+    "runningCount": "{{running}} of {{total}} running",
+    "running": "{{name}} running",
+    "on": "Running",
+    "paused": "Paused",
+    "updated": "Updated {{date}}",
+    "delete": "Delete",
+    "deleteConfirm": "Delete {{name}}? This cannot be undone.",
+    "empty": "You have no workflows yet.",
+    "loadError": "We could not load your workflows.",
+    "retry": "Try again",
+    "dismiss": "Dismiss"
   }
 }
