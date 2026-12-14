@@ -8,6 +8,9 @@ import {
   moveNode,
   nextId,
   removeNode,
+  setCondition,
+  setParam,
+  setTarget,
   setTriggerType,
 } from './edit.ts';
 import { emptyDefinition, type DefNode } from './graph.ts';
@@ -224,5 +227,68 @@ describe('moveNode', () => {
       ...trigger(),
       ui: { x: 1, y: 2 },
     });
+  });
+});
+
+describe('setTarget', () => {
+  it('re-points an output', () => {
+    const nodes = [
+      trigger(),
+      condition('n1', 'n2'),
+      reaction('n2'),
+      reaction('n3'),
+    ];
+    expect(setTarget(nodes, 'n1', 'then', 'n3')[1]).toEqual(
+      condition('n1', 'n3'),
+    );
+  });
+
+  it('ends the branch with null', () => {
+    const nodes = [trigger('n1'), reaction('n1')];
+    expect(setTarget(nodes, 'trigger', 'next', null)[0]).toEqual(trigger());
+  });
+
+  it('keeps the old link when the new one is refused', () => {
+    const nodes = [trigger('n1'), reaction('n1', 'n2'), reaction('n2')];
+    expect(setTarget(nodes, 'n2', 'next', 'n1')).toEqual(nodes);
+  });
+});
+
+describe('setParam', () => {
+  it('sets a param', () => {
+    expect(setParam([trigger()], 'trigger', 'repo', 'x/y')[0]?.params).toEqual({
+      repo: 'x/y',
+    });
+  });
+
+  it('removes a cleared param', () => {
+    expect(setParam([trigger()], 'trigger', 'repo', '')[0]?.params).toEqual({});
+    expect(
+      setParam([trigger()], 'trigger', 'repo', undefined)[0]?.params,
+    ).toEqual({});
+  });
+});
+
+describe('setCondition', () => {
+  it('patches the condition params', () => {
+    const nodes = [trigger(), condition('n1')];
+    expect(
+      setCondition(nodes, 'n1', { operator: 'contains', operand: 'bug' })[1],
+    ).toEqual({
+      ...condition('n1'),
+      params: { value: '', operator: 'contains', operand: 'bug' },
+    });
+  });
+
+  it('leaves other steps alone', () => {
+    const nodes = [trigger(), condition('n1')];
+    expect(setCondition(nodes, 'trigger', { operand: 'x' })).toEqual(nodes);
+  });
+});
+
+describe('setParam on a condition', () => {
+  it('does nothing: its params are typed', () => {
+    const nodes = [trigger(), condition('n1')];
+    expect(setParam(nodes, 'n1', 'operand', 'x')).toEqual(nodes);
   });
 });

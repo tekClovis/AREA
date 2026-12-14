@@ -36,3 +36,13 @@ export function describeStep(
   }
   return undefined;
 }
+
+// The JSON Schema of a node type's params, as /about.json sends it.
+export function paramsSchema(
+  catalog: CatalogDtoOutput | undefined,
+  type: string,
+): unknown {
+  return catalog?.services
+    .flatMap((s) => [...s.actions, ...s.reactions])
+    .find((n) => n.type === type)?.params;
+}

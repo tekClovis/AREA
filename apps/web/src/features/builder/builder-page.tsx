@@ -1,10 +1,16 @@
 import '@xyflow/react/dist/style.css';
-import { useGetCatalog, useGetWorkflow, type Language } from '@area/shared';
+import {
+  useGetCatalog,
+  useGetWorkflow,
+  type CatalogDtoOutput,
+  type Language,
+} from '@area/shared';
 import {
   ActionIcon,
   Anchor,
   Box,
   Button,
+  Grid,
   Group,
   Loader,
   Stack,
@@ -26,7 +32,12 @@ import {
   type EdgeChangeset,
   type NodeChangeset,
 } from '@xyflow/react';
-import { useState } from 'react';
+import {
+  useState,
+  type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { FormError } from '../auth/form-error.tsx';
@@ -53,6 +64,7 @@ import {
   type DefNode,
   type Handle,
 } from './graph.ts';
+import { SettingsPanel } from './settings-panel.tsx';
 import {
   AddNode,
   StepNode,
@@ -108,14 +120,26 @@ function Zoom() {
 }
 
 // The canvas: the definition is the only state, React Flow draws it (ADR 0006).
-function Canvas({ initial }: { initial: DefNode[] }) {
+function Canvas({
+  nodes,
+  setNodes,
+  selected,
+  setSelected,
+  catalog,
+}: {
+  nodes: DefNode[];
+  setNodes: Dispatch<SetStateAction<DefNode[]>>;
+  selected: string | null;
+  setSelected: Dispatch<SetStateAction<string | null>>;
+  catalog: CatalogDtoOutput | undefined;
+}) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language as Language;
   const scheme = useComputedColorScheme('light');
-  const catalog = useGetCatalog({ query: { staleTime: Infinity } }).data?.data;
-  const [nodes, setNodes] = useState(initial);
-  const [selected, setSelected] = useState<string | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<string | null>(null);
+  // Delete and Backspace act on the canvas only: React Flow listens on the whole page, so
+  // they would delete the selected step while a panel button has focus.
+  const [focused, setFocused] = useState(false);
   const [measured, setMeasured] = useState<Record<string, Node['measured']>>(
     {},
   );
@@ -186,6 +210,8 @@ function Canvas({ initial }: { initial: DefNode[] }) {
         selectable: false,
         deletable: false,
         connectable: false,
+        // Its button is the tab stop; the node itself would be a second, empty one.
+        focusable: false,
         data: {
           groups: reactions,
           canAddCondition,
@@ -205,6 +231,7 @@ function Canvas({ initial }: { initial: DefNode[] }) {
         type: 'smoothstep',
         selectable: false,
         deletable: false,
+        focusable: false,
         style: { ...edgeStyle, strokeDasharray: '4 4' },
         label: handle === 'next' ? undefined : t(`builder.${handle}`),
       });
@@ -239,9 +266,13 @@ function Canvas({ initial }: { initial: DefNode[] }) {
     <Box
       role="region"
       aria-label={t('builder.canvas')}
-      h={{ base: '70vh', md: 640 }}
+      h={{ base: '60vh', md: 640 }}
       bg="var(--area-surface)"
       style={{ borderRadius: 'var(--mantine-radius-lg)', overflow: 'hidden' }}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
+      }}
     >
       <ReactFlow<FlowNode>
         nodes={drawn}
@@ -250,7 +281,7 @@ function Canvas({ initial }: { initial: DefNode[] }) {
         forceColorMode={scheme}
         fitView
         fitViewOptions={{ maxZoom: 1 }}
-        deleteKeyCode={['Backspace', 'Delete']}
+        deleteKeyCode={focused ? ['Backspace', 'Delete'] : null}
         style={{ background: 'transparent' }}
         onNodesChange={onNodesChange}
         onEdgesChange={(changes: EdgeChangeset<Edge>) => {
@@ -295,9 +326,13 @@ function Canvas({ initial }: { initial: DefNode[] }) {
   );
 }
 
-function Editor({ name, nodes }: { name: string; nodes: DefNode[] }) {
+function Editor({ name, initial }: { name: string; initial: DefNode[] }) {
   const { t } = useTranslation();
   const [title, setTitle] = useState(name);
+  // The definition is the only state; the canvas and the panel both edit it.
+  const [nodes, setNodes] = useState(initial);
+  const [selected, setSelected] = useState<string | null>(null);
+  const catalog = useGetCatalog({ query: { staleTime: Infinity } }).data?.data;
   return (
     <Stack gap="md">
       <Group gap="sm" align="flex-end">
@@ -315,7 +350,42 @@ function Editor({ name, nodes }: { name: string; nodes: DefNode[] }) {
         {t('builder.hint')}
       </Text>
       <ReactFlowProvider>
-        <Canvas initial={nodes} />
+        <Grid gap="lg">
+          <Grid.Col span={{ base: 12, md: 8 }}>
+            <Canvas
+              nodes={nodes}
+              setNodes={setNodes}
+              selected={selected}
+              setSelected={setSelected}
+              catalog={catalog}
+            />
+          </Grid.Col>
+          <Grid.Col span={{ base: 12, md: 4 }}>
+            <Box
+              component="aside"
+              aria-label={t('builder.settings')}
+              p="lg"
+              bg="var(--area-surface)"
+              style={{ borderRadius: 'var(--mantine-radius-lg)' }}
+            >
+              {/* Fields sit on the surface colour by default (theme.ts); on this
+                  surface panel they take the canvas colour, as in the mock. */}
+              <Box
+                style={
+                  { '--area-surface': 'var(--area-canvas)' } as CSSProperties
+                }
+              >
+                <SettingsPanel
+                  nodes={nodes}
+                  selected={selected}
+                  catalog={catalog}
+                  setNodes={setNodes}
+                  onRemoved={() => setSelected(null)}
+                />
+              </Box>
+            </Box>
+          </Grid.Col>
+        </Grid>
       </ReactFlowProvider>
     </Stack>
   );
@@ -340,10 +410,10 @@ function Existing({ id }: { id: string }) {
       <Loader aria-label={t('builder.canvas')} />
     );
   const { name, nodes } = workflow.data.data;
-  return <Editor key={id} name={name} nodes={nodes} />;
+  return <Editor key={id} name={name} initial={nodes} />;
 }
 
-// Build a workflow on a canvas (mock "builder"). Saving comes with #73, settings with #72.
+// Build a workflow on a canvas with a settings panel (mock "builder"). Saving: #73.
 export function BuilderPage() {
   const { t } = useTranslation();
   const { id } = useParams();
@@ -359,7 +429,7 @@ export function BuilderPage() {
         ‹ {t('builder.allWorkflows')}
       </Anchor>
       {id === undefined ? (
-        <Editor name="" nodes={emptyDefinition()} />
+        <Editor name="" initial={emptyDefinition()} />
       ) : (
         <Existing id={id} />
       )}
