@@ -143,7 +143,11 @@
     "retry": "Try again",
     "dismiss": "Dismiss",
     "new": "New workflow",
-    "edit": "Edit"
+    "edit": "Edit",
+    "filter": "Filter",
+    "all": "All",
+    "noMatch": "No workflow here.",
+    "builtOnWeb": "New workflows are built in the web app."
   },
   "builder": {
     "allWorkflows": "All workflows",

@@ -89,10 +89,17 @@ services:
       dockerfile: apps/mobile/Dockerfile
     image: area-apk
     profiles: [apk]
+    # Keeps the build from starving the host (and Waydroid).
+    cpus: 6
+    mem_limit: 8g
     volumes:
       - ./out:/out
       - gradle-cache:/home/node/.gradle
       - android-sdk:/opt/android-sdk
+      - ccache:/home/node/.ccache
+      # Keeps the prebuilt project and its build outputs, so the next build is
+      # incremental. Reset with: docker volume rm area_android-project
+      - android-project:/repo/apps/mobile/android
 
 networks:
   area:
@@ -105,3 +112,5 @@ volumes:
   db-data:
   gradle-cache:
   android-sdk:
+  ccache:
+  android-project:
