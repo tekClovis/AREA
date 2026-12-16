@@ -5,6 +5,8 @@ import type { Env } from '../config/env';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { GoogleAuthService } from './google-auth.service';
+import { MeController } from './me.controller';
+import { MeService } from './me.service';
 import { SessionService } from './session.service';
 
 @Module({
@@ -20,7 +22,7 @@ import { SessionService } from './session.service';
       }),
     }),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, SessionService, GoogleAuthService],
+  controllers: [AuthController, MeController],
+  providers: [AuthService, SessionService, GoogleAuthService, MeService],
 })
 export class AuthModule {}

@@ -478,6 +478,40 @@
         "tags": ["Auth"]
       }
     },
+    "/api/me": {
+      "get": {
+        "operationId": "getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedProblem"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Auth"],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/connections": {
       "get": {
         "operationId": "listConnections",
@@ -1400,6 +1434,22 @@
           }
         },
         "required": ["code", "codeVerifier"]
+      },
+      "MeDto_Output": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "emailConfirmed": {
+            "type": "boolean"
+          },
+          "googleLinked": {
+            "type": "boolean"
+          }
+        },
+        "required": ["email", "emailConfirmed", "googleLinked"],
+        "additionalProperties": false
       },
       "ConnectionDto_Output": {
         "type": "object",

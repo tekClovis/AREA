@@ -1,6 +1,7 @@
 // The web session (docs/architecture/api.md §3). The access token lives in memory only;
 // the refresh token is an httpOnly cookie this code never sees.
 import { refresh, type ErrorType } from '@area/shared';
+import { queryClient } from '../../query-client.ts';
 
 export type SessionStatus = 'loading' | 'signed-in' | 'signed-out';
 export type Session = { status: SessionStatus; accessToken: string | null };
@@ -25,6 +26,8 @@ export function setAccessToken(token: string | null): void {
     status: token === null ? 'signed-out' : 'signed-in',
     accessToken: token,
   };
+  // Signed out by logout or a refused refresh: the next account must not see this one's data.
+  if (token === null) queryClient.clear();
   listeners.forEach((listener) => listener());
 }
 

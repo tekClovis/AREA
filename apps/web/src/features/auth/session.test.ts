@@ -35,6 +35,15 @@ describe('session', () => {
     expect(s.clientHeaders()).toEqual({ 'X-Area-Client': 'web' });
   });
 
+  it('forgets the cached data on sign-out, not on sign-in', async () => {
+    const { queryClient } = await import('../../query-client.ts');
+    queryClient.setQueryData(['me'], { email: 'jo@example.com' });
+    s.setAccessToken('a1');
+    expect(queryClient.getQueryData(['me'])).toBeDefined();
+    s.setAccessToken(null);
+    expect(queryClient.getQueryData(['me'])).toBeUndefined();
+  });
+
   it('signs in with the token a 200 returns', async () => {
     fetchMock.mockResolvedValue(json(200, { accessToken: 'a1' }));
     await expect(s.refreshSession()).resolves.toBe('a1');
