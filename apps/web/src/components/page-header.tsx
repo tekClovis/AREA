@@ -4,11 +4,12 @@ import { Link } from 'react-router';
 import { LanguageSelect } from './language-select.tsx';
 import { Logo } from './logo.tsx';
 
-// Logo and language selector, as at the top of the web mocks; signed-in pages add
-// their tabs (`center`) and account buttons (`actions`).
+// Logo and language selector, as at the top of the web mocks. Signed-in pages add their
+// tabs (`center`) and put the avatar in place of the selector (`actions`): language moves
+// to the settings page there.
 export function PageHeader({
   center,
-  actions,
+  actions = <LanguageSelect />,
 }: {
   center?: ReactNode;
   actions?: ReactNode;
@@ -24,10 +25,7 @@ export function PageHeader({
         </Group>
       </Box>
       {center}
-      <Group gap="sm">
-        <LanguageSelect />
-        {actions}
-      </Group>
+      <Group gap="sm">{actions}</Group>
     </Group>
   );
 }

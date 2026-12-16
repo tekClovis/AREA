@@ -45,7 +45,22 @@
       "invalid": "Saisissez une adresse comme http://192.168.1.10:8080.",
       "saved": "Adresse du serveur enregistrée.",
       "saveFailed": "L’adresse n’a pas pu être enregistrée. Réessayez."
-    }
+    },
+    "account": {
+      "title": "Compte",
+      "emailConfirmed": "E-mail confirmé",
+      "emailNotConfirmed": "E-mail non confirmé",
+      "google": "Connexion Google",
+      "googleLinked": "Associée",
+      "googleNotLinked": "Non associée",
+      "linkGoogle": "Associer Google",
+      "linkGoogleHint": "Utilisez le compte Google dont l’adresse est {{email}}.",
+      "loadError": "Nous n’avons pas pu charger votre compte.",
+      "retry": "Réessayer"
+    },
+    "languageHint": "Utilisée pour toute l’application dans ce navigateur.",
+    "themeHint": "Système suit le réglage clair ou sombre de votre appareil.",
+    "logoutHint": "Met fin à votre session dans ce navigateur. Vos workflows continuent de tourner."
   },
   "auth": {
     "tabs": {
@@ -107,7 +122,8 @@
   "colorScheme": {
     "label": "Thème",
     "light": "Clair",
-    "dark": "Sombre"
+    "dark": "Sombre",
+    "auto": "Système"
   },
   "nav": {
     "label": "Principal",

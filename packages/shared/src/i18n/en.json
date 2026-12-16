@@ -45,7 +45,22 @@
       "invalid": "Enter an address like http://192.168.1.10:8080.",
       "saved": "Server address saved.",
       "saveFailed": "The address could not be saved. Try again."
-    }
+    },
+    "account": {
+      "title": "Account",
+      "emailConfirmed": "Email confirmed",
+      "emailNotConfirmed": "Email not confirmed",
+      "google": "Google sign-in",
+      "googleLinked": "Linked",
+      "googleNotLinked": "Not linked",
+      "linkGoogle": "Link Google",
+      "linkGoogleHint": "Use the Google account with the address {{email}}.",
+      "loadError": "We could not load your account.",
+      "retry": "Try again"
+    },
+    "languageHint": "Used for the whole app in this browser.",
+    "themeHint": "System follows your device's light or dark setting.",
+    "logoutHint": "Ends your session in this browser. Your workflows keep running."
   },
   "auth": {
     "tabs": {
@@ -107,7 +122,8 @@
   "colorScheme": {
     "label": "Theme",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "auto": "System"
   },
   "nav": {
     "label": "Main",
