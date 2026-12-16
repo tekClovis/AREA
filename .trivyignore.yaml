@@ -31,3 +31,8 @@ vulnerabilities:
   - { id: CVE-2026-78667, paths: *gosu, statement: *gosu-why, expired_at: *review }
   - { id: CVE-2026-78669, paths: *gosu, statement: *gosu-why, expired_at: *review }
   - { id: CVE-2026-97031, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-97044, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-97047, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-97048, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-97049, paths: *gosu, statement: *gosu-why, expired_at: *review }
+  - { id: CVE-2026-97053, paths: *gosu, statement: *gosu-why, expired_at: *review }
