@@ -55,6 +55,8 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | GET | `/api/auth/google?client=web\|mobile` 🔓 | 302 | `state` + PKCE; mobile adds `codeChallenge` |
 | GET | `/api/auth/google/callback` 🔓 | 302 | §3 |
 | POST | `/api/auth/google/exchange` 🔓 | 200 | mobile: `{ code, codeVerifier }` → tokens |
+| **account** | | | |
+| GET | `/api/me` | 200 | `{ email, emailConfirmed, googleLinked }` for the settings pages; a token whose user is gone → 401 `unauthorized` |
 | **connections** | | | |
 | GET | `/api/connections` | 200 | one per provider, with `needsReauth` |
 |  |  |  | unknown `:provider` on any route below → 404 `not-found`; `telegram` has no `/start` or `/callback` (404) |
