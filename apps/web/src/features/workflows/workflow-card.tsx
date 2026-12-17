@@ -72,6 +72,14 @@ export function WorkflowCard({
               size="sm"
               variant="outline"
               component={Link}
+              to={`/workflows/${id}/runs`}
+            >
+              {t('runs.open')}
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              component={Link}
               to={`/workflows/${id}`}
             >
               {t('workflows.edit')}

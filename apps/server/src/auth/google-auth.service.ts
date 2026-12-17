@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import { safeError } from '../config/safe-error';
 import { createPkce, s256 } from '../connections/oauth2';
 import { DRIZZLE_DB } from '../db/db.constants';
@@ -20,13 +20,20 @@ import { type Session, SessionService } from './session.service';
 
 const DEFAULT_GOOGLE_ISSUER = 'https://accounts.google.com';
 const LOGIN_CODE_TTL_SECONDS = 60;
-const GOOGLE_PROVIDER = 'google';
+export const GOOGLE_PROVIDER = 'google';
 const MOBILE_RETURN_URL = 'area://callback';
 
 export type LoginError =
-  'invalid-state' | 'access-denied' | 'email-not-verified' | 'provider-error';
+  | 'invalid-state'
+  | 'access-denied'
+  | 'email-not-verified'
+  | 'provider-error'
+  | 'google-already-linked';
 
 type Client = 'web' | 'mobile';
+
+// Where a failed callback returns: sign-in (login, web or mobile), or settings (link).
+type Origin = Client | 'settings';
 
 type Linked = { ok: true; userId: string } | { ok: false; error: LoginError };
 
@@ -51,32 +58,25 @@ export class GoogleAuthService {
     this.oidc = new GoogleOidcClient(issuer);
   }
 
-  async start(
+  start(
     client: Client,
     codeChallenge?: string,
   ): Promise<{ url: string; state: string }> {
-    const { clientId } = this.credentials();
-    const { token: state, hash: stateHash } = createToken();
-    const pkce = createPkce();
-    // Before the insert: a discovery failure leaves no orphan row.
-    const url = await this.oidc.buildAuthorizationUrl({
-      clientId,
-      redirectUri: this.redirectUri(client),
-      state,
-      codeChallenge: pkce.challenge,
-    });
-
-    await this.db.insert(oauthState).values({
-      stateHash,
-      userId: null,
+    return this.begin(client, {
       purpose: 'login',
-      provider: GOOGLE_PROVIDER,
-      client,
-      codeVerifier: pkce.verifier,
+      userId: null,
       appCodeChallenge: client === 'mobile' ? (codeChallenge ?? null) : null,
-      expiresAt: sql`now() + ${STATE_TTL_SECONDS} * interval '1 second'`,
     });
-    return { url, state };
+  }
+
+  // Link from settings (web only): same redirect URI and callback as the web login, the
+  // row carries who is linking.
+  startLink(userId: string): Promise<{ url: string; state: string }> {
+    return this.begin('web', {
+      purpose: 'link',
+      userId,
+      appCodeChallenge: null,
+    });
   }
 
   async callback(
@@ -92,24 +92,27 @@ export class GoogleAuthService {
       .where(
         and(
           eq(oauthState.stateHash, hashToken(query.state)),
-          eq(oauthState.purpose, 'login'),
+          inArray(oauthState.purpose, ['login', 'link']),
           eq(oauthState.provider, GOOGLE_PROVIDER),
           gt(oauthState.expiresAt, sql`now()`),
         ),
       )
       .returning({
+        purpose: oauthState.purpose,
+        userId: oauthState.userId,
         client: oauthState.client,
         codeVerifier: oauthState.codeVerifier,
         appCodeChallenge: oauthState.appCodeChallenge,
       });
 
     if (!flow) return this.fail('web', 'invalid-state');
+    const origin: Origin = flow.purpose === 'link' ? 'settings' : flow.client;
 
     if (query.error === 'access_denied') {
-      return this.fail(flow.client, 'access-denied');
+      return this.fail(origin, 'access-denied');
     }
     if (query.error !== undefined || !query.code) {
-      return this.fail(flow.client, 'provider-error');
+      return this.fail(origin, 'provider-error');
     }
 
     const claims = await this.oidc
@@ -124,10 +127,21 @@ export class GoogleAuthService {
         this.logger.warn(safeError(err), 'Google OIDC exchange failed');
         return undefined;
       });
-    if (!claims) return this.fail(flow.client, 'provider-error');
+    if (!claims) return this.fail(origin, 'provider-error');
+
+    if (flow.purpose === 'link') {
+      // oauth_state_user_check gives every 'link' row a user.
+      const error = await this.linkIdentity(flow.userId!, claims.sub);
+      return error
+        ? this.fail(origin, error)
+        : {
+            kind: 'redirect',
+            location: `${this.webUrl}/settings?linked=google`,
+          };
+    }
 
     const linked = await this.resolveOrCreateUser(claims);
-    if (!linked.ok) return this.fail(flow.client, linked.error);
+    if (!linked.ok) return this.fail(origin, linked.error);
 
     if (flow.client === 'mobile') {
       const { token: code, hash: codeHash } = createToken();
@@ -234,10 +248,71 @@ export class GoogleAuthService {
     });
   }
 
-  // Back to where the flow started; to web while the flow is still unknown.
-  private fail(client: Client, error: LoginError): GoogleCallbackResult {
-    const base =
-      client === 'mobile' ? MOBILE_RETURN_URL : `${this.webUrl}/sign-in`;
+  // Link rule (database.md §3): the signed-in user proved both sides, so no email match and
+  // no email_verified check. The insert's unique keys arbitrate; on a conflict, only this
+  // very link (a relink) is a success: anything else is another user's sub, or this user's
+  // other Google account.
+  private async linkIdentity(
+    userId: string,
+    subject: string,
+  ): Promise<'google-already-linked' | undefined> {
+    const identity = { userId, provider: GOOGLE_PROVIDER, subject };
+    const [inserted] = await this.db
+      .insert(userIdentity)
+      .values(identity)
+      .onConflictDoNothing()
+      .returning({ id: userIdentity.id });
+    if (inserted) return undefined;
+    const [same] = await this.db
+      .select({ id: userIdentity.id })
+      .from(userIdentity)
+      .where(
+        and(
+          eq(userIdentity.userId, userId),
+          eq(userIdentity.provider, GOOGLE_PROVIDER),
+          eq(userIdentity.subject, subject),
+        ),
+      );
+    return same ? undefined : 'google-already-linked';
+  }
+
+  private async begin(
+    client: Client,
+    row: {
+      purpose: 'login' | 'link';
+      userId: string | null;
+      appCodeChallenge: string | null;
+    },
+  ): Promise<{ url: string; state: string }> {
+    const { clientId } = this.credentials();
+    const { token: state, hash: stateHash } = createToken();
+    const pkce = createPkce();
+    // Before the insert: a discovery failure leaves no orphan row.
+    const url = await this.oidc.buildAuthorizationUrl({
+      clientId,
+      redirectUri: this.redirectUri(client),
+      state,
+      codeChallenge: pkce.challenge,
+    });
+
+    await this.db.insert(oauthState).values({
+      ...row,
+      stateHash,
+      provider: GOOGLE_PROVIDER,
+      client,
+      codeVerifier: pkce.verifier,
+      expiresAt: sql`now() + ${STATE_TTL_SECONDS} * interval '1 second'`,
+    });
+    return { url, state };
+  }
+
+  // Back to where the flow started; to web sign-in while the flow is still unknown.
+  private fail(origin: Origin, error: LoginError): GoogleCallbackResult {
+    const base = {
+      mobile: MOBILE_RETURN_URL,
+      web: `${this.webUrl}/sign-in`,
+      settings: `${this.webUrl}/settings`,
+    }[origin];
     return { kind: 'redirect', location: `${base}?error=${error}` };
   }
 

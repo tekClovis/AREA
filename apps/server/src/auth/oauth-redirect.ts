@@ -46,3 +46,6 @@ export function stateCookie(name: string, path: string): StateCookie {
 export function single(value: unknown): string | undefined {
   return typeof value === 'string' ? value : undefined;
 }
+
+// The Google callback's state cookie: set by the login start and by the link start (/me).
+export const loginState = stateCookie('login_state', '/api/auth/google');

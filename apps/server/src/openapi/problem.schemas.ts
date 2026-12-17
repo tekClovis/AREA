@@ -15,6 +15,7 @@ export const PROBLEMS = {
   'not-found': { status: 404, title: 'Not found' },
   'email-taken': { status: 409, title: 'Email already registered' },
   'already-connected': { status: 409, title: 'Already connected' },
+  'last-sign-in-method': { status: 409, title: 'No other sign-in method' },
   'payload-too-large': { status: 413, title: 'Request body too large' },
   'unsupported-media-type': { status: 415, title: 'Unsupported media type' },
   'rate-limited': { status: 429, title: 'Too many requests' },

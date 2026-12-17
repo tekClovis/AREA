@@ -70,6 +70,7 @@ describe('me api', () => {
       email: 'Jo@Example.org',
       emailConfirmed: true,
       googleLinked: false,
+      hasPassword: true,
     });
   });
 
@@ -98,5 +99,64 @@ describe('me api', () => {
       .set('Authorization', bearer(randomUUID()));
     expect(res.status).toBe(401);
     expect(res.body).toMatchObject({ type: '/errors/unauthorized' });
+  });
+
+  describe('unlink Google', () => {
+    async function link(userId: string): Promise<void> {
+      await pool.query(
+        "INSERT INTO user_identity (user_id, provider, subject) VALUES ($1, 'google', $2)",
+        [userId, randomUUID()],
+      );
+    }
+
+    function unlink(userId: string) {
+      return request(app.getHttpServer())
+        .delete('/api/me/identities/google')
+        .set('Authorization', bearer(userId));
+    }
+
+    async function identityCount(userId: string): Promise<number> {
+      const { rows } = await pool.query(
+        'SELECT 1 FROM user_identity WHERE user_id = $1',
+        [userId],
+      );
+      return rows.length;
+    }
+
+    it('unlinks Google for a user with a password', async () => {
+      const id = await newUser(`${randomUUID()}@example.org`);
+      await link(id);
+
+      const res = await unlink(id);
+
+      expect(res.status).toBe(204);
+      expect(await identityCount(id)).toBe(0);
+    });
+
+    it('refuses to unlink the only sign-in method', async () => {
+      const id = await newUser(`${randomUUID()}@example.org`);
+      await pool.query('UPDATE users SET password_hash = NULL WHERE id = $1', [
+        id,
+      ]);
+      await link(id);
+
+      const res = await unlink(id);
+
+      expect(res.status).toBe(409);
+      expect(res.body).toMatchObject({ type: '/errors/last-sign-in-method' });
+      expect(await identityCount(id)).toBe(1);
+      const me = await request(app.getHttpServer())
+        .get('/api/me')
+        .set('Authorization', bearer(id));
+      expect(me.body).toMatchObject({ googleLinked: true, hasPassword: false });
+    });
+
+    it('is a no-op without a link', async () => {
+      const id = await newUser(`${randomUUID()}@example.org`);
+
+      const res = await unlink(id);
+
+      expect(res.status).toBe(204);
+    });
   });
 });

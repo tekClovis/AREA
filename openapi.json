@@ -512,6 +512,77 @@
         ]
       }
     },
+    "/api/me/identities/google/start": {
+      "post": {
+        "operationId": "startGoogleLink",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartGoogleLinkResponseDto_Output"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedProblem"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Auth"],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
+    "/api/me/identities/google": {
+      "delete": {
+        "operationId": "unlinkGoogle",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthorizedProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LastSignInMethodProblem"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "tags": ["Auth"],
+        "security": [
+          {
+            "bearer": []
+          }
+        ]
+      }
+    },
     "/api/connections": {
       "get": {
         "operationId": "listConnections",
@@ -1600,10 +1671,44 @@
           },
           "googleLinked": {
             "type": "boolean"
+          },
+          "hasPassword": {
+            "type": "boolean"
           }
         },
-        "required": ["email", "emailConfirmed", "googleLinked"],
+        "required": ["email", "emailConfirmed", "googleLinked", "hasPassword"],
         "additionalProperties": false
+      },
+      "StartGoogleLinkResponseDto_Output": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": ["url"],
+        "additionalProperties": false
+      },
+      "LastSignInMethodProblem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["/errors/last-sign-in-method"]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "number",
+            "enum": [409]
+          },
+          "detail": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "title", "status"]
       },
       "ConnectionDto_Output": {
         "type": "object",
