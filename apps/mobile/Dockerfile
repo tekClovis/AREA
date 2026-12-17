@@ -43,7 +43,7 @@ COPY --chown=node:node packages/shared/package.json packages/shared/
 RUN npm ci --workspace @area/mobile --include-workspace-root
 COPY --chown=node:node packages/shared packages/shared
 COPY --chown=node:node apps/mobile apps/mobile
-COPY --chown=node:node scripts/build-apk.sh scripts/
+COPY --chown=node:node scripts/build-apk.sh scripts/keep-cxx.gradle scripts/
 # Mount point of the android-project volume: an empty volume takes this
 # directory's owner, so prebuild (as node) can write to it.
 RUN mkdir apps/mobile/android
