@@ -56,6 +56,7 @@ describe('menuGroups', () => {
 describe('describeStep', () => {
   it('names a reaction and its service', () => {
     expect(describeStep(catalog, 'en', 'github.create_issue')).toEqual({
+      serviceId: 'github',
       service: 'GitHub',
       name: 'Create an issue',
     });
@@ -63,6 +64,7 @@ describe('describeStep', () => {
 
   it('names a trigger event', () => {
     expect(describeStep(catalog, 'fr', 'timer.every_day')).toEqual({
+      serviceId: 'timer',
       service: 'Minuteur',
       name: 'Chaque jour',
     });

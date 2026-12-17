@@ -16,8 +16,8 @@
     "unsupported-media-type": "The format of the data you sent is not supported."
   },
   "oauthErrors": {
-    "invalid-state": "The sign-in attempt could not be verified. Please start again.",
-    "access-denied": "Access was refused, so nothing was connected.",
+    "invalid-state": "This attempt could not be verified. Please start again.",
+    "access-denied": "Access was refused, so nothing changed.",
     "email-not-verified": "Your Google email address is not verified, so we cannot sign you in.",
     "provider-error": "The service had a problem. Please try again later."
   },
@@ -117,6 +117,11 @@
       "condition": "its labels include “bug”",
       "reaction": "create a Todoist task",
       "alert": "alert the team on Telegram"
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "or": "or with your email",
+      "dismiss": "Dismiss"
     }
   },
   "colorScheme": {

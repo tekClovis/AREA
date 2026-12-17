@@ -91,4 +91,10 @@ describe('oauthErrorMessageKey', () => {
       'oauthErrors.provider-error',
     );
   });
+  it('ignores inherited names', () => {
+    assert.equal(
+      oauthErrorMessageKey('toString'),
+      'oauthErrors.provider-error',
+    );
+  });
 });

@@ -7,8 +7,10 @@ import {
   Text,
   UnstyledButton,
 } from '@mantine/core';
+import { serviceIcon } from '@area/shared';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/icon.tsx';
 import { initials } from '../services/services.ts';
 import type { MenuGroup } from './catalog.ts';
 import type { NewStep } from './edit.ts';
@@ -21,6 +23,8 @@ export type StepData = {
   // "GitHub: new issue"; undefined for an untyped trigger or the condition.
   title: string | undefined;
   service: string | undefined;
+  // Catalogue id ("github"), for the service's logo.
+  serviceId: string | undefined;
   // Offered by an untyped trigger.
   triggerGroups: MenuGroup[];
   // Save problems on this step (#73), shown as the mock's "1 problem" badge.
@@ -45,7 +49,15 @@ const handleStyle = {
   height: 10,
 };
 
-function Badge({ node, service }: { node: DefNode; service?: string }) {
+function Badge({
+  node,
+  service,
+  serviceId,
+}: {
+  node: DefNode;
+  service?: string;
+  serviceId?: string;
+}) {
   if (node.kind === 'condition') {
     return (
       <Box
@@ -62,6 +74,7 @@ function Badge({ node, service }: { node: DefNode; service?: string }) {
     );
   }
   const filled = node.kind === 'trigger';
+  const icon = serviceId === undefined ? undefined : serviceIcon(serviceId);
   return (
     <Box
       aria-hidden
@@ -80,7 +93,7 @@ function Badge({ node, service }: { node: DefNode; service?: string }) {
         color: filled ? 'var(--area-canvas)' : undefined,
       }}
     >
-      {service ? initials(service) : ''}
+      {icon ? <Icon icon={icon} height={20} /> : service && initials(service)}
     </Box>
   );
 }
@@ -107,7 +120,7 @@ function GroupItems({
 // One step of the workflow, as in the "builder" mock: badge, number and kind, name.
 export function StepNode({ data, selected }: NodeProps<StepNodeType>) {
   const { t } = useTranslation();
-  const { node, number, title, service } = data;
+  const { node, number, title, service, serviceId } = data;
   const kind = t(`builder.${node.kind}`);
   const outputs: Output[] =
     node.kind === 'condition' ? ['then', 'else'] : ['next'];
@@ -143,7 +156,7 @@ export function StepNode({ data, selected }: NodeProps<StepNodeType>) {
         <Handle type="target" position={Position.Top} style={handleStyle} />
       )}
       <Group gap="sm" wrap="nowrap">
-        <Badge node={node} service={service} />
+        <Badge node={node} service={service} serviceId={serviceId} />
         <Stack gap={0} miw={0}>
           <Text size="xs" c="dimmed">
             {t('builder.stepLabel', { number, kind })}

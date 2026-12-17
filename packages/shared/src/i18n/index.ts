@@ -14,8 +14,10 @@ export function problemMessageKey(type: string): string {
   return slug in en.errors ? `errors.${slug}` : 'errors.internal';
 }
 
+// A `?error=` key from an OAuth redirect; anything else (attacker-controlled, or inherited
+// like `toString`) gets the generic message.
 export function oauthErrorMessageKey(key: string): string {
-  return key in en.oauthErrors
+  return Object.hasOwn(en.oauthErrors, key)
     ? `oauthErrors.${key}`
     : 'oauthErrors.provider-error';
 }

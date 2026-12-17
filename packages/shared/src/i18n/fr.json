@@ -16,8 +16,8 @@
     "unsupported-media-type": "Le format des données envoyées n'est pas pris en charge."
   },
   "oauthErrors": {
-    "invalid-state": "La tentative de connexion n'a pas pu être vérifiée. Recommencez.",
-    "access-denied": "L'accès a été refusé, rien n'a été connecté.",
+    "invalid-state": "Cette tentative n'a pas pu être vérifiée. Recommencez.",
+    "access-denied": "L'accès a été refusé, rien n'a changé.",
     "email-not-verified": "Votre adresse e-mail Google n'est pas vérifiée, nous ne pouvons pas vous connecter.",
     "provider-error": "Le service a rencontré un problème. Réessayez plus tard."
   },
@@ -117,6 +117,11 @@
       "condition": "ses étiquettes contiennent « bug »",
       "reaction": "créer une tâche Todoist",
       "alert": "prévenir l’équipe sur Telegram"
+    },
+    "google": {
+      "continue": "Continuer avec Google",
+      "or": "ou avec votre e-mail",
+      "dismiss": "Fermer"
     }
   },
   "colorScheme": {

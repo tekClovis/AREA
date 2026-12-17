@@ -1,4 +1,4 @@
-import { getGoogleLoginUrl, useGetMe } from '@area/shared';
+import { getGoogleLoginUrl, googleIcon, useGetMe } from '@area/shared';
 import {
   Button,
   Card,
@@ -13,6 +13,7 @@ import {
 } from '@mantine/core';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/icon.tsx';
 import { LanguageSelect } from '../../components/language-select.tsx';
 import { signOut } from '../auth/actions.ts';
 import { FormError } from '../auth/form-error.tsx';
@@ -115,6 +116,7 @@ function Account() {
             href={getGoogleLoginUrl({ client: 'web' })}
             size="sm"
             variant="outline"
+            leftSection={<Icon icon={googleIcon} height={16} />}
           >
             {t('settings.account.linkGoogle')}
           </Button>
