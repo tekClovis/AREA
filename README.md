@@ -88,17 +88,18 @@ docker compose run --rm -e ARCHS=arm64-v8a apk   # phone only
 docker compose run --rm -e ARCHS=x86_64 apk      # emulator or Waydroid only
 ```
 
-The first build takes about 10 minutes, the next ones about 2. The compiled C++
-(`ccache` volume) and the Android project with its build outputs (`android-project` volume)
-are kept between builds. If a removed native library or plugin still shows up in the app,
+The first build takes about 10 minutes, the next ones under a minute. The compiled C++
+(`ccache` volume) and the Android project with its build outputs, the native libraries'
+included (`android-project` volume), are kept between builds. If a removed native library or plugin still shows up in the app,
 delete the project and build again:
 
 ```bash
 docker volume rm area_android-project
 ```
 
-On Linux, `./scripts/run-waydroid.sh` installs and opens the app in Waydroid. It builds an
-`x86_64` APK first if `out/area.apk` is missing.
+On Linux, `./scripts/run-waydroid.sh` rebuilds an `x86_64` APK while Waydroid boots,
+then installs it with adb and opens the app. Pass an APK path to install that one instead,
+without building.
 
 ## Usage
 
