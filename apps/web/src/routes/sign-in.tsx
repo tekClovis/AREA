@@ -1,8 +1,12 @@
+import { oauthErrorMessageKey } from '@area/shared';
 import { Alert, Box, SegmentedControl, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate } from 'react-router';
 import { PageHeader } from '../components/page-header.tsx';
+import { useErrorParam } from '../components/use-error-param.ts';
 import { ExampleWorkflow } from '../features/auth/example-workflow.tsx';
+import { FormError } from '../features/auth/form-error.tsx';
+import { GoogleButton } from '../features/auth/google-button.tsx';
 import { LoginForm } from '../features/auth/login-form.tsx';
 import { RegisterForm } from '../features/auth/register-form.tsx';
 import { confirmedFromState } from '../features/auth/route-state.ts';
@@ -15,6 +19,8 @@ export function SignIn({ mode }: { mode: Mode }) {
   const navigate = useNavigate();
   const { state } = useLocation();
   const key = mode === 'sign-in' ? 'signIn' : 'register';
+  // A failed Google login lands on /sign-in?error=<key> (api.md §3).
+  const [googleError, setGoogleError] = useErrorParam(oauthErrorMessageKey);
 
   return (
     <>
@@ -61,7 +67,18 @@ export function SignIn({ mode }: { mode: Mode }) {
             ]}
             onChange={(value) => void navigate(`/${value}`)}
           />
+          {googleError !== null && (
+            <FormError
+              mt={20}
+              withCloseButton
+              closeButtonLabel={t('auth.google.dismiss')}
+              onClose={() => setGoogleError(null)}
+            >
+              {t(googleError)}
+            </FormError>
+          )}
           <Box mt={20}>
+            <GoogleButton />
             {mode === 'sign-in' ? <LoginForm /> : <RegisterForm />}
           </Box>
         </Box>
