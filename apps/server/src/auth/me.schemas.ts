@@ -7,5 +7,7 @@ export class MeDto extends createZodDto(
     email: z.string(),
     emailConfirmed: z.boolean(),
     googleLinked: z.boolean(),
+    // False for a Google-only account: unlinking Google would lock it out.
+    hasPassword: z.boolean(),
   }),
 ) {}

@@ -233,6 +233,32 @@ export interface MeDtoOutput {
   email: string;
   emailConfirmed: boolean;
   googleLinked: boolean;
+  hasPassword: boolean;
+}
+
+export interface StartGoogleLinkResponseDtoOutput {
+  url: string;
+}
+
+export type LastSignInMethodProblemType = typeof LastSignInMethodProblemType[keyof typeof LastSignInMethodProblemType];
+
+
+export const LastSignInMethodProblemType = {
+  '/errors/last-sign-in-method': '/errors/last-sign-in-method',
+} as const;
+
+export type LastSignInMethodProblemStatus = typeof LastSignInMethodProblemStatus[keyof typeof LastSignInMethodProblemStatus];
+
+
+export const LastSignInMethodProblemStatus = {
+  NUMBER_409: 409,
+} as const;
+
+export interface LastSignInMethodProblem {
+  type: LastSignInMethodProblemType;
+  title: string;
+  status: LastSignInMethodProblemStatus;
+  detail?: string;
 }
 
 export interface ConnectionDtoOutput {
@@ -1740,6 +1766,181 @@ export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = Err
 
 
 
+
+export type startGoogleLinkResponse200 = {
+  data: StartGoogleLinkResponseDtoOutput
+  status: 200
+}
+
+export type startGoogleLinkResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type startGoogleLinkResponseSuccess = (startGoogleLinkResponse200) & {
+  headers: Headers;
+};
+export type startGoogleLinkResponseError = (startGoogleLinkResponse401) & {
+  headers: Headers;
+};
+
+export const getStartGoogleLinkUrl = () => {
+
+
+
+
+  return `/api/me/identities/google/start`
+}
+
+export const startGoogleLink = async ( options?: Parameters<typeof apiFetch>[1]): Promise<startGoogleLinkResponseSuccess> => {
+
+  return apiFetch<startGoogleLinkResponseSuccess>(getStartGoogleLinkUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartGoogleLinkMutationKey = () => ['startGoogleLink'] as const;
+
+export const getStartGoogleLinkMutationOptions = <TError = ErrorType<UnauthorizedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGoogleLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startGoogleLink>>, TError,void, TContext> => {
+
+const mutationKey = getStartGoogleLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startGoogleLink>>, void> = () => {
+
+
+          return  startGoogleLink(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartGoogleLinkMutationResult = NonNullable<Awaited<ReturnType<typeof startGoogleLink>>>
+
+    export type StartGoogleLinkMutationError = ErrorType<UnauthorizedProblem>
+
+
+    export const useStartGoogleLink = <TError = ErrorType<UnauthorizedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGoogleLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startGoogleLink>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartGoogleLinkMutationOptions(options), queryClient);
+    }
+
+export type unlinkGoogleResponse204 = {
+  data: void
+  status: 204
+}
+
+export type unlinkGoogleResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type unlinkGoogleResponse409 = {
+  data: LastSignInMethodProblem
+  status: 409
+}
+
+export type unlinkGoogleResponseSuccess = (unlinkGoogleResponse204) & {
+  headers: Headers;
+};
+export type unlinkGoogleResponseError = (unlinkGoogleResponse401 | unlinkGoogleResponse409) & {
+  headers: Headers;
+};
+
+export const getUnlinkGoogleUrl = () => {
+
+
+
+
+  return `/api/me/identities/google`
+}
+
+export const unlinkGoogle = async ( options?: Parameters<typeof apiFetch>[1]): Promise<unlinkGoogleResponseSuccess> => {
+
+  return apiFetch<unlinkGoogleResponseSuccess>(getUnlinkGoogleUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnlinkGoogleMutationKey = () => ['unlinkGoogle'] as const;
+
+export const getUnlinkGoogleMutationOptions = <TError = ErrorType<UnauthorizedProblem | LastSignInMethodProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlinkGoogle>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unlinkGoogle>>, TError,void, TContext> => {
+
+const mutationKey = getUnlinkGoogleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unlinkGoogle>>, void> = () => {
+
+
+          return  unlinkGoogle(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnlinkGoogleMutationResult = NonNullable<Awaited<ReturnType<typeof unlinkGoogle>>>
+
+    export type UnlinkGoogleMutationError = ErrorType<UnauthorizedProblem | LastSignInMethodProblem>
+
+
+    export const useUnlinkGoogle = <TError = ErrorType<UnauthorizedProblem | LastSignInMethodProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlinkGoogle>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unlinkGoogle>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUnlinkGoogleMutationOptions(options), queryClient);
+    }
 
 export type listConnectionsResponse200 = {
   data: ConnectionDtoOutput[]

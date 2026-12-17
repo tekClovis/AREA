@@ -9,6 +9,7 @@
     "not-found": "Nous n'avons pas trouvé ce que vous cherchiez.",
     "email-taken": "Un compte existe déjà avec cette adresse e-mail.",
     "already-connected": "Ce compte Telegram est déjà lié.",
+    "last-sign-in-method": "Définissez un mot de passe avant de dissocier Google : c’est votre seul moyen de connexion.",
     "rate-limited": "Trop de tentatives. Attendez une minute et réessayez.",
     "internal": "Une erreur est survenue de notre côté. Réessayez plus tard.",
     "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
@@ -19,7 +20,8 @@
     "invalid-state": "Cette tentative n'a pas pu être vérifiée. Recommencez.",
     "access-denied": "L'accès a été refusé, rien n'a changé.",
     "email-not-verified": "Votre adresse e-mail Google n'est pas vérifiée, nous ne pouvons pas vous connecter.",
-    "provider-error": "Le service a rencontré un problème. Réessayez plus tard."
+    "provider-error": "Le service a rencontré un problème. Réessayez plus tard.",
+    "google-already-linked": "Ce compte Google est déjà associé à un autre compte, ou le vôtre en a déjà un."
   },
   "app": {
     "name": "AREA"
@@ -54,7 +56,11 @@
       "googleLinked": "Associée",
       "googleNotLinked": "Non associée",
       "linkGoogle": "Associer Google",
-      "linkGoogleHint": "Utilisez le compte Google dont l’adresse est {{email}}.",
+      "linkGoogleHint": "N’importe quel compte Google convient ; il vous connectera ensuite à ce compte.",
+      "linked": "Compte Google associé.",
+      "unlinkGoogle": "Dissocier",
+      "unlinkConfirm": "Dissocier votre compte Google ? Vous vous connecterez avec votre mot de passe.",
+      "unlinkNeedsPassword": "Google est votre seul moyen de connexion, il ne peut donc pas être dissocié.",
       "loadError": "Nous n’avons pas pu charger votre compte.",
       "retry": "Réessayer"
     },

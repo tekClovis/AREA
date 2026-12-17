@@ -1,4 +1,11 @@
-import { getGoogleLoginUrl, googleIcon, useGetMe } from '@area/shared';
+import {
+  getGetMeQueryKey,
+  googleIcon,
+  oauthErrorMessageKey,
+  useGetMe,
+  useStartGoogleLink,
+  useUnlinkGoogle,
+} from '@area/shared';
 import {
   Button,
   Card,
@@ -11,12 +18,19 @@ import {
   Title,
   useMantineColorScheme,
 } from '@mantine/core';
+import { useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../../components/icon.tsx';
 import { LanguageSelect } from '../../components/language-select.tsx';
+import {
+  useErrorParam,
+  useOnceParam,
+} from '../../components/use-error-param.ts';
 import { signOut } from '../auth/actions.ts';
 import { FormError } from '../auth/form-error.tsx';
+import { toFormProblem } from '../auth/problem.ts';
+import { isSafeRedirect } from '../services/services.ts';
 import { AccountAvatar } from './account-avatar.tsx';
 import { COLOR_SCHEMES, isColorScheme, ME_QUERY } from './settings.ts';
 
@@ -57,7 +71,32 @@ function Section({
 
 function Account() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const me = useGetMe(ME_QUERY);
+  // The link callback's `?linked=google`.
+  const [linked] = useOnceParam('linked', (value) => value === 'google');
+  // The link callback's `?error=`, then this page's own request failures.
+  const [error, setError] = useErrorParam(oauthErrorMessageKey);
+  const fail = (err: unknown) => setError(toFormProblem(err, []).root ?? null);
+  const startLink = useStartGoogleLink({
+    mutation: {
+      onMutate: () => setError(null),
+      onSuccess: ({ data }) => {
+        if (isSafeRedirect(data.url)) window.location.assign(data.url);
+        else setError('oauthErrors.provider-error');
+      },
+      onError: fail,
+    },
+  });
+  const unlink = useUnlinkGoogle({
+    mutation: {
+      onMutate: () => setError(null),
+      onError: fail,
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: getGetMeQueryKey() }),
+    },
+  });
+
   if (me.isPending) return <Loader aria-label={t('settings.account.title')} />;
   if (me.isError) {
     return (
@@ -71,9 +110,21 @@ function Account() {
       </FormError>
     );
   }
-  const { email, emailConfirmed, googleLinked } = me.data.data;
+  const { email, emailConfirmed, googleLinked, hasPassword } = me.data.data;
   return (
     <>
+      {error !== null && (
+        <FormError
+          withCloseButton
+          closeButtonLabel={t('services.dismiss')}
+          onClose={() => setError(null)}
+        >
+          {t(error)}
+        </FormError>
+      )}
+      {linked && googleLinked && (
+        <Text role="status">{t('settings.account.linked')}</Text>
+      )}
       <Group gap="md" wrap="nowrap">
         <AccountAvatar email={email} size={52} />
         <div style={{ minWidth: 0 }}>
@@ -104,19 +155,37 @@ function Account() {
           </Text>
           {!googleLinked && (
             <Text size="sm" c="dimmed" mt={4}>
-              {t('settings.account.linkGoogleHint', { email })}
+              {t('settings.account.linkGoogleHint')}
+            </Text>
+          )}
+          {googleLinked && !hasPassword && (
+            <Text size="sm" c="dimmed" mt={4}>
+              {t('settings.account.unlinkNeedsPassword')}
             </Text>
           )}
         </div>
-        {/* The Google login links an account whose verified email matches (api.md §3);
-            any other Google account signs in as that account instead. */}
-        {!googleLinked && (
+        {/* Links to this user whatever the Google email (database.md §3, link rule): the
+            Google login would match on email and could sign in as another account. */}
+        {googleLinked ? (
           <Button
-            component="a"
-            href={getGoogleLoginUrl({ client: 'web' })}
             size="sm"
             variant="outline"
+            disabled={!hasPassword}
+            loading={unlink.isPending}
+            onClick={() => {
+              if (window.confirm(t('settings.account.unlinkConfirm')))
+                unlink.mutate();
+            }}
+          >
+            {t('settings.account.unlinkGoogle')}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            variant="outline"
+            loading={startLink.isPending}
             leftSection={<Icon icon={googleIcon} height={16} />}
+            onClick={() => startLink.mutate()}
           >
             {t('settings.account.linkGoogle')}
           </Button>

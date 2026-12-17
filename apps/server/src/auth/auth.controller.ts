@@ -42,11 +42,9 @@ import {
 import type { CookieResponse } from './cookies';
 import { GoogleAuthService } from './google-auth.service';
 import { pickLocale } from './locale';
-import { type RedirectResponse, single, stateCookie } from './oauth-redirect';
+import { loginState, type RedirectResponse, single } from './oauth-redirect';
 import { Public } from './public.decorator';
 import { type Session, SessionService } from './session.service';
-
-const loginState = stateCookie('login_state', '/api/auth/google');
 
 @Public()
 @Controller('auth')

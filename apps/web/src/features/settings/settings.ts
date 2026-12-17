@@ -16,6 +16,6 @@ export function avatarLetter(email: string): string {
   return email.charAt(0).toUpperCase() || '?';
 }
 
-// The account changes only through flows that reload the page (Google link): fetch it once.
+// The account changes only by a Google link (page reload) or unlink (invalidates it): fetch once.
 // No retry: a 401 is already refreshed and replayed by the shared client.
 export const ME_QUERY = { query: { staleTime: Infinity, retry: false } };

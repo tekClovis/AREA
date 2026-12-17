@@ -56,7 +56,9 @@ The HTTP contract every endpoint follows. A new endpoint, error type or rule lan
 | GET | `/api/auth/google/callback` 🔓 | 302 | §3 |
 | POST | `/api/auth/google/exchange` 🔓 | 200 | mobile: `{ code, codeVerifier }` → tokens |
 | **account** | | | |
-| GET | `/api/me` | 200 | `{ email, emailConfirmed, googleLinked }` for the settings pages; a token whose user is gone → 401 `unauthorized` |
+| GET | `/api/me` | 200 | `{ email, emailConfirmed, googleLinked, hasPassword }` for the settings pages; a token whose user is gone → 401 `unauthorized` |
+| POST | `/api/me/identities/google/start` | 200 | web: `{ url }` to Google for the signed-in user; sets `login_state`; §3 |
+| DELETE | `/api/me/identities/google` | 204 | unlink Google; none linked → 204; no password → 409 `last-sign-in-method` |
 | **connections** | | | |
 | GET | `/api/connections` | 200 | one per provider, with `needsReauth` |
 |  |  |  | unknown `:provider` on any route below → 404 `not-found`; `telegram` has no `/start` or `/callback` (404) |
@@ -127,6 +129,7 @@ Set-Cookie: refresh_token=<token>; HttpOnly; SameSite=Strict; Path=/api/auth; Ma
 ### Google login (OIDC)
 
 - **Web:** `/auth/google?client=web` → Google → callback sets the refresh cookie, redirects to the app → app calls `/auth/refresh`.
+- **Link (web, signed in):** settings posts `/me/identities/google/start` → Google → the same callback links the Google account to that user whatever its email (database.md §3), issues no session, redirects to `/settings?linked=google` or `/settings?error=<key>`.
 - **Mobile:** app makes a PKCE pair → `expo-web-browser` opens `/auth/google?client=mobile&codeChallenge=<S256>` → callback redirects to `area://callback?code=<one-time code>` → app posts `{ code, codeVerifier }` to `/auth/google/exchange`.
 - **Why mobile PKCE:** any Android app can claim `area://`; without the verifier the code is useless (RFC 8252 §8.1). Code is single-use, 1 min (`login_code`); the challenge goes `oauth_state` → `login_code`.
 - **`state` bound to the browser:** `/auth/google` sets `login_state=<state>; HttpOnly; SameSite=Lax; Path=/api/auth/google; Max-Age=600`; a mismatch with the query → `?error=invalid-state`. Prevents logging a victim into the attacker's account. `Lax` because the callback is a top-level navigation.
@@ -179,6 +182,7 @@ One global exception filter maps `nestjs-zod` errors, `HttpException`s and anyth
 | `not-found` | 404 | §1 |
 | `email-taken` | 409 | register |
 | `already-connected` | 409 | Telegram already linked |
+| `last-sign-in-method` | 409 | unlink Google from an account without a password |
 | `payload-too-large` | 413 | body over the 100 kB parser limit |
 | `unsupported-media-type` | 415 | body encoding or charset the parser does not support |
 | `rate-limited` | 429 | §7 |
@@ -190,6 +194,7 @@ One global exception filter maps `nestjs-zod` errors, `HttpException`s and anyth
 | `access-denied` | user refused at the provider |
 | `email-not-verified` | Google email not verified: no user created, none linked |
 | `provider-error` | provider failed |
+| `google-already-linked` | link: that Google account belongs to another user, or this user already has another one |
 
 A new `type` = its row here + en/fr messages in `@area/shared`, same PR.
 
