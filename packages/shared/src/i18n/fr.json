@@ -176,6 +176,38 @@
     "noMatch": "Aucun workflow ici.",
     "builtOnWeb": "Les nouveaux workflows se créent dans l'application web."
   },
+  "runs": {
+    "title": "Historique des exécutions",
+    "open": "Exécutions",
+    "back": "Retour aux workflows",
+    "empty": "Ce workflow ne s'est encore jamais exécuté.",
+    "loadError": "Impossible de charger les exécutions.",
+    "notFound": "Cette exécution ou ce workflow n'existe plus.",
+    "retry": "Réessayer",
+    "older": "Afficher les exécutions plus anciennes",
+    "select": "Sélectionnez une exécution pour voir ce qu'a fait chaque étape.",
+    "runOf": "Exécution du {{date}}",
+    "version": "Version {{version}}",
+    "took": "Durée : {{duration}}",
+    "failedAt": "Échec à l'étape {{step}}",
+    "stepsDone": "{{done}} étapes sur {{total}} terminées",
+    "steps": "Ce qu'a fait chaque étape",
+    "step": "{{index}}. {{type}}",
+    "output": "Résultat",
+    "status": {
+      "queued": "En attente",
+      "running": "En cours",
+      "succeeded": "Terminée",
+      "failed": "Échec"
+    },
+    "node": {
+      "running": "En cours",
+      "succeeded": "Fait",
+      "failed": "Échec",
+      "skipped": "Ignorée",
+      "pending": "Non atteinte"
+    }
+  },
   "builder": {
     "allWorkflows": "Tous les workflows",
     "name": "Nom du workflow",

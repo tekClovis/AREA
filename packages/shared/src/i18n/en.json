@@ -176,6 +176,38 @@
     "noMatch": "No workflow here.",
     "builtOnWeb": "New workflows are built in the web app."
   },
+  "runs": {
+    "title": "Run history",
+    "open": "Runs",
+    "back": "Back to workflows",
+    "empty": "This workflow has not run yet.",
+    "loadError": "We could not load the runs.",
+    "notFound": "This run or workflow no longer exists.",
+    "retry": "Try again",
+    "older": "Show older runs",
+    "select": "Select a run to see what each step did.",
+    "runOf": "Run of {{date}}",
+    "version": "Version {{version}}",
+    "took": "Took {{duration}}",
+    "failedAt": "Failed at step {{step}}",
+    "stepsDone": "{{done}} of {{total}} steps done",
+    "steps": "What each step did",
+    "step": "{{index}}. {{type}}",
+    "output": "Result",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed"
+    },
+    "node": {
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "pending": "Not reached"
+    }
+  },
   "builder": {
     "allWorkflows": "All workflows",
     "name": "Workflow name",
