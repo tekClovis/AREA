@@ -193,6 +193,7 @@ function Canvas({
               ? `${found.service}: ${found.name}`
               : node.type,
         service: found?.service,
+        serviceId: found?.serviceId,
         triggerGroups,
         problems: problemsOf(problems, node.id).length,
         onChooseTrigger: (type) =>

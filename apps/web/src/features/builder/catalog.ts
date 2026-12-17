@@ -22,17 +22,24 @@ export function menuGroups(
   });
 }
 
-// "GitHub" + "New issue" for a node type, or undefined when the catalogue lacks it.
+// "GitHub" + "New issue" (and the service id) for a node type, or undefined when the
+// catalogue lacks it.
 export function describeStep(
   catalog: CatalogDtoOutput | undefined,
   lang: Language,
   type: string,
-): { service: string; name: string } | undefined {
+): { serviceId: string; service: string; name: string } | undefined {
   for (const service of catalog?.services ?? []) {
     const found = [...service.actions, ...service.reactions].find(
       (n) => n.type === type,
     );
-    if (found) return { service: service.name[lang], name: found.name[lang] };
+    if (found) {
+      return {
+        serviceId: service.id,
+        service: service.name[lang],
+        name: found.name[lang],
+      };
+    }
   }
   return undefined;
 }
