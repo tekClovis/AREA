@@ -229,6 +229,38 @@ export interface GoogleExchangeDto {
   codeVerifier: string;
 }
 
+export interface MeDtoOutput {
+  email: string;
+  emailConfirmed: boolean;
+  googleLinked: boolean;
+  hasPassword: boolean;
+}
+
+export interface StartGoogleLinkResponseDtoOutput {
+  url: string;
+}
+
+export type LastSignInMethodProblemType = typeof LastSignInMethodProblemType[keyof typeof LastSignInMethodProblemType];
+
+
+export const LastSignInMethodProblemType = {
+  '/errors/last-sign-in-method': '/errors/last-sign-in-method',
+} as const;
+
+export type LastSignInMethodProblemStatus = typeof LastSignInMethodProblemStatus[keyof typeof LastSignInMethodProblemStatus];
+
+
+export const LastSignInMethodProblemStatus = {
+  NUMBER_409: 409,
+} as const;
+
+export interface LastSignInMethodProblem {
+  type: LastSignInMethodProblemType;
+  title: string;
+  status: LastSignInMethodProblemStatus;
+  detail?: string;
+}
+
 export interface ConnectionDtoOutput {
   provider: string;
   connected: boolean;
@@ -513,6 +545,119 @@ export interface SetEnabledDto {
   enabled: boolean;
 }
 
+export type RunPageDtoOutputItemsItemStatus = typeof RunPageDtoOutputItemsItemStatus[keyof typeof RunPageDtoOutputItemsItemStatus];
+
+
+export const RunPageDtoOutputItemsItemStatus = {
+  queued: 'queued',
+  running: 'running',
+  succeeded: 'succeeded',
+  failed: 'failed',
+} as const;
+
+export type RunPageDtoOutputItemsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  workflowVersion: number;
+  status: RunPageDtoOutputItemsItemStatus;
+  /** @nullable */
+  error: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  startedAt: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  finishedAt: string | null;
+};
+
+export interface RunPageDtoOutput {
+  items: RunPageDtoOutputItemsItem[];
+  /** @nullable */
+  nextCursor: string | null;
+}
+
+export type RunDtoOutputStatus = typeof RunDtoOutputStatus[keyof typeof RunDtoOutputStatus];
+
+
+export const RunDtoOutputStatus = {
+  queued: 'queued',
+  running: 'running',
+  succeeded: 'succeeded',
+  failed: 'failed',
+} as const;
+
+export type RunDtoOutputNodesItemStatus = typeof RunDtoOutputNodesItemStatus[keyof typeof RunDtoOutputNodesItemStatus];
+
+
+export const RunDtoOutputNodesItemStatus = {
+  running: 'running',
+  succeeded: 'succeeded',
+  failed: 'failed',
+  skipped: 'skipped',
+  pending: 'pending',
+} as const;
+
+/**
+ * @nullable
+ */
+export type RunDtoOutputNodesItemOutput = {[key: string]: unknown} | null;
+
+export type RunDtoOutputNodesItem = {
+  nodeId: string;
+  type: string;
+  status: RunDtoOutputNodesItemStatus;
+  /** @nullable */
+  output: RunDtoOutputNodesItemOutput;
+  /** @nullable */
+  error: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  startedAt: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  finishedAt: string | null;
+};
+
+export interface RunDtoOutput {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$ */
+  id: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  workflowVersion: number;
+  status: RunDtoOutputStatus;
+  /** @nullable */
+  error: string | null;
+  /** @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$ */
+  createdAt: string;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  startedAt: string | null;
+  /**
+     * @nullable
+     * @pattern ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+     */
+  finishedAt: string | null;
+  nodes: RunDtoOutputNodesItem[];
+}
+
 export type UnauthorizedProblemType = typeof UnauthorizedProblemType[keyof typeof UnauthorizedProblemType];
 
 
@@ -589,6 +734,16 @@ export type GetHealth503 = TerminusHealthCheckResult & {
   status?: GetHealth503Status;
   error?: unknown;
   details?: unknown;
+};
+
+export type ListRunsParams = {
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /** @pattern ^[A-Za-z0-9_-]+$ */
+  cursor?: string;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -1499,6 +1654,292 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getGoogleExchangeMutationOptions(options), queryClient);
+    }
+
+export type getMeResponse200 = {
+  data: MeDtoOutput
+  status: 200
+}
+
+export type getMeResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type getMeResponseSuccess = (getMeResponse200) & {
+  headers: Headers;
+};
+export type getMeResponseError = (getMeResponse401) & {
+  headers: Headers;
+};
+
+export const getGetMeUrl = () => {
+
+
+
+
+  return `/api/me`
+}
+
+export const getMe = async ( options?: Parameters<typeof apiFetch>[1]): Promise<getMeResponseSuccess> => {
+
+  return apiFetch<getMeResponseSuccess>(getGetMeUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMeQueryKey = () => {
+    return [
+    `/api/me`
+    ] as const;
+    }
+
+
+export const getGetMeQueryOptions = <TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<UnauthorizedProblem>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMeQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMe>>> = ({ signal }) => getMe({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMeQueryResult = NonNullable<Awaited<ReturnType<typeof getMe>>>
+export type GetMeQueryError = ErrorType<UnauthorizedProblem>
+
+
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<UnauthorizedProblem>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMe>>,
+          TError,
+          Awaited<ReturnType<typeof getMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMe>>,
+          TError,
+          Awaited<ReturnType<typeof getMe>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMe<TData = Awaited<ReturnType<typeof getMe>>, TError = ErrorType<UnauthorizedProblem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMe>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMeQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type startGoogleLinkResponse200 = {
+  data: StartGoogleLinkResponseDtoOutput
+  status: 200
+}
+
+export type startGoogleLinkResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type startGoogleLinkResponseSuccess = (startGoogleLinkResponse200) & {
+  headers: Headers;
+};
+export type startGoogleLinkResponseError = (startGoogleLinkResponse401) & {
+  headers: Headers;
+};
+
+export const getStartGoogleLinkUrl = () => {
+
+
+
+
+  return `/api/me/identities/google/start`
+}
+
+export const startGoogleLink = async ( options?: Parameters<typeof apiFetch>[1]): Promise<startGoogleLinkResponseSuccess> => {
+
+  return apiFetch<startGoogleLinkResponseSuccess>(getStartGoogleLinkUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getStartGoogleLinkMutationKey = () => ['startGoogleLink'] as const;
+
+export const getStartGoogleLinkMutationOptions = <TError = ErrorType<UnauthorizedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGoogleLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof startGoogleLink>>, TError,void, TContext> => {
+
+const mutationKey = getStartGoogleLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof startGoogleLink>>, void> = () => {
+
+
+          return  startGoogleLink(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StartGoogleLinkMutationResult = NonNullable<Awaited<ReturnType<typeof startGoogleLink>>>
+
+    export type StartGoogleLinkMutationError = ErrorType<UnauthorizedProblem>
+
+
+    export const useStartGoogleLink = <TError = ErrorType<UnauthorizedProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof startGoogleLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof startGoogleLink>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getStartGoogleLinkMutationOptions(options), queryClient);
+    }
+
+export type unlinkGoogleResponse204 = {
+  data: void
+  status: 204
+}
+
+export type unlinkGoogleResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type unlinkGoogleResponse409 = {
+  data: LastSignInMethodProblem
+  status: 409
+}
+
+export type unlinkGoogleResponseSuccess = (unlinkGoogleResponse204) & {
+  headers: Headers;
+};
+export type unlinkGoogleResponseError = (unlinkGoogleResponse401 | unlinkGoogleResponse409) & {
+  headers: Headers;
+};
+
+export const getUnlinkGoogleUrl = () => {
+
+
+
+
+  return `/api/me/identities/google`
+}
+
+export const unlinkGoogle = async ( options?: Parameters<typeof apiFetch>[1]): Promise<unlinkGoogleResponseSuccess> => {
+
+  return apiFetch<unlinkGoogleResponseSuccess>(getUnlinkGoogleUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUnlinkGoogleMutationKey = () => ['unlinkGoogle'] as const;
+
+export const getUnlinkGoogleMutationOptions = <TError = ErrorType<UnauthorizedProblem | LastSignInMethodProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlinkGoogle>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof unlinkGoogle>>, TError,void, TContext> => {
+
+const mutationKey = getUnlinkGoogleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof unlinkGoogle>>, void> = () => {
+
+
+          return  unlinkGoogle(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UnlinkGoogleMutationResult = NonNullable<Awaited<ReturnType<typeof unlinkGoogle>>>
+
+    export type UnlinkGoogleMutationError = ErrorType<UnauthorizedProblem | LastSignInMethodProblem>
+
+
+    export const useUnlinkGoogle = <TError = ErrorType<UnauthorizedProblem | LastSignInMethodProblem>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof unlinkGoogle>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof unlinkGoogle>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getUnlinkGoogleMutationOptions(options), queryClient);
     }
 
 export type listConnectionsResponse200 = {
@@ -2741,3 +3182,262 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       > => {
       return useMutation(getDeleteWorkflowMutationOptions(options), queryClient);
     }
+
+export type listRunsResponse200 = {
+  data: RunPageDtoOutput
+  status: 200
+}
+
+export type listRunsResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type listRunsResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type listRunsResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type listRunsResponseSuccess = (listRunsResponse200) & {
+  headers: Headers;
+};
+export type listRunsResponseError = (listRunsResponse400 | listRunsResponse401 | listRunsResponse404) & {
+  headers: Headers;
+};
+
+export const getListRunsUrl = (id: string,
+    params?: ListRunsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/workflows/${id}/runs?${stringifiedParams}` : `/api/workflows/${id}/runs`
+}
+
+export const listRuns = async (id: string,
+    params?: ListRunsParams, options?: Parameters<typeof apiFetch>[1]): Promise<listRunsResponseSuccess> => {
+
+  return apiFetch<listRunsResponseSuccess>(getListRunsUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRunsQueryKey = (id: string,
+    params?: ListRunsParams,) => {
+    return [
+    `/api/workflows/${id}/runs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRunsQueryOptions = <TData = Awaited<ReturnType<typeof listRuns>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(id: string,
+    params?: ListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRunsQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRuns>>> = ({ signal }) => listRuns(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listRuns>>>
+export type ListRunsQueryError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>
+
+
+export function useListRuns<TData = Awaited<ReturnType<typeof listRuns>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    params: undefined |  ListRunsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuns<TData = Awaited<ReturnType<typeof listRuns>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    params?: ListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuns<TData = Awaited<ReturnType<typeof listRuns>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    params?: ListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListRuns<TData = Awaited<ReturnType<typeof listRuns>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    params?: ListRunsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRuns>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRunsQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getRunResponse200 = {
+  data: RunDtoOutput
+  status: 200
+}
+
+export type getRunResponse400 = {
+  data: ValidationProblem
+  status: 400
+}
+
+export type getRunResponse401 = {
+  data: UnauthorizedProblem
+  status: 401
+}
+
+export type getRunResponse404 = {
+  data: NotFoundProblem
+  status: 404
+}
+
+export type getRunResponseSuccess = (getRunResponse200) & {
+  headers: Headers;
+};
+export type getRunResponseError = (getRunResponse400 | getRunResponse401 | getRunResponse404) & {
+  headers: Headers;
+};
+
+export const getGetRunUrl = (id: string,
+    runId: string,) => {
+
+
+
+
+  return `/api/workflows/${id}/runs/${runId}`
+}
+
+export const getRun = async (id: string,
+    runId: string, options?: Parameters<typeof apiFetch>[1]): Promise<getRunResponseSuccess> => {
+
+  return apiFetch<getRunResponseSuccess>(getGetRunUrl(id,runId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRunQueryKey = (id: string,
+    runId: string,) => {
+    return [
+    `/api/workflows/${id}/runs/${runId}`
+    ] as const;
+    }
+
+
+export const getGetRunQueryOptions = <TData = Awaited<ReturnType<typeof getRun>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(id: string,
+    runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRun>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRunQueryKey(id,runId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRun>>> = ({ signal }) => getRun(id,runId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && runId !== null && runId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRun>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRunQueryResult = NonNullable<Awaited<ReturnType<typeof getRun>>>
+export type GetRunQueryError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>
+
+
+export function useGetRun<TData = Awaited<ReturnType<typeof getRun>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    runId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRun>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRun>>,
+          TError,
+          Awaited<ReturnType<typeof getRun>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRun<TData = Awaited<ReturnType<typeof getRun>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRun>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRun>>,
+          TError,
+          Awaited<ReturnType<typeof getRun>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRun<TData = Awaited<ReturnType<typeof getRun>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRun>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRun<TData = Awaited<ReturnType<typeof getRun>>, TError = ErrorType<ValidationProblem | UnauthorizedProblem | NotFoundProblem>>(
+ id: string,
+    runId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRun>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRunQueryOptions(id,runId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}

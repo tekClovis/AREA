@@ -9,6 +9,7 @@
     "not-found": "We could not find what you were looking for.",
     "email-taken": "An account already exists with this email address.",
     "already-connected": "This Telegram account is already linked.",
+    "last-sign-in-method": "Set a password before unlinking Google: it is your only way to sign in.",
     "rate-limited": "Too many attempts. Wait a minute and try again.",
     "internal": "Something went wrong on our side. Please try again later.",
     "forbidden": "You are not allowed to do this.",
@@ -16,10 +17,11 @@
     "unsupported-media-type": "The format of the data you sent is not supported."
   },
   "oauthErrors": {
-    "invalid-state": "The sign-in attempt could not be verified. Please start again.",
-    "access-denied": "Access was refused, so nothing was connected.",
+    "invalid-state": "This attempt could not be verified. Please start again.",
+    "access-denied": "Access was refused, so nothing changed.",
     "email-not-verified": "Your Google email address is not verified, so we cannot sign you in.",
-    "provider-error": "The service had a problem. Please try again later."
+    "provider-error": "The service had a problem. Please try again later.",
+    "google-already-linked": "This Google account is already linked to another account, or yours already has one."
   },
   "app": {
     "name": "AREA"
@@ -45,7 +47,26 @@
       "invalid": "Enter an address like http://192.168.1.10:8080.",
       "saved": "Server address saved.",
       "saveFailed": "The address could not be saved. Try again."
-    }
+    },
+    "account": {
+      "title": "Account",
+      "emailConfirmed": "Email confirmed",
+      "emailNotConfirmed": "Email not confirmed",
+      "google": "Google sign-in",
+      "googleLinked": "Linked",
+      "googleNotLinked": "Not linked",
+      "linkGoogle": "Link Google",
+      "linkGoogleHint": "Any Google account works; afterwards it signs you in to this account.",
+      "linked": "Google account linked.",
+      "unlinkGoogle": "Unlink",
+      "unlinkConfirm": "Unlink your Google account? You will sign in with your password.",
+      "unlinkNeedsPassword": "Google is your only way to sign in, so it cannot be unlinked.",
+      "loadError": "We could not load your account.",
+      "retry": "Try again"
+    },
+    "languageHint": "Used for the whole app in this browser.",
+    "themeHint": "System follows your device's light or dark setting.",
+    "logoutHint": "Ends your session in this browser. Your workflows keep running."
   },
   "auth": {
     "tabs": {
@@ -102,12 +123,18 @@
       "condition": "its labels include “bug”",
       "reaction": "create a Todoist task",
       "alert": "alert the team on Telegram"
+    },
+    "google": {
+      "continue": "Continue with Google",
+      "or": "or with your email",
+      "dismiss": "Dismiss"
     }
   },
   "colorScheme": {
     "label": "Theme",
     "light": "Light",
-    "dark": "Dark"
+    "dark": "Dark",
+    "auto": "System"
   },
   "nav": {
     "label": "Main",
@@ -143,7 +170,43 @@
     "retry": "Try again",
     "dismiss": "Dismiss",
     "new": "New workflow",
-    "edit": "Edit"
+    "edit": "Edit",
+    "filter": "Filter",
+    "all": "All",
+    "noMatch": "No workflow here.",
+    "builtOnWeb": "New workflows are built in the web app."
+  },
+  "runs": {
+    "title": "Run history",
+    "open": "Runs",
+    "back": "Back to workflows",
+    "empty": "This workflow has not run yet.",
+    "loadError": "We could not load the runs.",
+    "notFound": "This run or workflow no longer exists.",
+    "retry": "Try again",
+    "older": "Show older runs",
+    "select": "Select a run to see what each step did.",
+    "runOf": "Run of {{date}}",
+    "version": "Version {{version}}",
+    "took": "Took {{duration}}",
+    "failedAt": "Failed at step {{step}}",
+    "stepsDone": "{{done}} of {{total}} steps done",
+    "steps": "What each step did",
+    "step": "{{index}}. {{type}}",
+    "output": "Result",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed"
+    },
+    "node": {
+      "running": "Running",
+      "succeeded": "Done",
+      "failed": "Failed",
+      "skipped": "Skipped",
+      "pending": "Not reached"
+    }
   },
   "builder": {
     "allWorkflows": "All workflows",

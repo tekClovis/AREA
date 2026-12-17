@@ -57,7 +57,7 @@ catalog/i18n/fr.json      same keys; a missing one falls back to English
 ## Shared, web, mobile
 
 ```
-packages/shared/src/   api/generated.ts (Orval, never hand-edited)  api/fetcher.ts  i18n/{en,fr}.json  tokens/
+packages/shared/src/   api/generated.ts (Orval, never hand-edited)  api/fetcher.ts  i18n/{en,fr}.json  tokens/  svg/ (icons as data)
 apps/web/src/          main.tsx  routes/  features/{auth,services,workflows,builder}/  components/
 apps/web/e2e/          Playwright + axe
 apps/mobile/app/       expo-router routes
@@ -65,6 +65,8 @@ apps/mobile/src/       features/{auth,settings,workflows}/  components/
 ```
 
 Routes stay thin; logic lives in `features/<feature>/`; UI used by several features goes in `components/`.
+
+Icons live once in `packages/shared/src/svg/` as data (view box and shapes); each client draws them with its `components/icon.tsx`: `<svg>` on the web, `react-native-svg` on mobile.
 
 ## Tests
 

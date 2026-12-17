@@ -82,10 +82,10 @@ CREATE TABLE refresh_token (
 );
 CREATE INDEX refresh_token_user_idx ON refresh_token (user_id);
 
-CREATE TABLE oauth_state (                       -- one row per redirect: Google login or service connect
+CREATE TABLE oauth_state (                       -- one row per redirect: Google login or link, service connect
   state_hash     bytea       PRIMARY KEY,
   user_id        uuid        REFERENCES users(id) ON DELETE CASCADE,
-  purpose        text        NOT NULL CHECK (purpose IN ('login', 'connect')),
+  purpose        text        NOT NULL CHECK (purpose IN ('login', 'connect', 'link')),
   provider       text        NOT NULL,
   client         text        NOT NULL CHECK (client IN ('web', 'mobile')),
   code_verifier  text        NOT NULL,           -- PKCE, server ↔ provider
@@ -133,6 +133,14 @@ CREATE TABLE user_identity (
 4. Else → create a Google-only, confirmed user and its identity.
 
 Matching is on `sub`, so an email change at Google keeps the link.
+
+**Link rule**, on a callback whose `oauth_state.purpose = 'link'` (started from settings by a signed-in user, web only): no email match, no `email_verified` check, `users` untouched.
+
+1. `(provider, sub)` linked to this user → success (idempotent).
+2. `(provider, sub)` linked to another user, or this user already has another Google identity → `?error=google-already-linked`.
+3. Else → insert the identity.
+
+Unlink is refused while the user has no password: Google is then the only way in.
 
 ## 4. Service connections
 

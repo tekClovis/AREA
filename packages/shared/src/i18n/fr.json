@@ -9,6 +9,7 @@
     "not-found": "Nous n'avons pas trouvé ce que vous cherchiez.",
     "email-taken": "Un compte existe déjà avec cette adresse e-mail.",
     "already-connected": "Ce compte Telegram est déjà lié.",
+    "last-sign-in-method": "Définissez un mot de passe avant de dissocier Google : c’est votre seul moyen de connexion.",
     "rate-limited": "Trop de tentatives. Attendez une minute et réessayez.",
     "internal": "Une erreur est survenue de notre côté. Réessayez plus tard.",
     "forbidden": "Vous n'avez pas l'autorisation d'effectuer cette action.",
@@ -16,10 +17,11 @@
     "unsupported-media-type": "Le format des données envoyées n'est pas pris en charge."
   },
   "oauthErrors": {
-    "invalid-state": "La tentative de connexion n'a pas pu être vérifiée. Recommencez.",
-    "access-denied": "L'accès a été refusé, rien n'a été connecté.",
+    "invalid-state": "Cette tentative n'a pas pu être vérifiée. Recommencez.",
+    "access-denied": "L'accès a été refusé, rien n'a changé.",
     "email-not-verified": "Votre adresse e-mail Google n'est pas vérifiée, nous ne pouvons pas vous connecter.",
-    "provider-error": "Le service a rencontré un problème. Réessayez plus tard."
+    "provider-error": "Le service a rencontré un problème. Réessayez plus tard.",
+    "google-already-linked": "Ce compte Google est déjà associé à un autre compte, ou le vôtre en a déjà un."
   },
   "app": {
     "name": "AREA"
@@ -45,7 +47,26 @@
       "invalid": "Saisissez une adresse comme http://192.168.1.10:8080.",
       "saved": "Adresse du serveur enregistrée.",
       "saveFailed": "L’adresse n’a pas pu être enregistrée. Réessayez."
-    }
+    },
+    "account": {
+      "title": "Compte",
+      "emailConfirmed": "E-mail confirmé",
+      "emailNotConfirmed": "E-mail non confirmé",
+      "google": "Connexion Google",
+      "googleLinked": "Associée",
+      "googleNotLinked": "Non associée",
+      "linkGoogle": "Associer Google",
+      "linkGoogleHint": "N’importe quel compte Google convient ; il vous connectera ensuite à ce compte.",
+      "linked": "Compte Google associé.",
+      "unlinkGoogle": "Dissocier",
+      "unlinkConfirm": "Dissocier votre compte Google ? Vous vous connecterez avec votre mot de passe.",
+      "unlinkNeedsPassword": "Google est votre seul moyen de connexion, il ne peut donc pas être dissocié.",
+      "loadError": "Nous n’avons pas pu charger votre compte.",
+      "retry": "Réessayer"
+    },
+    "languageHint": "Utilisée pour toute l’application dans ce navigateur.",
+    "themeHint": "Système suit le réglage clair ou sombre de votre appareil.",
+    "logoutHint": "Met fin à votre session dans ce navigateur. Vos workflows continuent de tourner."
   },
   "auth": {
     "tabs": {
@@ -102,12 +123,18 @@
       "condition": "ses étiquettes contiennent « bug »",
       "reaction": "créer une tâche Todoist",
       "alert": "prévenir l’équipe sur Telegram"
+    },
+    "google": {
+      "continue": "Continuer avec Google",
+      "or": "ou avec votre e-mail",
+      "dismiss": "Fermer"
     }
   },
   "colorScheme": {
     "label": "Thème",
     "light": "Clair",
-    "dark": "Sombre"
+    "dark": "Sombre",
+    "auto": "Système"
   },
   "nav": {
     "label": "Principal",
@@ -143,7 +170,43 @@
     "retry": "Réessayer",
     "dismiss": "Fermer",
     "new": "Nouveau workflow",
-    "edit": "Modifier"
+    "edit": "Modifier",
+    "filter": "Filtre",
+    "all": "Tous",
+    "noMatch": "Aucun workflow ici.",
+    "builtOnWeb": "Les nouveaux workflows se créent dans l'application web."
+  },
+  "runs": {
+    "title": "Historique des exécutions",
+    "open": "Exécutions",
+    "back": "Retour aux workflows",
+    "empty": "Ce workflow ne s'est encore jamais exécuté.",
+    "loadError": "Impossible de charger les exécutions.",
+    "notFound": "Cette exécution ou ce workflow n'existe plus.",
+    "retry": "Réessayer",
+    "older": "Afficher les exécutions plus anciennes",
+    "select": "Sélectionnez une exécution pour voir ce qu'a fait chaque étape.",
+    "runOf": "Exécution du {{date}}",
+    "version": "Version {{version}}",
+    "took": "Durée : {{duration}}",
+    "failedAt": "Échec à l'étape {{step}}",
+    "stepsDone": "{{done}} étapes sur {{total}} terminées",
+    "steps": "Ce qu'a fait chaque étape",
+    "step": "{{index}}. {{type}}",
+    "output": "Résultat",
+    "status": {
+      "queued": "En attente",
+      "running": "En cours",
+      "succeeded": "Terminée",
+      "failed": "Échec"
+    },
+    "node": {
+      "running": "En cours",
+      "succeeded": "Fait",
+      "failed": "Échec",
+      "skipped": "Ignorée",
+      "pending": "Non atteinte"
+    }
   },
   "builder": {
     "allWorkflows": "Tous les workflows",

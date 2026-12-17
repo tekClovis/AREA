@@ -3,6 +3,7 @@ import { ConnectionsModule } from '../connections/connections.module';
 import { PROVIDERS } from '../connections/connections.service';
 import type { Provider } from '../integrations/provider';
 import { NodeRegistry } from '../nodes/node-registry';
+import { RunsService } from './runs.service';
 import { WorkflowsController } from './workflows.controller';
 import { WorkflowsService } from './workflows.service';
 
@@ -12,6 +13,7 @@ import { WorkflowsService } from './workflows.service';
   controllers: [WorkflowsController],
   providers: [
     WorkflowsService,
+    RunsService,
     {
       provide: NodeRegistry,
       useFactory: (providers: readonly Provider[]) =>

@@ -1,7 +1,9 @@
-import { Box, Button, Tabs } from '@mantine/core';
+import { useGetMe } from '@area/shared';
+import { Box, Tabs } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useLocation, useNavigate } from 'react-router';
-import { signOut } from '../features/auth/actions.ts';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { AccountAvatar } from '../features/settings/account-avatar.tsx';
+import { ME_QUERY } from '../features/settings/settings.ts';
 import { PageHeader } from './page-header.tsx';
 
 // The signed-in pages' tabs: one entry per top-level route.
@@ -10,11 +12,12 @@ const TABS = [
   { path: '/services', label: 'nav.services' },
 ] as const;
 
-// Every signed-in page, as in the web mocks: header with tabs and logout, then the page.
+// Every signed-in page, as in the web mocks: header with tabs and the avatar, then the page.
 export function AppShell() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const me = useGetMe(ME_QUERY);
   const tabs = (
     <Tabs
       variant="pills"
@@ -33,22 +36,21 @@ export function AppShell() {
       </Tabs.List>
     </Tabs>
   );
-  const logout = (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => {
-        signOut().catch((err: unknown) => {
-          console.error('Logout failed', err);
-        });
-      }}
+  // Opens the settings page, where logout lives (mock "settings").
+  const avatar = (
+    <Box
+      component={Link}
+      to="/settings"
+      aria-label={t('settings.title')}
+      aria-current={pathname === '/settings' ? 'page' : undefined}
+      td="none"
     >
-      {t('auth.logout')}
-    </Button>
+      <AccountAvatar email={me.data?.data.email} size={40} />
+    </Box>
   );
   return (
     <>
-      <PageHeader center={tabs} actions={logout} />
+      <PageHeader center={tabs} actions={avatar} />
       <Box component="main" maw={1120} mx="auto" px="lg" pb="xl">
         <Outlet />
       </Box>

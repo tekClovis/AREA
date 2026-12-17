@@ -21,6 +21,7 @@ import {
 } from 'vitest';
 import { request } from './contract';
 import { fakeBoss } from './fake-boss';
+import { signJwt } from './jwt';
 import { startPostgres } from './postgres';
 
 const WEB_URL = 'http://localhost:8081';
@@ -374,5 +375,141 @@ describe('google oidc login', () => {
       .post('/api/auth/google/exchange')
       .send({ code: loginCode, codeVerifier: verifier })
       .expect(401);
+  });
+
+  describe('link from settings', () => {
+    function bearer(userId: string): string {
+      const now = Math.floor(Date.now() / 1000);
+      const jwt = signJwt(
+        { sub: userId, iat: now, exp: now + 900 },
+        process.env.JWT_SECRET!,
+      );
+      return `Bearer ${jwt}`;
+    }
+
+    async function newUser(email: string): Promise<string> {
+      const id = randomUUID();
+      await pool.query(
+        'INSERT INTO users (id, email, password_hash, email_verified_at) VALUES ($1, $2, $3, now())',
+        [id, email, 'argon2-hash'],
+      );
+      return id;
+    }
+
+    async function startLink(userId: string) {
+      const res = await request(app.getHttpServer())
+        .post('/api/me/identities/google/start')
+        .set('Authorization', bearer(userId))
+        .expect(200);
+      const location = new URL(res.body.url as string);
+      expect(location.searchParams.get('redirect_uri')).toBe(REDIRECT_WEB);
+      return {
+        state: location.searchParams.get('state')!,
+        cookie: cookiePair(res, 'login_state')!,
+      };
+    }
+
+    async function identities() {
+      const { rows } = await pool.query<{ user_id: string; subject: string }>(
+        'SELECT user_id, subject FROM user_identity ORDER BY subject',
+      );
+      return rows;
+    }
+
+    it('links a Google account with a different email to the signed-in user', async () => {
+      const bob = await newUser('bob@example.com');
+
+      const cb = await callback(await startLink(bob));
+
+      expect(cb.headers.location).toBe(`${WEB_URL}/settings?linked=google`);
+      expect(cookiePair(cb, 'refresh_token')).toBeUndefined();
+      expect(await identities()).toEqual([
+        { user_id: bob, subject: 'google-sub-1' },
+      ]);
+
+      // The reported bug: the next Google login lands on bob, not on a new user.
+      const login = await callback(await start());
+      expect(login.headers.location).toBe(`${WEB_URL}/`);
+      const { rows } = await pool.query('SELECT id FROM users');
+      expect(rows).toEqual([{ id: bob }]);
+    });
+
+    it('relinking the same sub is idempotent', async () => {
+      const bob = await newUser('bob@example.com');
+      await callback(await startLink(bob));
+
+      const cb = await callback(await startLink(bob));
+
+      expect(cb.headers.location).toBe(`${WEB_URL}/settings?linked=google`);
+      expect(await identities()).toHaveLength(1);
+    });
+
+    it('refuses a sub already linked to another user', async () => {
+      const alice = await newUser('alice@example.com');
+      const bob = await newUser('bob@example.com');
+      await callback(await startLink(alice));
+
+      const cb = await callback(await startLink(bob));
+
+      expect(cb.headers.location).toBe(
+        `${WEB_URL}/settings?error=google-already-linked`,
+      );
+      expect(await identities()).toEqual([
+        { user_id: alice, subject: 'google-sub-1' },
+      ]);
+    });
+
+    it('refuses a second Google account for the same user', async () => {
+      const bob = await newUser('bob@example.com');
+      await callback(await startLink(bob));
+
+      oidc.setClaims({ sub: 'google-sub-2' });
+      const cb = await callback(await startLink(bob));
+
+      expect(cb.headers.location).toBe(
+        `${WEB_URL}/settings?error=google-already-linked`,
+      );
+      expect(await identities()).toEqual([
+        { user_id: bob, subject: 'google-sub-1' },
+      ]);
+    });
+
+    it('does not require a verified Google email', async () => {
+      const bob = await newUser('bob@example.com');
+      oidc.setClaims({ email_verified: false });
+
+      const cb = await callback(await startLink(bob));
+
+      expect(cb.headers.location).toBe(`${WEB_URL}/settings?linked=google`);
+    });
+
+    it('requires a session to start', async () => {
+      await request(app.getHttpServer())
+        .post('/api/me/identities/google/start')
+        .expect(401);
+    });
+
+    it('a link state cannot be reused', async () => {
+      const bob = await newUser('bob@example.com');
+      const flow = await startLink(bob);
+      await callback(flow);
+
+      const replay = await callback(flow);
+
+      expect(replay.headers.location).toBe(
+        `${WEB_URL}/sign-in?error=invalid-state`,
+      );
+    });
+
+    it('returns to settings when access is denied', async () => {
+      const bob = await newUser('bob@example.com');
+
+      const cb = await callback(await startLink(bob), 'error=access_denied');
+
+      expect(cb.headers.location).toBe(
+        `${WEB_URL}/settings?error=access-denied`,
+      );
+      expect(await identities()).toEqual([]);
+    });
   });
 });

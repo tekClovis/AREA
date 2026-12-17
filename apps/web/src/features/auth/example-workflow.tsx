@@ -1,13 +1,29 @@
+import { githubIcon, telegramIcon, todoistIcon } from '@area/shared';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/icon.tsx';
 import classes from './example-workflow.module.css';
 
-// The side card of the sign-in mock: a four-step example workflow. The two-letter marks are
-// service abbreviations, not translated text.
+// The side card of the sign-in mock: a four-step example workflow, each service by its logo.
 const steps = [
-  { mark: 'GH', label: 'when', text: 'trigger', shape: classes.filled },
+  {
+    mark: <Icon icon={githubIcon} height={18} />,
+    label: 'when',
+    text: 'trigger',
+    shape: classes.filled,
+  },
   { mark: '?', label: 'if', text: 'condition', shape: classes.diamond },
-  { mark: 'TD', label: 'then', text: 'reaction', shape: undefined },
-  { mark: 'TG', label: 'and', text: 'alert', shape: undefined },
+  {
+    mark: <Icon icon={todoistIcon} height={16} />,
+    label: 'then',
+    text: 'reaction',
+    shape: undefined,
+  },
+  {
+    mark: <Icon icon={telegramIcon} height={18} />,
+    label: 'and',
+    text: 'alert',
+    shape: undefined,
+  },
 ] as const;
 
 export function ExampleWorkflow() {

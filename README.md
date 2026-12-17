@@ -80,6 +80,27 @@ adb reverse tcp:8080 tcp:8080 # the app calls http://localhost:8080 by default
 Without adb, copy the APK to the phone, then set **Settings → Server address** in the app to
 `http://<your computer's IP>:8080`. On the emulator, use `http://10.0.2.2:8080`.
 
+The APK targets phones (`arm64-v8a`) and emulators (`x86_64`). Build one only to halve the
+build time:
+
+```bash
+docker compose run --rm -e ARCHS=arm64-v8a apk   # phone only
+docker compose run --rm -e ARCHS=x86_64 apk      # emulator or Waydroid only
+```
+
+The first build takes about 10 minutes, the next ones under a minute. The compiled C++
+(`ccache` volume) and the Android project with its build outputs, the native libraries'
+included (`android-project` volume), are kept between builds. If a removed native library or plugin still shows up in the app,
+delete the project and build again:
+
+```bash
+docker volume rm area_android-project
+```
+
+On Linux, `./scripts/run-waydroid.sh` rebuilds an `x86_64` APK while Waydroid boots,
+then installs it with adb and opens the app. Pass an APK path to install that one instead,
+without building.
+
 ## Usage
 
 1. Choose **Create account** on the web or in the app. The password needs at least 12 characters.

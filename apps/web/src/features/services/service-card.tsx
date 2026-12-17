@@ -1,5 +1,7 @@
+import { serviceIcon } from '@area/shared';
 import { Badge, Button, Card, Group, Stack, Text, Title } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
+import { Icon } from '../../components/icon.tsx';
 import {
   initials,
   type ServiceCard as Service,
@@ -38,6 +40,7 @@ export function ServiceCard({
 }) {
   const { t } = useTranslation();
   const { name, connected } = card;
+  const icon = serviceIcon(card.provider);
   return (
     <Card withBorder radius="lg" padding="lg" component="section">
       <Stack gap="md">
@@ -49,7 +52,7 @@ export function ServiceCard({
             color="gray"
             aria-hidden
           >
-            {initials(name)}
+            {icon ? <Icon icon={icon} height={18} /> : initials(name)}
           </Badge>
           <Stack gap={2}>
             <Title order={2} size="h4">

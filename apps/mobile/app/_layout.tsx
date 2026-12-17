@@ -52,7 +52,19 @@ function Screens() {
   return (
     <Stack>
       <Stack.Protected guard={status === 'signed-in'}>
-        <Stack.Screen name="index" options={{ title: t('app.name') }} />
+        <Stack.Screen
+          name="index"
+          options={{ title: t('workflows.title'), headerShown: false }}
+        />
+        <Stack.Screen
+          name="workflows/[id]"
+          options={{ title: t('runs.title') }}
+        />
+        {/* The run's status is not known before it loads: same title as its list. */}
+        <Stack.Screen
+          name="workflows/[id]/runs/[runId]"
+          options={{ title: t('runs.title') }}
+        />
       </Stack.Protected>
       <Stack.Protected guard={status === 'signed-out'}>
         <Stack.Screen name="sign-in" options={{ headerShown: false }} />

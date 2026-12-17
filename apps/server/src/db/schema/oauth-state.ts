@@ -10,7 +10,7 @@ import {
 import { bytea } from './email-confirmation';
 import { users } from './users';
 
-// One row per redirect, Google login (#44) or service connect (#46). Only the SHA-256 of
+// One row per redirect: Google login (#44), service connect (#46) or Google link from settings. Only the SHA-256 of
 // `state` is stored; the callback deletes the row as it reads it (database.md, single-use secrets).
 export const oauthState = pgTable(
   'oauth_state',
@@ -19,7 +19,7 @@ export const oauthState = pgTable(
     userId: uuid('user_id').references(() => users.id, {
       onDelete: 'cascade',
     }),
-    purpose: text('purpose', { enum: ['login', 'connect'] }).notNull(),
+    purpose: text('purpose', { enum: ['login', 'connect', 'link'] }).notNull(),
     provider: text('provider').notNull(),
     client: text('client', { enum: ['web', 'mobile'] }).notNull(),
     // PKCE, server ↔ provider.
@@ -32,7 +32,7 @@ export const oauthState = pgTable(
     index('oauth_state_user_idx').on(t.userId),
     check(
       'oauth_state_purpose_check',
-      sql`${t.purpose} IN ('login', 'connect')`,
+      sql`${t.purpose} IN ('login', 'connect', 'link')`,
     ),
     check('oauth_state_client_check', sql`${t.client} IN ('web', 'mobile')`),
     check(

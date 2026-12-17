@@ -9,11 +9,17 @@ ARG ANDROID_CMDLINE_TOOLS=13114758
 ENV JAVA_HOME=/opt/java/openjdk \
     ANDROID_HOME=/opt/android-sdk
 ENV PATH=$JAVA_HOME/bin:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH
+# CMake (3.17+) reads these, so React Native's C++ compiles through ccache; its
+# cache lives in the ccache volume (compose.yaml), so later builds reuse it.
+ENV CMAKE_C_COMPILER_LAUNCHER=ccache \
+    CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+    CCACHE_DIR=/home/node/.ccache \
+    CCACHE_MAXSIZE=5G
 
 COPY --from=jdk /opt/java/openjdk /opt/java/openjdk
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends unzip \
+    && apt-get install -y --no-install-recommends unzip ccache \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p $ANDROID_HOME/cmdline-tools \
     && curl -fsSL -o /tmp/cmdline-tools.zip \
@@ -23,8 +29,8 @@ RUN apt-get update \
     && rm /tmp/cmdline-tools.zip \
     && yes | sdkmanager --licenses > /dev/null \
     && sdkmanager "platform-tools" \
-    && mkdir -p /repo /home/node/.gradle \
-    && chown -R node:node $ANDROID_HOME /repo /home/node/.gradle
+    && mkdir -p /repo /home/node/.gradle /home/node/.ccache \
+    && chown -R node:node $ANDROID_HOME /repo /home/node/.gradle /home/node/.ccache
 
 # Build as node (uid 1000): Gradle writes to the SDK and the cache, prebuild to /repo.
 USER node
@@ -37,7 +43,10 @@ COPY --chown=node:node packages/shared/package.json packages/shared/
 RUN npm ci --workspace @area/mobile --include-workspace-root
 COPY --chown=node:node packages/shared packages/shared
 COPY --chown=node:node apps/mobile apps/mobile
-COPY --chown=node:node scripts/build-apk.sh scripts/
+COPY --chown=node:node scripts/build-apk.sh scripts/keep-cxx.gradle scripts/
+# Mount point of the android-project volume: an empty volume takes this
+# directory's owner, so prebuild (as node) can write to it.
+RUN mkdir apps/mobile/android
 
 # Gradle downloads the platform, build-tools and NDK versions React Native asks for.
 CMD ["sh", "./scripts/build-apk.sh"]

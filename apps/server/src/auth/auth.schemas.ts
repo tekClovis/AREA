@@ -60,3 +60,7 @@ export class GoogleExchangeDto extends createZodDto(
     codeVerifier: z.string().min(43).max(128),
   }),
 ) {}
+
+export class StartGoogleLinkResponseDto extends createZodDto(
+  z.object({ url: z.url() }),
+) {}

@@ -9,11 +9,14 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import { type AuthUser, CurrentUser } from '../auth/current-user.decorator';
 import { ApiProblem } from '../openapi/problem.schemas';
+import { ListRunsQueryDto, RunDto, RunPageDto } from './runs.schemas';
+import { RunsService } from './runs.service';
 import {
   SaveWorkflowDto,
   SetEnabledDto,
@@ -26,7 +29,10 @@ import { WorkflowsService } from './workflows.service';
 @ApiTags('workflows')
 @Controller('workflows')
 export class WorkflowsController {
-  constructor(private readonly workflows: WorkflowsService) {}
+  constructor(
+    private readonly workflows: WorkflowsService,
+    private readonly runs: RunsService,
+  ) {}
 
   @Get()
   @ZodResponse({ status: 200, type: [WorkflowSummaryDto] })
@@ -86,5 +92,28 @@ export class WorkflowsController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<void> {
     return this.workflows.remove(user.id, id);
+  }
+
+  // Paginated, newest first (docs/architecture/api.md §6).
+  @Get(':id/runs')
+  @ZodResponse({ status: 200, type: RunPageDto })
+  @ApiProblem('validation', 'not-found')
+  listRuns(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ListRunsQueryDto,
+  ): Promise<RunPageDto> {
+    return this.runs.list(user.id, id, query);
+  }
+
+  @Get(':id/runs/:runId')
+  @ZodResponse({ status: 200, type: RunDto })
+  @ApiProblem('validation', 'not-found')
+  getRun(
+    @CurrentUser() user: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('runId', ParseUUIDPipe) runId: string,
+  ): Promise<RunDto> {
+    return this.runs.get(user.id, id, runId);
   }
 }

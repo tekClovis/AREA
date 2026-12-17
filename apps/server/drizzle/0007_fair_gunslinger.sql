@@ -1,0 +1,2 @@
+ALTER TABLE "oauth_state" DROP CONSTRAINT "oauth_state_purpose_check";--> statement-breakpoint
+ALTER TABLE "oauth_state" ADD CONSTRAINT "oauth_state_purpose_check" CHECK ("oauth_state"."purpose" IN ('login', 'connect', 'link'));

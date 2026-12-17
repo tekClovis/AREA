@@ -8,9 +8,8 @@ import {
 } from '@area/shared';
 import { Button, Loader, SimpleGrid, Stack, Text, Title } from '@mantine/core';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router';
+import { useErrorParam } from '../../components/use-error-param.ts';
 import { FormError } from '../auth/form-error.tsx';
 import { toFormProblem } from '../auth/problem.ts';
 import { ServiceCard } from './service-card.tsx';
@@ -25,15 +24,8 @@ import {
 export function ServicesPage() {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
-  const [params, setParams] = useSearchParams();
-  // Kept in state: the connect callback's `?error=` is dropped from the URL right away.
-  const [error, setError] = useState(() => oauthErrorKey(params.get('error')));
-  useEffect(() => {
-    if (!params.has('error')) return;
-    const rest = new URLSearchParams(params);
-    rest.delete('error');
-    setParams(rest, { replace: true });
-  }, [params, setParams]);
+  // The connect callback's `?error=`.
+  const [error, setError] = useErrorParam(oauthErrorKey);
 
   const connections = useListConnections();
   // Only decorates the cards: its failure leaves them usable.
