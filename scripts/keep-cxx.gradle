@@ -1,0 +1,13 @@
+// Gradle init script for build-apk.sh: puts each node_modules library's CMake
+// folder (<module>/.cxx by default) in the android-project volume, so its
+// compiled C++ outlives the container. A symlink will not do: ninja and CMake
+// then resolve ".." differently and ninja regenerates build.ninja forever.
+def kept = System.getenv('LIB_BUILDS')
+
+allprojects { project ->
+  if (!project.projectDir.path.contains('/node_modules/')) return
+  project.plugins.withId('com.android.library') {
+    project.android.externalNativeBuild.cmake.buildStagingDirectory =
+      new File(kept + project.projectDir.path, '.cxx')
+  }
+}

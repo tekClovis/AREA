@@ -87,9 +87,10 @@ ARCHS=arm64-v8a ./scripts/build-apk.sh   # phone only
 ARCHS=x86_64 ./scripts/build-apk.sh      # emulator or Waydroid only
 ```
 
-The first build takes about 10 minutes, the next ones about 5. The compiled C++
-(`ccache` volume) and the Android project with its build outputs (`android-project` volume)
-are kept between builds. If a removed native library or plugin still shows up in the app,
+The first build takes about 10 minutes, the next ones under a minute. The compiled C++
+(`ccache` volume) and the Android project with its build outputs, the native libraries'
+included (`android-project` volume), are kept between builds. If a removed native library or
+plugin still shows up in the app,
 delete the project and build again:
 
 ```bash
