@@ -1,9 +1,21 @@
-import { languageNames, tokens, type Language } from '@area/shared';
+import { languageNames, tokens, useGetMe, type Language } from '@area/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { Button } from '../../components/button.tsx';
 import { usePalette } from '../../components/use-palette.ts';
 import { changeLanguage } from '../../i18n.ts';
+import { FormError } from '../auth/form-error.tsx';
+import { LogoutButton } from '../auth/logout-button.tsx';
+import { useSession } from '../auth/use-session.ts';
 import { ColorSchemeToggle } from './color-scheme-toggle.tsx';
 import { saveServerAddress } from './server-address.ts';
 import { useServerAddress } from './use-server-address.ts';
@@ -16,9 +28,48 @@ const statusKey = {
   saveFailed: 'settings.serverAddress.saveFailed',
 } as const;
 
+// The account changes only from the web (Google link): fetch once. No retry: a 401 is
+// already refreshed and replayed by the shared client.
+const ME_QUERY = { query: { staleTime: Infinity, retry: false } };
+
+// Mounted only when signed in: Settings is reachable signed out too (the server address is
+// needed to sign in), and /me must not be asked without a session.
+function Account() {
+  const { t } = useTranslation();
+  const palette = usePalette();
+  const me = useGetMe(ME_QUERY);
+
+  if (me.isPending) {
+    return (
+      <ActivityIndicator
+        accessibilityLabel={t('settings.account.title')}
+        color={palette.ink}
+      />
+    );
+  }
+  if (me.isError) {
+    return (
+      <>
+        <FormError>{t('settings.account.loadError')}</FormError>
+        <Button
+          variant="soft"
+          label={t('settings.account.retry')}
+          onPress={() => void me.refetch()}
+        />
+      </>
+    );
+  }
+  return (
+    <Text style={[styles.email, { color: palette.ink }]}>
+      {me.data.data.email}
+    </Text>
+  );
+}
+
 export function SettingsScreen() {
   const { t, i18n } = useTranslation();
   const palette = usePalette();
+  const signedIn = useSession().status === 'signed-in';
   const [value, setValue] = useState(useServerAddress());
   const [status, setStatus] = useState<Status>('idle');
 
@@ -41,8 +92,22 @@ export function SettingsScreen() {
   const muted = { color: palette.muted, fontSize: tokens.font.size.label };
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.canvas }]}>
-      <Text style={text}>{t('settings.serverAddress.label')}</Text>
+    <ScrollView
+      style={{ backgroundColor: palette.canvas }}
+      contentContainerStyle={styles.screen}
+      // Else the first tap on Save only closes the keyboard.
+      keyboardShouldPersistTaps="handled"
+    >
+      {signedIn && (
+        <>
+          <Text style={text}>{t('settings.account.title')}</Text>
+          <Account />
+        </>
+      )}
+
+      <Text style={[text, signedIn && styles.section]}>
+        {t('settings.serverAddress.label')}
+      </Text>
       <TextInput
         accessibilityLabel={t('settings.serverAddress.label')}
         value={value}
@@ -105,12 +170,22 @@ export function SettingsScreen() {
 
       <Text style={[text, styles.section]}>{t('colorScheme.label')}</Text>
       <ColorSchemeToggle />
-    </View>
+
+      {signedIn && (
+        <View style={styles.section}>
+          <LogoutButton />
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, padding: 24, gap: 8 },
+  screen: { padding: 24, gap: 8 },
+  email: {
+    fontSize: tokens.font.size.body,
+    fontWeight: String(tokens.font.weight.semibold) as '600',
+  },
   field: {
     borderRadius: tokens.radius.card,
     paddingHorizontal: 16,
