@@ -103,16 +103,32 @@ it('says so when the address cannot be saved', async () => {
   expect(warn).toHaveBeenCalled();
 });
 
-it('switches the language and marks the chosen one', async () => {
+it('opens the language list from the current language', async () => {
   await renderWithClient(<SettingsScreen />);
+  const select = screen.getByRole('combobox', { name: 'Language' });
+  expect(select.props.accessibilityValue).toMatchObject({ text: 'English' });
+  expect(screen.queryByRole('radio', { name: 'Français' })).toBeNull();
+  await fireEvent.press(select);
+  expect(
+    screen.getByRole('radio', { name: 'English' }).props.accessibilityState,
+  ).toMatchObject({ checked: true });
+  expect(
+    screen.getByRole('radio', { name: 'Français' }).props.accessibilityState,
+  ).toMatchObject({ checked: false });
+});
+
+it('switches the language and closes the list', async () => {
+  await renderWithClient(<SettingsScreen />);
+  await fireEvent.press(screen.getByRole('combobox', { name: 'Language' }));
   await fireEvent.press(screen.getByRole('radio', { name: 'Français' }));
   expect(
     await screen.findByRole('button', { name: 'Enregistrer' }),
   ).toBeTruthy();
   expect(i18next.language).toBe('fr');
+  expect(screen.queryByRole('radio', { name: 'English' })).toBeNull();
   expect(
-    screen.getByRole('radio', { name: 'Français' }).props.accessibilityState,
-  ).toMatchObject({ checked: true });
+    screen.getByRole('combobox', { name: 'Langue' }).props.accessibilityValue,
+  ).toMatchObject({ text: 'Français' });
 });
 
 it('switches the colour scheme', async () => {

@@ -1,4 +1,4 @@
-import { languageNames, tokens, useGetMe, type Language } from '@area/shared';
+import { tokens, useGetMe } from '@area/shared';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -11,8 +11,8 @@ import {
   View,
 } from 'react-native';
 import { Button } from '../../components/button.tsx';
+import { LanguageSelect } from '../../components/language-select.tsx';
 import { usePalette } from '../../components/use-palette.ts';
-import { changeLanguage } from '../../i18n.ts';
 import { FormError } from '../auth/form-error.tsx';
 import { LogoutButton } from '../auth/logout-button.tsx';
 import { useSession } from '../auth/use-session.ts';
@@ -67,7 +67,7 @@ function Account() {
 }
 
 export function SettingsScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const palette = usePalette();
   const signedIn = useSession().status === 'signed-in';
   const [value, setValue] = useState(useServerAddress());
@@ -139,34 +139,7 @@ export function SettingsScreen() {
       </Pressable>
 
       <Text style={[text, styles.section]}>{t('language.label')}</Text>
-      <View accessibilityRole="radiogroup" style={styles.row}>
-        {(Object.keys(languageNames) as Language[]).map((lang) => {
-          const checked = i18n.language === lang;
-          return (
-            <Pressable
-              key={lang}
-              accessibilityRole="radio"
-              accessibilityState={{ checked }}
-              onPress={() => changeLanguage(lang)}
-              style={[
-                styles.button,
-                {
-                  backgroundColor: checked ? palette.ink : palette.surface,
-                },
-              ]}
-            >
-              <Text
-                style={{
-                  color: checked ? palette.canvas : palette.ink,
-                  fontSize: tokens.font.size.body,
-                }}
-              >
-                {languageNames[lang]}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <LanguageSelect />
 
       <Text style={[text, styles.section]}>{t('colorScheme.label')}</Text>
       <ColorSchemeToggle />
@@ -198,5 +171,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   section: { marginTop: 24 },
-  row: { flexDirection: 'row', gap: 8 },
 });
