@@ -1,5 +1,5 @@
-# Builds the Android APK. Build from the repo root; compose service `apk` runs it:
-#   docker compose run --rm apk   ->   out/area.apk
+# Builds the Android APK in the compose service `apk`:
+#   ./scripts/build-apk.sh   ->   out/area.apk
 # Proven in spikes/mobile/workspaces (#22).
 FROM eclipse-temurin:17-jdk AS jdk
 

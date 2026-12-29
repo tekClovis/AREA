@@ -1,6 +1,11 @@
 import storage from '@react-native-async-storage/async-storage';
 import { Appearance } from 'react-native';
-import { changeColorScheme, loadColorScheme } from './color-scheme.ts';
+import {
+  changeColorScheme,
+  getColorSchemeChoice,
+  loadColorScheme,
+  subscribeColorSchemeChoice,
+} from './color-scheme.ts';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   jest.requireActual(
@@ -21,9 +26,9 @@ afterEach(() => {
 });
 
 describe('loadColorScheme', () => {
-  it('is dark when nothing was chosen', async () => {
-    await expect(loadColorScheme()).resolves.toBe('dark');
-    expect(setScheme).toHaveBeenCalledWith('dark');
+  it('follows the device when nothing was chosen', async () => {
+    await expect(loadColorScheme()).resolves.toBe('auto');
+    expect(setScheme).toHaveBeenCalledWith('unspecified');
   });
 
   it('applies the saved choice', async () => {
@@ -34,13 +39,20 @@ describe('loadColorScheme', () => {
 
   it('ignores a value that is not a scheme', async () => {
     await storage.setItem('colorScheme', 'purple');
-    await expect(loadColorScheme()).resolves.toBe('dark');
+    await expect(loadColorScheme()).resolves.toBe('auto');
+    expect(setScheme).toHaveBeenCalledWith('unspecified');
   });
 
-  it('falls back to dark when storage cannot be read', async () => {
+  it('follows the device when storage cannot be read', async () => {
     jest.spyOn(storage, 'getItem').mockRejectedValueOnce(new Error('disk'));
-    await expect(loadColorScheme()).resolves.toBe('dark');
-    expect(setScheme).toHaveBeenCalledWith('dark');
+    await expect(loadColorScheme()).resolves.toBe('auto');
+    expect(setScheme).toHaveBeenCalledWith('unspecified');
+  });
+
+  it('makes the loaded choice the current one', async () => {
+    await storage.setItem('colorScheme', 'dark');
+    await loadColorScheme();
+    expect(getColorSchemeChoice()).toBe('dark');
   });
 });
 
@@ -51,9 +63,26 @@ describe('changeColorScheme', () => {
     await expect(storage.getItem('colorScheme')).resolves.toBe('light');
   });
 
+  it('follows the device again when auto is chosen', async () => {
+    await changeColorScheme('auto');
+    expect(setScheme).toHaveBeenCalledWith('unspecified');
+    await expect(storage.getItem('colorScheme')).resolves.toBe('auto');
+  });
+
   it('still applies it when it cannot be remembered', async () => {
     jest.spyOn(storage, 'setItem').mockRejectedValueOnce(new Error('disk'));
     await changeColorScheme('light');
     expect(setScheme).toHaveBeenCalledWith('light');
+    expect(getColorSchemeChoice()).toBe('light');
+  });
+
+  it('tells subscribers about the new choice', async () => {
+    const listener = jest.fn();
+    const unsubscribe = subscribeColorSchemeChoice(listener);
+    await changeColorScheme('dark');
+    unsubscribe();
+    await changeColorScheme('light');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(getColorSchemeChoice()).toBe('light');
   });
 });
