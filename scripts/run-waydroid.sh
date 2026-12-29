@@ -10,12 +10,11 @@ APK=${1:-$(dirname "$0")/../out/area.apk}
 nohup waydroid show-full-ui > /dev/null 2>&1 &
 
 echo "Waiting for Android (Ctrl+C to stop)..."
-phone=
-until [ "$(timeout 5 adb -s "$phone" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; do
-  sleep 2
+until
   phone=$(waydroid status | awk '/IP address/ { print $3 }'):5555
-  timeout 5 adb connect "$phone" > /dev/null 2>&1 || true
-done
+  timeout 5 adb connect "$phone" > /dev/null 2>&1
+  [ "$(timeout 5 adb -s "$phone" shell getprop sys.boot_completed 2> /dev/null)" = 1 ]
+do sleep 2; done
 
 adb -s "$phone" install -r "$APK"
 adb -s "$phone" reverse tcp:8080 tcp:8080

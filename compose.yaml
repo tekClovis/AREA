@@ -82,7 +82,7 @@ services:
     networks: [area]
 
   # Builds the Android APK; not part of `docker compose up`.
-  # docker compose run --rm apk   ->   out/area.apk (README)
+  # ./scripts/build-apk.sh   ->   out/area.apk (README)
   apk:
     build:
       context: .

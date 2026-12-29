@@ -71,8 +71,7 @@ curl http://localhost:8080/api/health   # {"status":"ok",...} within a minute
 ### Build and install the Android app
 
 ```bash
-mkdir -p out                  # otherwise Docker creates it as root
-docker compose run --rm apk   # writes out/area.apk
+./scripts/build-apk.sh        # writes out/area.apk
 adb install -r out/area.apk
 adb reverse tcp:8080 tcp:8080 # the app calls http://localhost:8080 by default
 ```
@@ -84,11 +83,11 @@ The APK targets phones (`arm64-v8a`) and emulators (`x86_64`). Build one only to
 build time:
 
 ```bash
-docker compose run --rm -e ARCHS=arm64-v8a apk   # phone only
-docker compose run --rm -e ARCHS=x86_64 apk      # emulator or Waydroid only
+ARCHS=arm64-v8a ./scripts/build-apk.sh   # phone only
+ARCHS=x86_64 ./scripts/build-apk.sh      # emulator or Waydroid only
 ```
 
-The first build takes about 10 minutes, the next ones about 2. The compiled C++
+The first build takes about 10 minutes, the next ones about 5. The compiled C++
 (`ccache` volume) and the Android project with its build outputs (`android-project` volume)
 are kept between builds. If a removed native library or plugin still shows up in the app,
 delete the project and build again:
