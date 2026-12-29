@@ -97,8 +97,8 @@ delete the project and build again:
 docker volume rm area_android-project
 ```
 
-On Linux, `./scripts/run-waydroid.sh` installs and opens the app in Waydroid. It builds an
-`x86_64` APK first if `out/area.apk` is missing.
+On Linux with [Waydroid](https://docs.waydro.id) already set up, `./scripts/run-waydroid.sh`
+installs `out/area.apk`, maps port 8080 to your computer and opens the app. Build the APK first.
 
 ## Usage
 
