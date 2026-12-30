@@ -6,6 +6,7 @@ import { Logo } from '../../components/logo.tsx';
 import { SegmentedControl } from '../../components/segmented-control.tsx';
 import { usePalette } from '../../components/use-palette.ts';
 import { useServerAddress } from '../settings/use-server-address.ts';
+import { GoogleButton } from './google-button.tsx';
 import { LoginForm } from './login-form.tsx';
 import { RegisterForm } from './register-form.tsx';
 
@@ -65,6 +66,7 @@ export function AuthScreen({
             onChange={onModeChange}
           />
         </View>
+        <GoogleButton />
         {mode === 'sign-in' ? (
           <LoginForm />
         ) : (

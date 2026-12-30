@@ -1,5 +1,6 @@
-import { tokens } from '@area/shared';
+import { tokens, type IconData } from '@area/shared';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { Icon } from './icon.tsx';
 import { usePalette } from './use-palette.ts';
 
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
   variant?: 'solid' | 'soft';
   // A request is running: the button is busy and ignores presses.
   busy?: boolean;
+  // Drawn before the label, e.g. a brand's logo.
+  icon?: IconData;
 };
 
 // Pill buttons, no borders (the Wire style).
@@ -17,6 +20,7 @@ export function Button({
   onPress,
   variant = 'solid',
   busy = false,
+  icon,
 }: Props) {
   const palette = usePalette();
   const solid = variant === 'solid';
@@ -35,6 +39,9 @@ export function Button({
         },
       ]}
     >
+      {icon !== undefined && (
+        <Icon icon={icon} height={18} color={palette.ink} />
+      )}
       <Text
         style={{
           color: solid ? palette.canvas : palette.ink,
@@ -53,6 +60,8 @@ const styles = StyleSheet.create({
     height: 52,
     borderRadius: tokens.radius.pill,
     paddingHorizontal: 20,
+    flexDirection: 'row',
+    gap: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
